@@ -12,5 +12,8 @@ try {
     await p.goto(`http://localhost:${s.address().port}/places/index.html?place=${place}&q=0`); await p.waitForFunction('window.ready', null, { timeout: 90000 }); await p.waitForSelector('.go'); await p.evaluate('begin(4)');
     const [over, did] = await p.evaluate(`(async () => { ${js} })()`); assert(over, `${place}: it never ended`); assert(did > 0, `${place}: nothing happened`); assert(await p.isVisible('.go'), `${place}: no card at the end`); assert.deepEqual(bad, [], place); await p.close();
   }));
+  // an iPhone playing from the home screen, which says the page is 59 points shorter than the screen: no empty strip along the bottom
+  const p = await b.newPage({ viewport: { width: 200, height: 341 } }); await p.addInitScript(() => { Object.defineProperty(screen, 'height', { value: 400 }); Object.defineProperty(screen, 'width', { value: 200 }); Object.defineProperty(navigator, 'standalone', { value: true }); });
+  await p.goto(`http://localhost:${s.address().port}/places/index.html?place=martins&q=0`); await p.waitForFunction('window.ready', null, { timeout: 90000 }); assert.deepEqual(await p.evaluate('[...["#view", "#ui"].map(q => document.querySelector(q).getBoundingClientRect().bottom), getComputedStyle(document.querySelector("#view")).position, Math.round(camera.aspect * 400)]'), [400, 400, 'absolute', 200]);
   console.log('ok places page');
 } finally { await b.close(); s.close(); }

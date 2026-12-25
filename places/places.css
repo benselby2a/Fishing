@@ -1,9 +1,10 @@
 :root { --ink: #f5f1e8; --soft: rgba(245,241,232,.78); --glass: rgba(9,22,30,.56); --edge: rgba(245,241,232,.22); --warm: #f2b35e; --good: #7fce9f; --bad: #f0644c; --t: max(12px, env(safe-area-inset-top)); --r: max(14px, env(safe-area-inset-right)); --b: max(16px, env(safe-area-inset-bottom)); --l: max(14px, env(safe-area-inset-left)); }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 [hidden] { display: none !important; }
-html, body { margin: 0; height: 100%; overflow: hidden; background: #16303b; color: var(--ink); font: 16px/1.35 -apple-system, "Segoe UI", system-ui, sans-serif; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-canvas#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
-#ui { position: fixed; inset: 0; pointer-events: none; }
+html, body { margin: 0; width: 100%; height: var(--tall, 100%); position: relative; overflow: hidden; overscroll-behavior: none; background: #16303b; color: var(--ink); font: 16px/1.35 -apple-system, "Segoe UI", system-ui, sans-serif; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+/* --tall: as in style.css. Nothing here may be fixed, or a home-screen iPhone cuts it off short */
+canvas#view { position: absolute; inset: 0 0 auto; width: 100%; height: var(--tall, 100%); display: block; }
+#ui { position: absolute; inset: 0 0 auto; height: var(--tall, 100%); pointer-events: none; }
 .top { position: absolute; top: var(--t); left: var(--l); right: var(--r); display: flex; gap: 8px; justify-content: center; }
 .stat { background: var(--glass); border: 1px solid var(--edge); border-radius: 12px; padding: 6px 12px; min-width: 84px; text-align: center; font-variant-numeric: tabular-nums; }
 .stat span { display: block; font-size: 13px; color: var(--soft); } .stat b { font-size: 18px; font-weight: 650; }

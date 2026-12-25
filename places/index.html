@@ -13,6 +13,12 @@
 <link rel="stylesheet" href="places/places.css">
 </head>
 <body>
+<script>
+// an iPhone playing from the home screen says the page is shorter than the screen, by the height of the clock bar, which leaves a strip along the bottom
+window.tallest = function () { var gap = screen.height - innerHeight; return navigator.standalone === true && innerWidth === screen.width && innerHeight > innerWidth && gap > 0 && gap <= 100 ? screen.height : innerHeight; };
+(function () { function tell() { document.documentElement.style.setProperty('--tall', window.tallest() + 'px'); } addEventListener('resize', tell); tell();
+  addEventListener('scroll', function () { if (scrollX || scrollY) scrollTo(0, 0); }); })();
+</script>
 <canvas id="view"></canvas>
 <div id="ui"><p class="wait">Getting there</p></div>
 <script type="module" src="places/play.js"></script>
