@@ -255,7 +255,7 @@ export function createUI(root) {
       $('.card')?.remove(); if (!c) return;
       const w = pounds(c.weight), n = cm(c.length), lunker = c.lunker ?? c.weight >= LUNKER;
       layer.insertAdjacentHTML('beforeend', `<section class="card ${lunker ? 'lunker' : ''} ${c.name ? 'named' : ''}" role="dialog" aria-label="${lbText(c.weight)}">
-        <div class="tags">${lunker ? `<strong>${T.lunkerTag}</strong>` : ''}${c.best ? `<span>${c.by > .06 ? T.bestBy(lbText(c.by)) : T.best}</span>` : ''}${(c.goals || []).slice(0, c.best && lunker ? 1 : 2).map(g => `<span class="goal">✓ ${esc(g)}</span>`).join('')}</div>
+        <div class="tags">${lunker ? `<strong>${T.lunkerTag}</strong>` : ''}${c.best ? `<span>${c.by > .06 ? T.bestBy(lbText(c.by)) : T.best}</span>` : ''}${(c.goals || []).slice(0, 2 - !!c.best - !!lunker).map(g => `<span class="goal">✓ ${esc(g)}</span>`).join('')}</div>
         ${c.name || c.title ? `<h2>${esc(c.name || c.title)}</h2>` : ''}
         <p class="weight"><b>${w.lb}</b> lb <b>${w.oz}</b> oz</p>
         <p class="more">${w.kg} kg <i></i> ${n} cm</p>

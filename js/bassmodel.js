@@ -99,7 +99,7 @@ export function createBass(lb, { id = 0, name = '' } = {}) {
   lod.scale.setScalar(length); group.add(lod);
   let t = rand() * 9, tail = 0, turn = 0, mouth = 0, beat = 0;
   return {
-    group, length,
+    group, length, get lift() { return lie.y; },       // how far head and tail are off the mat
     update(dt, { speed = 0, turn: turning = 0, mouth: open = 0, limp = 0, flap = 0 } = {}) {
       dt = Math.min(dt, .1); t += dt; const ease = k => 1 - Math.exp(-dt * k);
       tail += (clamp(.32 + speed * .55, 0, 1.5) * (1 - limp) - tail) * ease(6); turn += (clamp(turning, -1.5, 1.5) * (1 - limp) - turn) * ease(5); mouth += (open * (1 - .55 * limp) - mouth) * ease(18);

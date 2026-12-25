@@ -174,7 +174,7 @@ kbd { display: none; font: 600 12.5px/1 ui-monospace, Menlo, monospace; opacity:
 /* the fish first, then its card */
 .card { animation: fade .5s 1.1s ease-out backwards; transition: opacity .25s; } .card.lunker { animation-delay: 2.7s; } .card.aside { opacity: 0; pointer-events: none; } .card.aside * { pointer-events: none !important; }
 .card.named .weight ~ .kind:has(+ .kind) { display: none; }
-@media (max-width: 699px) { .card .tags { gap: 5px; } .card .tags > *, .card.lunker .tags strong { font-size: 14.5px; padding: 3px 10px; } .card .tags { flex-wrap: nowrap; white-space: nowrap; } .facts dd { font-size: 14.5px; } }
+@media (max-width: 699px) { .card .tags { gap: 5px; } .card .tags > *, .card.lunker .tags strong { font-size: 14.5px; padding: 3px 10px; } .card .tags { white-space: nowrap; } .facts dd { font-size: 14.5px; } }
 
 /* the main menu */
 .title { gap: 10px; overflow-y: auto; } .title .setup { display: grid; gap: 8px; } .title .setup > * { margin-top: 0 !important; } .title h1 { font-size: clamp(38px, 11.6vw, 66px); text-wrap: balance; } .title .name { position: relative; }
