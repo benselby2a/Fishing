@@ -1,0 +1,17 @@
+// node tests/placespage.test.mjs : plays each of the places being built in a browser, by its buttons, through to the card at the end
+import assert from 'node:assert/strict'; import { createRequire } from 'node:module'; import { serve, ARGS } from '../tools/shot.mjs';
+const { chromium } = createRequire(import.meta.url)('playwright'), s = await serve(), b = await chromium.launch({ args: ARGS });
+const PLAY = {
+  martins: `run(1); run(.8, ['cast']); let most = 0; for (let k = 0; k < 90 && run(.2); k++) most = Math.max(most, game.rules.strings); let n = 0; while (n++ < 400 && run(1, game.rules.rig ? (n % 12 < 5 ? [] : ['wind']) : n % 2 ? ['cast'] : [])); return [game.over, most]`,
+  broads: `let n = 0, casts = 0; while (n++ < 700 && run(.5, game.rules.fight ? (game.rules.fight.canNet ? ['net'] : ['wind']) : game.rules.bite ? ['strike'] : game.rules.ready ? (n % 2 ? ['cast'] : []) : ['wind', n % 4 < 2 ? 'left' : 'right'])) casts = game.rules.casts; return [game.over, casts]`,
+  falmouth: `run(1); game.rules.hookup(game.rules.pods[0]); let n = 0; while (n++ < 1500 && run(.5, game.rules.fight?.canLead ? ['lead'] : game.rules.fight?.mood === 'run' ? [] : [n % 6 < 3 ? 'lift' : 'wind'])); return [game.over, game.rules.fight.t]`,
+};
+try {
+  await Promise.all(Object.entries(PLAY).map(async ([place, js]) => {
+    const p = await b.newPage({ viewport: { width: 240, height: 200 } }), bad = []; p.on('pageerror', e => bad.push(e.message)); p.on('console', m => { if (m.type() === 'error') bad.push(m.text().slice(0, 300)); });
+    await p.goto(`http://localhost:${s.address().port}/places/index.html?place=${place}&q=0`); await p.waitForFunction('window.ready', null, { timeout: 90000 }); await p.waitForSelector('.go'); await p.evaluate('begin(4)');
+    const [over, did] = await p.evaluate(`(async () => { ${js} })()`); assert(over, `${place}: it never ended`); assert(did > 0, `${place}: nothing happened`); assert(await p.isVisible('.go'), `${place}: no card at the end`); assert.deepEqual(bad, [], place); await p.close();
+  }));
+  const menu = await (await fetch(`http://localhost:${s.address().port}/index.html`)).text(); assert(!menu.includes('places/'), 'the game leads to the new places');
+  console.log('ok places page');
+} finally { await b.close(); s.close(); }

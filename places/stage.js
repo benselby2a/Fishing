@@ -25,6 +25,6 @@ export function createStage({ renderer, scene, camera, quality = 1, build, far =
     },
     setQuality(n) { q = n; sea.quality(n); place.quality?.(n); snow.quality?.(n); }, refreshShadows() { renderer.shadowMap.needsUpdate = true; },
     splash(x, z, k = .5, way) { sea.ripple(x, z, .5 + k * .5); spray.splash(x, z, k, way); }, ripple: sea.ripple, drip: spray.drip,
-    update(dt, t) { shared.uTime.value = t; drift(look, weather, age += dt, .25, now); air.uMist.value.z += dt * .035; snow.weather?.(now); snow.update?.(dt, t, camera); place.update?.(dt, t, camera); spray.update(); sea.update(camera); } };
+    update(dt, t) { shared.uTime.value = t; drift(look, weather, age += dt, .25, now); air.uMist.value.z += dt * .035; snow.weather?.(now); snow.update?.(dt, t, camera); place.update?.(dt, t, camera); spray.update(); if (place.at) { const p = place.at; sea.mesh.position.set(p.x, 0, p.y); sun.target.position.set(p.x, 0, p.y); sun.position.copy(sun.target.position).addScaledVector(look.sun, 210); sun.target.updateMatrixWorld(); renderer.shadowMap.needsUpdate = true; } sea.update(camera); } };
   api.setQuality(q); return api;
 }

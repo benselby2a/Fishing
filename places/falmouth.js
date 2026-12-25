@@ -1,5 +1,5 @@
-// Off Falmouth: bluefin tuna, from a boat. The rules only, no three.js. The boat is where you are: things are placed around it, in metres, +x to the right as you
-// look over the stern, +z astern. First find them: steer for the birds. Then the fight: your strength against its, with the brake on the reel between you.
+// Off Falmouth: bluefin tuna, from a boat. The rules only, no three.js. The boat is where you are: things are placed around it, in metres, +x to starboard,
+// +z astern. First find them: steer for the birds. Then the fight: your strength against its, with the brake on the reel between you.
 import { clamp, lerp, mulberry, smooth, wrap } from '../js/strait.js';
 
 export const TIMES = ['dawn', 'midday', 'evening'], EYE = 1.68, DECK = .85, YOU = { x: 0, z: 0, yaw: Math.PI };
