@@ -25,10 +25,11 @@ function ageOf(len) {
   return Math.max(2, Math.round(lerp(a[1], b[1], (len - a[0]) / (b[0] - a[0]))));
 }
 
+const PULL = .15;        // seconds between the rod's twitch and the lure's
 export function createGame({ view, input, ui, sound, scenery, board, photo, depths }) {
   const log = load(), rand = mulberry(Date.now() | 0);
   let mode = 'title', water = null, spot = SPOTS.find(s => s.id === log.spot) || SPOTS[0], lureId = log.lure in REACH ? log.lure : 'shad';
-  let aim = { yaw: 0, dist: 18 }, since = 0, back = 0, flight = null, twitch = 0, twitchNow = false, sideways = 0, strikeNow = false, struck = 0, caught = null, paused = false, drawn = false, neat = .5, wake = 0, told = 0, shown = 0, hud = 0;
+  let aim = { yaw: 0, dist: 18 }, since = 0, back = 0, flight = null, twitch = 0, jerked = 9, due = null, dart = 0, twitchNow = false, next = null, sideways = 0, strikeNow = false, struck = 0, caught = null, paused = false, drawn = false, neat = .5, wake = 0, told = 0, shown = 0, hud = 0;
   const say = ui.message, pan = x => clamp((x - view.me.x) / 25, -1, 1);
 
   const lesson = createTutorial({ ui, onEnd(done) { if (done) { log.tutored = true; store(log); } } });
@@ -38,7 +39,7 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
     if (!quiet) say(s.name, s.about);
   }
   function pick(id) { lureId = id; log.lure = id; store(log); view.setLure(id); const l = LURES.find(l => l.id === id); ui.setLure(l); aim.dist = Math.min(aim.dist, REACH[id]); }
-  function ready() { back = 0; drawn = false; if (daily && daily.left <= 0) return finish(); go('aim'); }
+  function ready() { due = null; if (next) { pick(next); next = null; } back = 0; drawn = false; if (daily && daily.left <= 0) return finish(); go('aim'); }
 
   const point = (yaw, d) => ({ x: view.me.x - Math.sin(yaw) * d, z: view.me.z - Math.cos(yaw) * d });
   // the furthest open water along a line, no further than d
@@ -124,19 +125,24 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
 
   input.on('back', () => { if (mode === 'aim') drawn = true; }); input.on('cancel', () => { drawn = false; });
   input.on('flick', flick); input.on('strike', strike);
-  const jerk = way => { if (mode === 'retrieve' || mode === 'strike') { twitchNow = way === 1 || way === -1 ? way : true; twitch = 1; sideways = twitchNow === true ? 0 : way; sound.play('twitch', .5); lesson.did('twitch', way); } };
+  const jerk = way => { if (mode === 'retrieve' || mode === 'strike') { due = way === 1 || way === -1 ? way : true; twitch = 1; jerked = 0; sideways = due === true ? 0 : way; sound.play('twitch', .5); lesson.did('twitch', way); } };
   input.on('twitch', jerk);
   const press = name => {
     if (name === 'release') putBack();
-    else if (name === 'lures') { if (mode === 'aim') ui.showLures(LURES, lureId); }
-    else if (name === 'spots') { if (mode === 'aim' && !daily) ui.showSpots(SPOTS, spot.id); }
+    else if (name === 'lures') { if (mode === 'aim' || mode === 'retrieve') ui.showLures(LURES, next || lureId); }
+    else if (name === 'spots') { if ((mode === 'aim' || mode === 'retrieve') && !daily) ui.showSpots(SPOTS, spot.id); }
     else if (name === 'menu') { leave(); }
     else if (name === 'log') ui.showLog({ ...log, rank: rankWords(), goals: Object.entries(GAME.goals).map(([id, [name, how]]) => ({ name, how, done: !!log.goals[id] })) });
     else if (name === 'sound') { sound.mute(!sound.muted); ui.setSound(!sound.muted); }
   };
   input.on('button', press); ui.on('log', () => press('log')); ui.on('release', putBack);
-  ui.on('lure', id => { if (mode === 'aim') { pick(id); ui.closePanel(); sound.play('click', .5); } });
-  ui.on('spot', id => { if (mode === 'aim') { ui.closePanel(); sound.play('click', .5); fade(() => { water.lift(); view.forget(); stand(SPOTS.find(s => s.id === id)); }); } });
+  // with a line out it is reeled in first; but in the swim of the day, where casts are counted, the new lure waits for the next one
+  ui.on('lure', id => {
+    if (mode !== 'aim' && mode !== 'retrieve') return ui.closePanel();
+    ui.closePanel(); sound.play('click', .5); if (mode === 'aim') return pick(id);
+    next = id === lureId ? null : id; if (!next) return; if (daily) say(GAME.nextCast, LURES.find(l => l.id === id).name); else { water.lift(); ready(); }
+  });
+  ui.on('spot', id => { ui.closePanel(); if (daily || mode !== 'aim' && mode !== 'retrieve') return; sound.play('click', .5); fade(() => { if (!water || mode === 'title') return; water.lift(); view.forget(); stand(SPOTS.find(s => s.id === id)); if (mode !== 'aim') ready(); }); });
   ui.on('panel', open => { paused = open; if (open) { sound.reel(0); sound.drag(0); } });
   // ---- the main menu, and starting from it
   let daily = null, swim = swimOf();
@@ -151,7 +157,7 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
     if (lesson.on) lesson.end();
     water?.lift(); water = null; daily = null; flight = null; ui.casts(null); view.forget(); view.clearMat(); ui.message(''); swim = swimOf();
     scenery.setTime(swim.time, swim.weather); sound.setTime(swim.time); stand(SPOTS.find(s => s.id === swim.spot), true, true); view.shade?.(); go('title');
-    ui.menu.show({ swim: named(), today: today(log), best: log.best, rank: rankWords(), tutored: log.tutored, tables: board?.tables, name: board?.name });
+    ui.menu.show({ swim: named(), today: today(log), best: log.best, spot: log.spot, lure: lureId, rank: rankWords(), tutored: log.tutored, tables: board?.tables, name: board?.name });
     if (board) winning(2);
   }
   // who is winning, for the toast. Starting up can hold the page so long that the first try gives up
@@ -166,8 +172,8 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
     ui.menu.place(r.rank.day); ui.menu.fresh(board.tables, board.name); ui.menu.redraw({ tables: board.tables, name: board.name });
     if (mode === 'aim') { const k = r.rank.day ? 'day' : 'all'; if (r.rank[k] <= 25) say(T.menu.onBoard[k](r.rank[k]), ''); }
   }
-  ui.on('start', ({ mode: what, time }) => {
-    sound.start(); input.askMotion(); if (mode !== 'title') return;
+  ui.on('start', ({ mode: what, time, place, lure }) => {
+    sound.start(); input.askMotion(); if (mode !== 'title') return; next = null; if (place) log.spot = place; if (lure) pick(lure);
     fade(() => {
       ui.menu.hide(); const day = what === 'daily', when = day ? swim.time : time || 'dawn', sky = day ? swim.weather : what === 'teach' ? 'fair' : SKIES[when][Math.floor(rand() * SKIES[when].length)]; daily = null;
       scenery.setTime(when, sky, day ? (swim.seed % 97) / 97 : rand()); sound.setTime(when);
@@ -207,7 +213,8 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
 
   function update(dt, t) {
     if (paused) dt = 0;
-    since += dt; struck = Math.max(0, struck - dt * 1.6); twitch = Math.max(0, twitch - dt * 5);
+    since += dt; struck = Math.max(0, struck - dt * 1.6); jerked += dt; if (jerked > PULL) twitch = Math.max(0, twitch - dt * 4.5); dart = Math.max(0, dart - dt * 5);
+    if (due && jerked >= PULL) { twitchNow = due; due = null; dart = 1; }       // the rod goes first, the line comes tight, and then the lure moves
     let chart = null; const drag = input.takeLook(), s = { mode, ring: null, lure: null, mark: null, follow: null, zoom: 0, swing: 0, bend: 0, lean: 0, lift: 0, crank: input.crank, slack: .5, drag };
     let wind = input.wind * PER_TURN; const from = view.from(mode === 'fight' ? input.lean : 0);
     if (mode === 'aim') {
@@ -233,10 +240,10 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
       water.update(dt, { wind, twitch: twitchNow, from }); twitchNow = false;
       const l = water.lure;
       if (l) {
-        s.lure = { x: l.x, y: -l.y + (l.y < .03 ? .015 : 0), z: l.z, h: l.h, speed: l.speed, action: l.action, twitch };
+        s.lure = { x: l.x, y: -l.y + (l.y < .03 ? .015 : 0), z: l.z, h: l.h, speed: l.speed, action: l.action, twitch: dart }; s.snap = twitch;
         s.follow = { x: l.x, y: 0, z: l.z }; s.zoom = 1; s.lean = sideways * twitch * .8; s.lift = twitch * (sideways ? .35 : .7) + struck; ui.snag(l.caught ? l.side : 0); s.slack = clamp(.6 - wind * .6, .06, .6); s.bend = clamp(.04 + wind * .06 + (l.caught ? .35 * clamp(wind) : 0) + (water.bite ? .4 : 0) + twitch * .12, 0, .8);
         chart = { from, x: l.x, z: l.z, y: l.y, cast: castAt }; s.mark = { x: l.x, z: l.z, a: .8, warm: Math.max(clamp(water.interest * 1.2), golden) }; golden = Math.max(0, golden - dt / 8);        // gold while a perfect cast still draws them
-        if ((wake += dt * (.3 + l.speed)) > .35 && l.y < .35) { wake = 0; scenery.ripple(l.x, l.z, .12 + twitch * .3); }
+        if ((wake += dt * (.3 + l.speed)) > .35 && l.y < .35) { wake = 0; scenery.ripple(l.x, l.z, .12 + dart * .3); }
       }
       if ((hud += dt) > .1) { hud = 0; ui.interest(water.interest, l && l.advice === 'good' && !water.followed && l.stir > .25 ? 'cover' : l?.advice || 'good'); if (l) ui.far(feet(castAt), feet(Math.max(0, Math.hypot(l.x - from.x, l.z - from.z) - HOME_AT) * castAt / Math.max(1, castAt - HOME_AT))); }
       if (water.bite && mode === 'retrieve') go('strike'); else if (!water.bite && mode === 'strike') go('retrieve');

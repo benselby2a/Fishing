@@ -112,7 +112,7 @@ export function createTackle({ scene, camera }) {
     tip,
     update(dt, s) {
       dt = Math.min(dt, .1); const ease = k => fresh ? 1 : 1 - Math.exp(-dt * k), f = s.fovScale || 1, aspect = s.aspect || camera.aspect, base = Math.tan(camera.fov * Math.PI / 360) / f;
-      swing += (clamp(s.swing || 0) - swing) * ease(26); lift += (clamp(s.lift || 0, -1, 1) - lift) * ease(12); lean += (clamp(s.lean || 0, -1, 1) - lean) * ease(9); bend += (clamp(s.bend || 0) - bend) * ease(14);
+      swing += (clamp(s.swing || 0) - swing) * ease(26); lift += (clamp(s.lift || 0, -1, 1) - lift) * ease(12 + 25 * (s.snap || 0)); lean += (clamp(s.lean || 0, -1, 1) - lean) * ease(9 + 28 * (s.snap || 0)); bend += (clamp(s.bend || 0) - bend) * ease(14);
       // a bite jerks at the hands; a fish shaking its head shakes the rod; holding a heavy fish makes the arms strain
       now += dt; const jerk = dt && !fresh ? (bend - load) / dt : 0; load = bend; if (jerk > .8) { const hit = Math.min(jerk - .8, 5) * dt; jolt.v += hit * 80; shoulder.v += hit * 45; } jolt.step(dt); shoulder.step(dt); shake += ((s.shake ? +s.shake : 0) - shake) * ease(9);
       const strain = smooth(.25, .9, bend), breath = Math.sin(now * 1.55) * (1 - .5 * strain), quiver = strain * (Math.sin(now * 53) + Math.sin(now * 71 + 1)) * .5, nod = Math.sin(now * 39 + 1.3 * Math.sin(now * 7)) * shake;

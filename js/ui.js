@@ -25,7 +25,7 @@ const HOOK = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="cu
 const DIAL = '<svg class="dial" viewBox="0 0 168 168" aria-hidden="true"><circle class="knurl" cx="84" cy="84" r="77"/><rect class="groove" x="57" y="10" width="54" height="148" rx="27"/></svg>';
 
 const SHOW = {      // which parts are out in which mode
-  hud: 'aim cast retrieve fight land', bag: 'aim', arrows: 'aim', pad: 'aim', ring: 'aim',
+  hud: 'aim cast retrieve fight land', bag: 'aim retrieve', arrows: 'aim', pad: 'aim', ring: 'aim',
   reel: 'retrieve strike fight', twitch: 'retrieve', strike: 'retrieve strike', cue: 'strike',
   interest: 'retrieve', tension: 'fight land', power: 'aim',
 };

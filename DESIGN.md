@@ -93,3 +93,4 @@ The game restarts itself for a new version (`js/update.js`). It only notices one
 - The last few metres are quick: `HOME_AT`, `HURRY` (`js/bass.js`), `RIG.land`, `RIG.near` (`js/fight.js`).
 - `--tall` / `tall()` (index.html, `js/screen.js`) is the screen's true height: home-screen iPhones report it short.
 - Sharing: iPhones get the picture alone, as WhatsApp drops it when words come too. The day's best is kept for the end-of-day button. `preview.jpg` is what a pasted link shows.
+- A twitch moves the rod first; the lure follows `PULL` seconds later (`js/game.js`). `menu.trip` picks when, where and which lure; the Tackle box and Move spot also work with a line out (the swim of the day keeps its spot, and a new lure waits for the next cast).

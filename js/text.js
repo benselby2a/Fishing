@@ -2,7 +2,6 @@
 export const T = {
   name: 'Christmas Bass Challenge',
   strap: 'Lure fishing from the rocks of the Menai Strait',
-  when: 'When will you fish?',
   times: [
     { id: 'dawn', name: 'Dawn', tide: 'A good flood, running east' },
     { id: 'midday', name: 'Midday', tide: 'Nearly slack. Gentle, and a bit slow' },
@@ -59,6 +58,7 @@ export const T = {
   helpReal: 'For real',
   safety: 'Real tides in the Menai Strait are among the fiercest in Britain, and rocks cut off fast. Check tide times, wear a lifejacket and tell someone where you are. Check the current bass rules too: they change.',
 
+  spotShort: { church: 'Church Island', swellies: 'The Swellies', bridge: 'The Bridge' },
   lureNames: { shad: 'Paddletail shad', surface: 'Surface walker', minnow: 'Shallow minnow', metal: 'Metal spoon', soft: 'Soft sandeel' }, spotNames: { church: 'Church Island', swellies: 'The Swellies', bridge: 'Under the Bridge' },
   post: { button: 'Post my fish', saved: 'Picture saved', play: 'Fish for yours', dare: 'Swim of the day. Beat that', words: c => `${c.lb} lb ${c.oz} oz bass${c.spot ? `, ${c.spot}` : ''}.${c.daily ? ' My swim of the day.' : ''} Beat that.` },
   loading: {
@@ -73,7 +73,8 @@ export const T = {
   strengths: { draw: 'Attracts', set: 'Hooks', keep: 'Holds' }, outOf: (n, w) => `${w}: ${n} out of 5`,
   updating: 'New version. Back in a moment',
   menu: {
-    name: 'Main menu', learn: 'How to fish', learnFirst: 'Learn to fish', learnMore: 'New here? Start with this.<br>Two minutes, one easy fish', freeMore: 'Pick your time of day.<br>As many casts as you like', scores: 'High scores', swim: 'Swim of the day', casts: n => n === 1 ? 'Last cast' : `${n} casts left`,
+    when: 'When', where: 'Where', with: 'Lure',
+    name: 'Main menu', learn: 'How to fish', learnFirst: 'Learn to fish', learnMore: 'New here? Start with this.<br>Two minutes, one easy fish', freeMore: 'Pick your spot, time and tackle.<br>As many casts as you like', scores: 'High scores', swim: 'Swim of the day', casts: n => n === 1 ? 'Last cast' : `${n} casts left`,
     rule: n => `${n} casts. Same water for everyone`, left: (n, best) => `${n} ${n === 1 ? 'cast' : 'casts'} left${best ? `. Best so far: ${best}` : ''}`, over: best => best ? `Done for today: ${best}. See the board` : 'Done for today. New swim tomorrow',
     skies: { dawn: { fair: 'Dawn, fair', mist: 'Dawn, in mist', snow: 'Dawn, snow about', still: 'Dawn, flat calm' }, midday: { fair: 'Midday, fair', snow: 'Midday, snow about', still: 'Midday, flat calm' }, evening: { fair: 'Evening, fair', snow: 'Evening, snow about', still: 'Evening, flat calm' } },
     topDay: 'Best today', topAll: 'Best of all time', yourDay: 'Your best today', yourAll: 'Your best ever', nobody: 'Nobody on the board yet',

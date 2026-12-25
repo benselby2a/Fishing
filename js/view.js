@@ -146,7 +146,7 @@ export function createView({ scene, camera }) {
     mark.visible = !!s.mark;
     if (s.mark) { const d = Math.hypot(s.mark.x - me.x, s.mark.z - me.z), u = mark.material.uniforms; mark.position.set(s.mark.x, .05, s.mark.z); mark.scale.setScalar((.35 + d * .028) * Math.max(.45, Math.tan(camera.fov * Math.PI / 360) / Math.tan(base * Math.PI / 360))); u.t.value = t; u.a.value = s.mark.a; u.col.value.set(0xffffff).lerp(tint, s.mark.warm); }
     // the rod
-    const q = k(12); swing += (s.swing - swing) * k(22); bend += (s.bend - bend) * q; lean += (s.lean - lean) * k(7); lift += (s.lift - lift) * k(9); slack += (s.slack - slack) * k(5);
+    const q = k(12); swing += (s.swing - swing) * k(22); bend += (s.bend - bend) * q; lean += (s.lean - lean) * k(7 + 30 * (s.snap || 0)); lift += (s.lift - lift) * k(9 + 28 * (s.snap || 0)); slack += (s.slack - slack) * k(5);
     const fish = water?.fight?.fish;
     if (fish) { const up = leap(fish, water.fight), n = fish.len * .45; target.set(fish.x + Math.cos(fish.h) * n * Math.cos(up.pitch), Math.max(up.y + Math.sin(up.pitch) * n, -2.5), fish.z + Math.sin(fish.h) * n * Math.cos(up.pitch)); }
     else if (s.lure) target.set(s.lure.x, s.lure.y, s.lure.z);
@@ -157,7 +157,7 @@ export function createView({ scene, camera }) {
     if (fish || s.lure) target.y = Math.max(target.y, -.1);
     if (s.lure && s.mode !== 'cast') target.y = Math.max(target.y, Math.min(1, heightAt(target.x, target.z) + .04));      // over a rock at the edge, not through it
     const put = s.mode === 'title' || s.mode === 'release'; tackle.setVisible(pose < .4 && crouch < .3 && !put);
-    tackle.update(dt, { giving: !!water?.fight?.giving, shake: water?.fight?.mood === 'thrash', swing, lift, lean, bend, crank: s.crank, target, slack, aspect, fovScale: Math.tan(camera.fov * Math.PI / 360) / Math.tan(base * Math.PI / 360) });
+    tackle.update(dt, { snap: s.snap, giving: !!water?.fight?.giving, shake: water?.fight?.mood === 'thrash', swing, lift, lean, bend, crank: s.crank, target, slack, aspect, fovScale: Math.tan(camera.fov * Math.PI / 360) / Math.tan(base * Math.PI / 360) });
     if (lure) {
       lure.group.visible = !put && pose < .4 && crouch < .3; lure.group.position.copy(target);
       const d = target.distanceTo(camera.position); lure.group.scale.setScalar(1 + clamp((d - 3) / 9) * .9);

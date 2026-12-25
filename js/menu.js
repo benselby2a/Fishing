@@ -1,12 +1,14 @@
 // The main menu and what opens from it: the swim of the day, high scores, your name for the board, the day's result, and the toast of who is winning.
 import { sharePicture } from './postcard.js';
 import { T } from './text.js';
-import { ICONS } from './icons.js';
+import { ICONS, LURE_PICS } from './icons.js';
+import { SPOTS } from './strait.js';
+import { LURES } from './bass.js';
 import { SCENARIOS } from './scenarios.js';
 
 const M = T.menu, SHOWS = 5200;      // how long each line of the toast stays up, in ms
 export function createMenu({ root, layer, emit, open, close, esc, lbText, rankBar, setMode, byKeys }) {
-  const $ = q => root.querySelector(q), oz = n => lbText(n / 16); let turning = 0, tab = 'day', board = null, line = 0;
+  const $ = q => root.querySelector(q), oz = n => lbText(n / 16); let turning = 0, tab = 'day', board = null, line = 0; const chosen = { time: 'dawn' };
   const lead = (rows, key) => rows?.[0] && { what: M[key], name: rows[0].name, oz: rows[0].oz };
   // the lines of the toast: the board's leaders, or your own best while there is no board to be had
   function lines(o) {
@@ -47,16 +49,23 @@ export function createMenu({ root, layer, emit, open, close, esc, lbText, rankBa
           ${o.best ? `<div class="standing">${rankBar(o.rank)}</div>` : ''}${asks ? `<p class="ask">${T.motion}</p>` : ''}</nav></section>`);
       root.querySelectorAll('.title [data-go]').forEach(b => { b.onclick = () => {
         const go = b.dataset.go;       // these run inside the tap, so sound and motion can be asked for in them
-        if (go === 'free') menu.times(); else if (go === 'scores') emit('scores'); else if (go === 'log') emit('log'); else emit('start', { mode: go });
+        if (go === 'free') menu.trip(o); else if (go === 'scores') emit('scores'); else if (go === 'log') emit('log'); else emit('start', { mode: go });
       }; });
       toast();
     },
     hide() { clearInterval(turning); $('.title')?.remove(); },
     // the board has answered
     fresh(tables, name) { if (board) { board.tables = tables; board.name = name; } if ($('.title')) toast(); },
-    times() {
-      open('times', T.when, `<div class="choices">${T.times.map(t => `<button class="choice" data-time="${t.id}"><span class="pic">${ICONS[t.id]}</span><span class="words"><b>${t.name}</b><small>${t.tide}</small></span></button>`).join('')}</div>`);
-      layer.querySelectorAll('[data-time]').forEach(b => { b.onclick = () => { const time = b.dataset.time; close(); emit('start', { mode: 'free', time }); }; });
+    // before going fishing: when, where, and which lure. Last time's choices are already made
+    trip(o) {
+      const now = { time: chosen.time, place: o.spot, lure: o.lure }, one = (kind, id, inner, label = '') => `<button data-${kind}="${id}" aria-pressed="${now[kind] === id}"${label && ` aria-label="${esc(label)}"`}>${inner}</button>`;
+      const row = (kind, title, list) => `<fieldset class="row for-${kind}"><legend>${title}</legend><div>${list}</div><p>${esc(notes(kind))}</p></fieldset>`, notes = kind => { if (kind === 'time') return T.times.find(t => t.id === now.time).tide; if (kind === 'place') return SPOTS.find(s => s.id === now.place).about; const l = LURES.find(l => l.id === now.lure); return `${l.name}. ${l.tip}`; };
+      open('trip', T.go, `${row('time', M.when, T.times.map(t => one('time', t.id, `${ICONS[t.id]}<span>${t.name}</span>`)).join(''))}${row('place', M.where, SPOTS.map(s => one('place', s.id, `<span>${T.spotShort[s.id]}</span>`, s.name)).join(''))}
+        ${row('lure', M.with, LURES.map(l => one('lure', l.id, LURE_PICS[l.id]().replace(/(id="|url\(#|href="#)/g, "$1trip-"), l.name)).join(''))}<button class="main" data-start>${T.teach.start}</button>`);
+      layer.querySelectorAll('.row button').forEach(b => { b.onclick = () => {
+        const kind = Object.keys(b.dataset)[0], box = b.closest('.row'); now[kind] = b.dataset[kind]; box.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); box.querySelector('p').textContent = notes(kind);
+      }; });
+      layer.querySelector('[data-start]').onclick = () => { chosen.time = now.time; close(); emit('start', { mode: 'free', ...now }); };
     },
     // o: { tables, name, today, best, places (your best at each, lb), waiting }
     scores(o) {
