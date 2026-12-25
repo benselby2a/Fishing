@@ -3,6 +3,7 @@ import * as THREE from '../lib/three.module.min.js';
 import { LEDGE_Y, EYE, TIP, clamp, lerp, smooth, wrap } from './strait.js';
 import { LEAP } from './fight.js';
 import { createBass } from './bassmodel.js';
+import { createCues } from './cues.js';
 import { createLure } from './lures.js';
 import { createLedge } from './ledge.js';
 import { createTackle } from './tackle.js';
@@ -28,6 +29,7 @@ export function createView({ scene, camera }) {
       gl_FragColor = vec4(col, min(a, 1.)); }` }));
   ring.position.y = .06; ring.renderOrder = 20; ring.layers.set(1); scene.add(ring);
 
+  const cues = createCues(scene);
   // where the lure, or a hooked fish, is: a faint circle on the surface above it that spreads and fades, warmer as a fish takes interest
   const mark = new THREE.Mesh(ring.geometry, new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, uniforms: { col: { value: new THREE.Color() }, t: { value: 0 }, a: { value: 1 } }, vertexShader: ring.material.vertexShader,
@@ -101,7 +103,7 @@ export function createView({ scene, camera }) {
   }
   function clearMat() { if (matFish) { ledge.clear(); matFish.b.group.removeFromParent(); matFish.b.dispose(); matFish = null; } }
 
-  // s: { mode, ring {x,z,ok}|null, lure {x,y,z,h,speed,action,twitch}|null (y up), follow {x,y,z}|null, zoom, swing, bend, lean, lift, crank, slack }
+  // s: { mode, ring {x,z,ok}|null, cues [{x,z}]|null (good places to aim for), on: the one the ring is over, lure {x,y,z,h,speed,action,twitch}|null (y up), follow {x,y,z}|null, zoom, swing, bend, lean, lift, crank, slack }
   function update(dt, t, s, water) {
     if (shading && !--shading) ledge.group.traverse(m => m.layers.disable(0));
     const k = r => 1 - Math.exp(-r * dt);
@@ -134,11 +136,11 @@ export function createView({ scene, camera }) {
     if (s.mode !== 'release') knelt = false;
     camera.updateMatrixWorld(true);
 
-    ring.visible = !!s.ring;
+    cues(s.cues, s.on, me, dt, t); ring.visible = !!s.ring;
     if (s.ring) {
       ring.position.set(s.ring.x, .06, s.ring.z); const d = Math.hypot(s.ring.x - me.x, s.ring.z - me.z);
       ring.scale.setScalar(.62 + d * .022); ring.rotation.y = cam.yaw; ring.material.uniforms.t.value = t;
-      ring.material.uniforms.col.value.set(s.ring.ok ? 0xffd79a : 0xff6a4d);
+      ring.material.uniforms.col.value.set(!s.ring.ok ? 0xff6a4d : s.on ? 0x9ff0ae : 0xffd79a);
     }
     mark.visible = !!s.mark;
     if (s.mark) { const d = Math.hypot(s.mark.x - me.x, s.mark.z - me.z), u = mark.material.uniforms; mark.position.set(s.mark.x, .05, s.mark.z); mark.scale.setScalar((.35 + d * .028) * Math.max(.45, Math.tan(camera.fov * Math.PI / 360) / Math.tan(base * Math.PI / 360))); u.t.value = t; u.a.value = s.mark.a; u.col.value.set(0xffffff).lerp(tint, s.mark.warm); }

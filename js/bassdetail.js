@@ -33,11 +33,21 @@ export function lookOf(lb, id = 0, name = '') {
   if (r() < .22) spot(.60 + r() * .16, .24 + r() * .3, .0062 / Math.cbrt(Math.max(lb, 1) / 3), 2);
   const nicks = Math.floor(r() * (1.2 + big * 4.5)); for (let i = 0; i < nicks && i < 5; i++) nick([0, 0, 2, 3, 1][Math.floor(r() * 5)], .12 + r() * .76, .02 + r() * .04, .08 + r() * .2);
   if (!name && r() < .05 + .22 * big) { const s = .36 + r() * .3, v = .34 + r() * .3; look.scar.set(s, v, s + .03 + r() * .05, v + wob(.1)); }
+  // no two alike: some deep and some lean, some blunt in the head; bright silver from the open sea, olive and gold from the weed, or dark in the back
+  const own = name ? .4 : 1, kind = r(), sort = kind < .42 ? 'silver' : kind < .76 ? 'olive' : 'dark', much = (.45 + .55 * r()) * own;
+  look.form.x += wob(.085) * own; look.form.y += wob(.10) * own; look.form.z += wob(.045) * own; look.form.w += wob(.055) * own;
+  look.parts.x += wob(.07) * own; look.parts.y += wob(.11) * own; look.parts.w += wob(.07) * own;
+  const tint = (c, to, k) => c.lerp(to, k * much);
+  if (sort === 'silver') { tint(look.back, rgb(70, 92, 104), .75); tint(look.upper, rgb(150, 166, 174), .6); tint(look.flank, rgb(226, 231, 234), .6); look.scale.z *= .5; }
+  else if (sort === 'olive') { tint(look.back, rgb(74, 74, 38), .75); tint(look.upper, rgb(128, 122, 74), .7); tint(look.flank, rgb(206, 198, 158), .6); look.scale.z += .35 * much; tint(look.fin, rgb(232, 206, 146), .5); }
+  else { tint(look.back, rgb(20, 24, 26), .8); tint(look.upper, rgb(62, 70, 72), .7); tint(look.fin, rgb(150, 156, 158), .55); }
+  // markings: pepper, saddles across the back, lines along the rows of scales, gold on the cheek
+  look.marks = V4((r() < .45 ? .35 + .65 * r() : .12 * r()) * (1 - .4 * big), (r() < .5 ? .3 + .7 * r() : .1) * own, .15 + .85 * r(), (sort === 'olive' ? .5 : .1) + .5 * r());
   if (name === 'Terrible Trevor') {
     look.back = rgb(24, 27, 23); look.upper = rgb(60, 64, 52); look.flank = rgb(178, 176, 160); look.scar.set(.385, .50, .60, .36); look.wear.y = 1; look.wear.x = .05; look.nicks = [V4(0, .80, .045, .42), V4(0, .93, .05, .30), V4(2, .55, .05, .28), V4(1, .70, .06, .3)]; look.form.x += .04;
   } else if (name === 'Tall Paul') { look.scale.z = .85; look.flank = rgb(196, 189, 160); look.upper = rgb(108, 104, 74); look.nicks = [V4(1, .47, .135, .92), V4(0, .22, .03, .16)]; look.scar.set(0, 0, 0, 0);
   } else if (name === 'Big Ben') {
-    look.back = rgb(112, 122, 124); look.upper = rgb(164, 172, 173); look.flank = rgb(232, 235, 235); look.belly = rgb(248, 247, 243); look.scale.z = .04; look.scale.w = 0; look.form.y = .34; look.form.x = .17; look.form.z = .34; look.parts.z = .10; look.wear.w = 1; look.wear.x = .02; look.fin = rgb(236, 238, 234); look.scar.set(0, 0, 0, 0);
+    look.back = rgb(112, 122, 124); look.upper = rgb(164, 172, 173); look.flank = rgb(232, 235, 235); look.belly = rgb(248, 247, 243); look.scale.z = .04; look.scale.w = 0; look.form.y = .34; look.form.x = .17; look.form.z = .34; look.parts.z = .10; look.wear.w = 1; look.marks = V4(0, 0, .2, 0); look.wear.x = .02; look.fin = rgb(236, 238, 234); look.scar.set(0, 0, 0, 0);
   }
   while (look.spots.length < 5) look.spots.push(V4(0, 0, 0, 0)); while (look.nicks.length < 5) look.nicks.push(V4(-9, 0, 1, 0));
   return look;
@@ -45,7 +55,7 @@ export function lookOf(lb, id = 0, name = '') {
 export function uniformsOf(look, lb) {
   const u = v => ({ value: v });
   return { uSwim: u(new THREE.Vector4()), uLie: u(new THREE.Vector4(0, 0, 1, 0)), uRest: u(restOf(lb)), uForm: u(look.form), uParts: u(look.parts), cBack: u(look.back), cUpper: u(look.upper), cFlank: u(look.flank), cBelly: u(look.belly),
-    uScale: u(look.scale), uWear: u(look.wear), uSpots: u(look.spots), uNicks: u(look.nicks), uScar: u(look.scar), cFin: u(look.fin), tData: u(null), tScales: u(null) };
+    uScale: u(look.scale), uMarks: u(look.marks), uWear: u(look.wear), uSpots: u(look.spots), uNicks: u(look.nicks), uScar: u(look.scar), cFin: u(look.fin), tData: u(null), tScales: u(null) };
 }
 
 // ---- the moving, growing shape ----
@@ -82,7 +92,7 @@ const place = (fins, shadow) => `{
   }`;
 
 // ---- the skin ----
-const SKIN_HEAD = `uniform sampler2D tData, tScales; uniform vec3 cBack, cUpper, cFlank, cBelly; uniform vec4 uScale, uWear, uSpots[5], uScar, uLie; varying vec4 vSkin; varying vec2 vCell; varying vec3 vBack;
+const SKIN_HEAD = `uniform sampler2D tData, tScales; uniform vec3 cBack, cUpper, cFlank, cBelly; uniform vec4 uScale, uMarks, uWear, uSpots[5], uScar, uLie; varying vec4 vSkin; varying vec2 vCell; varying vec3 vBack;
   float bassRough, bassMetal, bassId, bassScaled; vec3 bassN; vec3 bassCoat = vec3(0.);`;
 const skinColour = near => `
   vec4 tx = texture2D(map, vMapUv), dt = texture2D(tData, vMapUv); bassN = vec3(dt.rg * 2. - 1., 0.); bassRough = dt.b; bassMetal = dt.a; bassId = .5; bassScaled = 0.; diffuseColor.rgb *= tx.rgb;
@@ -110,6 +120,13 @@ const skinColour = near => `
     // the lateral line, one tubed scale after another
     float ll = exp(-row * row * 16.) * smoothstep(${GILL.toFixed(3)}, ${(GILL + .006).toFixed(3)}, s) * smoothstep(.875, .85, s), tube = .55 + .45 * cos(6.2832 * (col - .45)); c *= 1. - ll * mix(.30, .30 + .42 * tube, detail); slope.y += ll * detail * tube * -row * 1.6;
     c *= 1. - uScale.w * step(.935, id) * on * detail * smoothstep(.60, .72, k) * .55;
+    // this one's own markings
+    float loose = textureLod(tScales, vec2(s * 1.35, v * .42) + uWear.z * .053, 3.).a, dots = textureLod(tScales, vec2(s * 3.4, v * 1.05) + uWear.z * .031, 2.).a, body = smoothstep(.22, .30, s);
+    float pepper = on * step(1. - uMarks.x * .30 * smoothstep(.30, .75, loose + .25 * high), id) * smoothstep(.34, .50, k); c *= 1. - .62 * pepper * mix(.4, 1., detail);
+    c *= 1. - .55 * uMarks.x * (1. - body) * smoothstep(.60, .74, dots) * smoothstep(.48, .66, v);
+    c *= 1. - .40 * uMarks.y * body * smoothstep(.15, .85, sin(s * 41. + uWear.z + (slow2 - .5) * 9.) * .5 + .5) * smoothstep(.47, .72, k + (loose - .5) * .16);
+    c *= 1. - on * .26 * uMarks.z * smoothstep(.25, .95, cos(6.2832 * row)) * smoothstep(.30, .46, k) * smoothstep(.80, .60, k) * detail;
+    c *= mix(vec3(1.), vec3(1.12, 1., .58), uMarks.w * .7 * smoothstep(.285, .22, s) * smoothstep(.05, .13, s) * smoothstep(.12, .30, v) * smoothstep(.62, .42, v) * (.5 + loose));
     ${near ? 'c *= mark * (1. - lost * mix(.10, .03, high));' : ''}
     diffuseColor.rgb *= c * ${(1 / Math.pow((PLAIN / 255 + .055) / 1.055, 2.4)).toFixed(3)};
     bassMetal *= .88 * smoothstep(.06, .30, k) * (1. - .72 * smoothstep(.60, .86, k)) ${near ? '* (1. - .35 * lost) * (1. - dull)' : ''};

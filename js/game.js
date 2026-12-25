@@ -4,7 +4,7 @@ import { goodDepth, FAMOUS, HOME_AT, Water, LURES } from './bass.js';
 import { load, store, record, gotAway } from './save.js';
 import { LEAP, RIG } from './fight.js';
 import { LUNKER, angler, progress } from './ranks.js';
-import { tipFor } from './tips.js';
+import { goodSpots, tipFor } from './tips.js';
 import { SKIES, today, swimOf, dayOf, ANGLER } from './daily.js';
 import { cleanName, isRude } from './boardrules.js';
 import { HOME } from './scenarios.js';
@@ -29,7 +29,7 @@ const PULL = .15;        // seconds between the rod's twitch and the lure's
 export function createGame({ view, input, ui, sound, scenery, board, photo, depths, settings }) {
   const log = load(), rand = mulberry(Date.now() | 0);
   let mode = 'title', water = null, spot = SPOTS.find(s => s.id === log.spot) || SPOTS[0], lureId = log.lure in REACH ? log.lure : 'shad';
-  let aim = { yaw: 0, dist: 18 }, since = 0, back = 0, flight = null, twitch = 0, jerked = 9, due = null, dart = 0, twitchNow = false, needs = 0, sideways = 0, strikeNow = false, struck = 0, caught = null, paused = false, drawn = false, neat = .5, wake = 0, hud = 0;
+  let aim = { yaw: 0, dist: 18 }, since = 0, back = 0, flight = null, twitch = 0, jerked = 9, due = null, dart = 0, twitchNow = false, needs = 0, cues = null, cuesFor = '', sideways = 0, strikeNow = false, struck = 0, caught = null, paused = false, drawn = false, neat = .5, wake = 0, hud = 0;
   const say = ui.message, pan = x => clamp((x - view.me.x) / 25, -1, 1);
 
   const lesson = createTutorial({ ui, onEnd(done) { if (done) { log.tutored = true; store(log); } } });
@@ -40,7 +40,7 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
   }
   // lent: only for this swim, so your own choice is kept for next time
   function pick(id, lent) { lureId = id; if (!lent) { log.lure = id; store(log); } view.setLure(id); const l = LURES.find(l => l.id === id); ui.setLure(l); aim.dist = Math.min(aim.dist, REACH[id]); }
-  function ready() { due = null; back = 0; drawn = false; if (daily && daily.left <= 0) return finish(); go('aim'); }
+  function ready() { due = null; back = 0; drawn = false; if (daily && daily.left <= 0) return finish(); cues = null; go('aim'); }
 
   const point = (yaw, d) => ({ x: view.me.x - Math.sin(yaw) * d, z: view.me.z - Math.cos(yaw) * d });
   // the furthest open water along a line, no further than d
@@ -259,9 +259,11 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
     if (mode === 'aim') {
       aim.yaw = clampYaw(aim.yaw - input.aim.x * TURN * dt * (14 / (aim.dist + 6))); aim.dist = clamp(aim.dist + input.aim.y * REEL_OUT * dt, NEAR, REACH[lureId]);
       const p = point(aim.yaw, aim.dist), bad = landing(p.x, p.z), c = cover(p.x, p.z);
+      if (!lesson.on && (!cues || cuesFor !== lureId)) { cuesFor = lureId; cues = goodSpots(water, { x: view.me.x, z: view.me.z, yaw: spot.yaw }, from, REACH[lureId], daily ? daily.casts.map(c => c.name) : []); }
+      if (!lesson.on) { s.cues = cues; s.on = !bad && cues.find(o => Math.hypot(o.x - p.x, o.z - p.z) < 1.9); }
       s.ring = { ...p, ok: !bad }; s.follow = { x: p.x, y: 0, z: p.z }; s.zoom = .35;
       back = drawn ? Math.max(.45, clamp((input.tilt || 0) / 50)) : 0; if (input.power !== null) back = Math.max(back, .4 + input.power * .5); s.swing = back; ui.power(input.power); s.lift = .15;
-      ui.ringLabel(`${feet(aim.dist)} ft · ${bad ? GAME.on_[bad] : c.d < 2.2 ? GAME.beside[c.kind] : shore(p.x, p.z) < 3 ? GAME.margin : GAME.openWater}`, ...view.screen(p.x, 0, p.z));
+      ui.ringLabel(`${feet(aim.dist)} ft · ${bad ? GAME.on_[bad] : s.on ? GAME.goodSpot : c.d < 2.2 ? GAME.beside[c.kind] : shore(p.x, p.z) < 3 ? GAME.margin : GAME.openWater}`, ...view.screen(p.x, 0, p.z));
       if (lesson.on) {
         const m = lesson.mark, dx = m.x - view.me.x, dz = m.z - view.me.z;
         if (lesson.aim(p, dt)) aim = { yaw: Math.atan2(-dx, -dz), dist: Math.hypot(dx, dz) };

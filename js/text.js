@@ -41,14 +41,14 @@ export const T = {
 
   help: 'How to fish',
   helpTouch: [
-    ['Aim', 'The arrows move the ring. Tap for a nudge, hold to go further.'],
+    ['Aim', 'The arrows move the ring. Tap for a nudge, hold to go further. Green circles on the water are good places to try.'],
     ['Cast', 'Hold Cast, tip the phone back, flick it forward, lift your thumb. Or pull down on Cast, flick up and let go.'],
     ['Wind', 'Turn the reel handle with your thumb, or hold its middle for a steady wind. Vary it: pause, then twitch left or right, by button or with a small flick of the phone that way. Twitching also steers it round rocks, and frees it if it snags.'],
     ['Strike', 'When a bass hits, jerk the phone up sharply, swipe up, or tap Strike. Too soon and you pull it away.'],
     ['Fight', 'Wind while the needle is in the green. When yellow and red slide left, stop, but never let the line go slack. Drag left or right, or tilt the phone, to turn its head.'],
   ],
   helpKeys: [
-    ['Aim', 'Arrow keys or WASD. Tap for a nudge, hold to go further.'],
+    ['Aim', 'Arrow keys or WASD. Tap for a nudge, hold to go further. Green circles on the water are good places to try.'],
     ['Cast', 'Hold Space and let go near the middle mark. Or drag down on Cast, flick up and release.'],
     ['Wind', 'Hold R or Space, with Shift to go faster, or roll the mouse wheel. The left and right arrows twitch the lure. Vary it, and pause. Twitching also steers it round rocks, and frees it if it snags.'],
     ['Strike', 'When a bass hits, press Space or Enter, or click Strike. Too soon and you pull it away.'],
