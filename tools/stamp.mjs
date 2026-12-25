@@ -14,5 +14,6 @@ const label = () => `export const COMMIT = ${+execSync('git rev-list --count HEA
 export const fresh = () => fs.existsSync(out) && plain(fs.readFileSync(out, 'utf8')) === stamp();
 if (process.argv[1] === import.meta.filename) {
   if (process.argv[2] === 'check') { console.log(fresh() ? 'stamp: ok' : 'stamp: out of date, run node tools/stamp.mjs'); process.exit(fresh() ? 0 : 1); }
-  fs.writeFileSync(out, stamp() + label()); console.log(/BUILD = '(\w+)'/.exec(stamp())[1]);
+  // the same files as before: leave it alone, or players would hear of an update that changes nothing for them
+  if (!fresh()) fs.writeFileSync(out, stamp() + label()); console.log(/BUILD = '(\w+)'/.exec(stamp())[1]);
 }

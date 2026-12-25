@@ -14,4 +14,5 @@ free = false; u = make('old'); await u.look(); assert(u.offered); free = 'late';
 free = true; u = make('old'); await u.look(); assert.equal(went, 1); t += CHECK.again + 1; await u.look(); assert.equal(went, 2);        // came back old: no going round and round
 free = false; t += CHECK.again + 1; u = make('old'); await u.look(); u.restart(); u.restart(); assert.equal(went, 3, 'the button, whatever else is going on');
 assert.equal(parse('nonsense'), null); assert(BUILD && Object.keys(FILES).length > 20); assert(fresh(), 'js/version.js is out of date: run node tools/stamp.mjs');
+assert(!Object.keys(FILES).some(f => !/^(js|lib|sounds)\/|^(index\.html|style\.css|manifest\.webmanifest)$/.test(f)), 'only what the game loads may bring up the update message');
 console.log('update: ok');

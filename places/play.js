@@ -1,0 +1,14 @@
+import * as THREE from '../lib/three.module.min.js';
+import { createStage } from './stage.js';
+import { buildChesil } from './chesilview.js';
+import { buildMartins } from './martinsview.js';
+import { buildBroads } from './broadsview.js';
+import * as chesil from './chesilview.js';
+import * as martins from './martins.js';
+import * as broads from './broads.js';
+const q = new URLSearchParams(location.search), place = q.get('place'), [R, build] = { martins: [martins, buildMartins], broads: [broads, buildBroads], chesil: [chesil, buildChesil] }[place] || [martins, buildMartins], renderer = new THREE.WebGLRenderer({ canvas: document.querySelector('#view'), antialias: true }), scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(60, 1, .05, 9000);
+renderer.setPixelRatio(1); renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.fov = camera.aspect < 1 ? 66 : 54;
+const stage = createStage({ renderer, scene, camera, quality: +(q.get('q') ?? 1), build }); stage.setTime(q.get('time') || 'dawn', q.get('sky') || 'fair');
+Object.assign(window, { stage, camera, scene, renderer, THREE }); const Y = R.YOU;
+window.look = (yaw = 0, pitch = -.12, t = 3) => { camera.position.set(Y.x, (R.DECK ?? R.ground?.(Y.x, Y.z)) + R.EYE, Y.z); camera.rotation.set(pitch, Y.yaw + yaw, 0, 'YXZ'); camera.updateMatrixWorld(); stage.update(.016, t); renderer.shadowMap.needsUpdate = true; renderer.render(scene, camera); };
+look(); window.ready = true;

@@ -1,26 +1,26 @@
 // node tests/places.test.mjs : the rules of the places that are not in the game yet. Somebody new does all right; somebody good does a lot better
 import assert from 'node:assert/strict';
-import { Chesil, YOU as C, depth, HOOKS, FAR, NEAR, surge } from '../places/chesil.js';
+import { Mackerel, YOU as C, depth, HOOKS, FAR, NEAR } from '../places/martins.js';
 import { Broads, EIGHT, YOU as B, TIP, CASTS, lies, shore } from '../places/broads.js';
 import { Falmouth, TUNA } from '../places/falmouth.js';
 const N = +process.env.N || 60, DT = .05, mean = a => a.reduce((x, y) => x + y, 0) / (a.length || 1), show = process.env.SHOW, say = (...a) => show && console.log(a.map(x => JSON.stringify(x, (k, v) => typeof v === 'number' ? +v.toFixed(2) : v)).join(' '));
 
-// ---- Chesil: how good, 0..1
-function chesil(seed, good) {
-  const g = new Chesil(seed); let r = 0, lift = 0, held = 0; const rnd = () => ((r = (r * 16807 + seed * 7 + 11) % 2147483647) / 2147483647);
+// ---- St Martin's Point: how good, 0..1
+function mackerel(seed, good) {
+  const g = new Mackerel(seed); let r = 0, lift = 0, held = 0; const rnd = () => ((r = (r * 16807 + seed * 7 + 11) % 2147483647) / 2147483647);
   for (let i = 0; i < 9000 && !g.over; i++) {
     let wind = 0, up = false; const q = g.rig;
     if (g.ready && g.left > 0) { const s = [...g.shoals].filter(s => Math.abs(s.x) < 45).sort((a, b) => b.up - a.up || a.z - b.z)[0] || g.shoals[0], a = Math.atan2(-(s.x + s.way * s.speed * 4), s.z - C.z), d = Math.hypot(s.x, s.z - C.z), off = 1 - good; g.cast(a + (rnd() - .5) * .5 * off, (d - NEAR) / (FAR - NEAR) + (rnd() - .5) * .6 * off); held = 0; }
     else if (q?.state === 'work') { const s = g.sounding, n = g.on.length; held += DT;
       const enough = n >= HOOKS || held > (good > .5 ? 26 : 9) || good > .5 && held > 9 && !s?.k && !n || good < .5 && n >= 2;
-      if (enough || q.d < 14) { wind = good > .5 ? n >= 4 ? .8 : 1 : 1; if (q.d < 9 && good > .5 && surge(g.t) < -.05 && n) wind = 0; }
+      if (enough || q.d < 14) { wind = good > .5 ? n >= 4 ? .8 : 1 : 1; if (q.d < 8.5 && good > .5 && n) wind = .55; }
       else { lift -= DT; if (lift < 0 && (good > .5 ? s?.way !== 'deeper' : held > 3)) { up = true; lift = good > .5 ? 1.5 : 2.6; } if (good > .5 && s?.way === 'higher') wind = .6; } }
     g.update(DT, { wind, lift: up }); g.events.length = 0;
   }
   assert(g.over, 'the time runs out'); assert(g.bag.every(w => w > .2 && w < 4)); return g;
 }
-const cn = [], cg = []; for (let i = 0; i < N; i++) { cn.push(chesil(i + 1, .2)); cg.push(chesil(i + 1, 1)); }
-const cs = l => [mean(l.map(g => g.bag.length)), mean(l.map(g => g.weight)), mean(l.map(g => g.strings)), mean(l.map(g => g.full)), l.filter(g => !g.bag.length).length / l.length]; say('chesil new  fish, lb, casts, full, none', cs(cn)); say('chesil good', cs(cg));
+const cn = [], cg = []; for (let i = 0; i < N; i++) { cn.push(mackerel(i + 1, .2)); cg.push(mackerel(i + 1, 1)); }
+const cs = l => [mean(l.map(g => g.bag.length)), mean(l.map(g => g.weight)), mean(l.map(g => g.strings)), mean(l.map(g => g.full)), l.filter(g => !g.bag.length).length / l.length]; say('mackerel new  fish, lb, casts, full, none', cs(cn)); say('mackerel good', cs(cg));
 assert(depth(0, 40) > depth(0, 8) && depth(0, -3) === 0); assert(cs(cn)[0] >= 5 && cs(cn)[4] < .1, 'a beginner catches some'); assert(cs(cg)[0] > 1.8 * cs(cn)[0], 'and somebody good far more'); assert(cs(cg)[3] > .5, 'and fills the string');
 
 // ---- Broads
