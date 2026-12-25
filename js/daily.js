@@ -24,5 +24,5 @@ export function today(log, day = dayOf()) { return log.daily?.day === day ? { ..
 
 // nine days in ten the water is kind: at least two of the eight casts get a bite, the first of them by the fourth. The same days for everybody. casts: as above, with the one just
 // made last. True if that one is owed a bite
-export const kind = day => hash('kind ' + day) % 1000 < 900;
+export const kind = day => hash('kindly ' + day) % 1000 < 900;
 export function owed(day, casts, left) { const had = casts.filter(c => c.bit || c.end === 'caught' || c.end === 'lost').length; return kind(day) && (!had && left <= CASTS - 4 || 2 - had > left); }
