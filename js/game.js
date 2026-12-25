@@ -26,7 +26,7 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
   let aim = { yaw: 0, dist: 18 }, since = 0, back = 0, flight = null, twitch = 0, jerked = 9, due = null, dart = 0, twitchNow = false, needs = 0, cues = null, cuesFor = '', sideways = 0, strikeNow = false, struck = 0, caught = null, paused = false, drawn = false, neat = .5, wake = 0, hud = 0;
   const say = ui.message, pan = x => clamp((x - view.me.x) / 25, -1, 1);
 
-  const lesson = createTutorial({ ui, onEnd(done) { if (done) { log.tutored = true; store(log); } } });
+  let circle = null; const lesson = createTutorial({ ui, onEnd(done) { if (done) { log.tutored = true; store(log); } } });
   function go(m) { mode = m; since = 0; if (m !== 'fight') ui.coach(''); input.setMode(m); ui.setMode(m); if (m !== 'fight') sound.drag(0); if (m !== 'retrieve' && m !== 'fight' && m !== 'strike') sound.reel(0); lesson.did(m); }
   function stand(s, quiet, visiting) {        // visiting: don't remember it as where you like to fish
     spot = s; if (!visiting) { log.spot = s.id; store(log); } view.stand(s); scenery.refreshShadows?.(); aim = { yaw: s.yaw, dist: 18 };
@@ -131,7 +131,7 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
 
   input.on('back', () => { if (mode === 'aim') drawn = true; }); input.on('cancel', () => { drawn = false; });
   input.on('flick', flick); input.on('strike', strike);
-  const jerk = way => { if (mode === 'retrieve' || mode === 'strike') { due = way === 1 || way === -1 ? way : true; twitch = 1; jerked = 0; sideways = due === true ? 0 : way; sound.play('twitch', .5); lesson.did('twitch', way); } };
+  const jerk = way => { if (mode === 'retrieve' || mode === 'strike') { due = way === 1 || way === -1 ? way : true; twitch = 1; jerked = 0; sideways = due === true ? 0 : way; sound.play('twitch', .5); lesson.did('twitch'); } };
   input.on('twitch', jerk);
   const press = name => {
     if (name === 'release') putBack();
@@ -263,8 +263,11 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
       ui.ringLabel(`${feet(aim.dist)} ft · ${bad ? GAME.on_[bad] : s.on ? GAME.goodSpot : c.d < 2.2 ? GAME.beside[c.kind] : shore(p.x, p.z) < 3 ? GAME.margin : GAME.openWater}`, ...view.screen(p.x, 0, p.z));
       if (lesson.on) {
         const m = lesson.mark, dx = m.x - view.me.x, dz = m.z - view.me.z;
-        if (lesson.aim(p, dt)) aim = { yaw: Math.atan2(-dx, -dz), dist: Math.hypot(dx, dz) };
-        ui.here(lesson.step === 'aim' ? view.screen(m.x, .3, m.z) : null); ui.throwTo(lesson.step === 'aim' || lesson.step === 'cast' ? [view.rod, view.tip, { x: m.x, y: 0, z: m.z }].map(p => view.screen(p.x, p.y, p.z)) : null);
+        const to = { yaw: Math.atan2(-dx, -dz), dist: Math.hypot(dx, dz) }; if (lesson.aim(p, dt)) aim = to;
+        // a green circle on the water, and an arrow to it: from the ring while you aim, then from the rod to cast
+        const aiming = lesson.step === 'aim', casting = lesson.step === 'cast'; circle ||= [{ x: m.x, z: m.z, r: 1.6, plain: true }]; if (aiming || casting) s.cues = circle;
+        if (aiming) ui.teachAim(lesson.toward(aim.yaw, aim.dist, to));
+        ui.here(aiming ? view.screen(m.x, .3, m.z) : null); ui.throwTo(aiming || casting ? [aiming ? { ...p, y: 0 } : view.rod, view.tip, { x: m.x, y: 0, z: m.z }].map(p => view.screen(p.x, p.y, p.z)) : null, aiming ? 46 : 0);
       }
       water.update(dt, { wind: 0, twitch: false, from });
     } else if (mode === 'cast') {

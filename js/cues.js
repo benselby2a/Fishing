@@ -18,12 +18,12 @@ export function createCues(scene) {
     m.position.y = .055; m.renderOrder = 18; m.layers.set(1); m.visible = false; scene.add(m);
     const s = m.userData.arrow = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthTest: false, depthWrite: false, sizeAttenuation: false, toneMapped: false, fog: false })); s.scale.setScalar(.055); s.renderOrder = 21; s.layers.set(1); s.visible = false; scene.add(s); return m;
   });
-  // spots: [{ x, z, r }] or null, r its radius; me: where you stand; on: the one the ring is over, which steps back so that the ring can be seen
+  // spots: [{ x, z, r, plain }] or null, r its radius, plain: without the arrow; me: where you stand; on: the one the ring is over, which steps back so that the ring can be seen
   return (spots, on, me, dt, t) => { cues.forEach((m, i) => {
     const s = spots?.[i], a = m.material.uniforms.a; if (s) { m.position.x = s.x; m.position.z = s.z; m.scale.setScalar(s.r / .8); }
     a.value += ((s ? (s === on ? .3 : .9) : 0) - a.value) * (1 - Math.exp(-dt * 6)); m.visible = a.value > .01; m.material.uniforms.t.value = t;
     const up = m.userData.arrow, dx = m.position.x - me.x, dz = m.position.z - me.z, far = Math.hypot(dx, dz), sway = Math.sin(t * 4 + i);
-    up.visible = m.visible && s !== on; up.material.opacity = a.value;
+    up.visible = m.visible && s !== on && !s?.plain; up.material.opacity = a.value;
     up.position.set(m.position.x, far * (.045 + .008 * sway), m.position.z);
   }); };
 }

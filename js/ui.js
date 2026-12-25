@@ -1,6 +1,6 @@
 // The interface: title, readouts, control faces, cards and panels. It draws; js/input.js listens to the controls.
 import { T } from './text.js';
-import { CASTS } from './daily.js'; import { both } from './dates.js'; import { museumPage } from './museum.js'; import { MUSEUM } from './museumtext.js';
+import { CASTS } from './daily.js'; import { both } from './dates.js'; import { again, fetchPics, museumPage } from './museum.js'; import { MUSEUM } from './museumtext.js';
 import { ICONS, LURE_PICS, REEL } from './icons.js';
 import { MIN_CM, LUNKER } from './ranks.js';
 import { createMenu } from './menu.js';
@@ -68,7 +68,7 @@ export function createUI(root) {
     <button class="reel" data-part="reel" data-ctl="reel" aria-label="${T.reelName}">${REEL}<span>${T.hold}</span><kbd>${K.reel}</kbd></button>
   </div>
   <svg class="throwto" aria-hidden="true" hidden><path class="under"/><path class="line"/><path class="under"/><path class="head"/></svg>
-  <div class="here" aria-hidden="true" hidden>${ICONS.down}</div>
+  <div class="here" aria-hidden="true" hidden><b>${T.teach.here}</b>${ICONS.down}</div>
   <div class="upper">
     <section class="teach" role="status" hidden><header><h2></h2><small></small><button data-skip></button></header><div class="say"><i class="phone" aria-hidden="true"></i><p></p></div><button class="main" data-skip>${T.teach.start}</button></section>
     <div class="slot interest" data-part="interest"><div><div class="head"><p></p><b class="far"></b></div><div class="keen"><small>${T.interestName}</small><div class="bar"><i></i></div></div></div></div>
@@ -161,18 +161,19 @@ export function createUI(root) {
       const f = T.teach.fight[key], el = $('.teach'); root.dataset.fight = key;
       text(el.querySelector('h2'), f); text(el.querySelector('p'), words(key === 'wind' ? T.teach.steps.fight : key === 'stop' ? T.teach.stop : T.teach.lean));
     },
+    // way: the arrow to hold next, or '' when the ring is on the mark
+    teachAim(way) { if (root.dataset.way !== way || $('.teach h2').textContent !== T.teach.ways[way || 'on']) { root.dataset.way = way; text($('.teach h2'), T.teach.ways[way || 'on']); } },
     // where: 'high', 'deep' or 'good', against the green on the depth chart
     teachDepth(where) { if (root.dataset.depth === where && $('.teach h2').textContent === T.teach.depths[where][0]) return; root.dataset.depth = where; text($('.teach h2'), T.teach.depths[where][0]); text($('.teach p'), T.teach.depths[where][1]); },
-    // n: twitches done so far; way: the last one, so that the other arrow is asked for next
-    teachTwitch(n, way) { const s = T.teach.twitches, el = $('.teach'); root.dataset.next = n > 2 ? '' : way < 0 ? 'right' : way > 0 ? 'left' : ''; text(el.querySelector('h2'), s.title[n]); text(el.querySelector('p'), s.more[n]); },
-    // an arrow from the rod to where the cast should go, bowed away from the tip. at: [a point on the rod, its tip, the place], on the screen
-    throwTo(at) {
-      const el = $('.throwto'); el.toggleAttribute('hidden', !at); if (!at) return;
+    teachTwitch() { root.dataset.next = 'done'; text($('.teach h2'), T.teach.twitched[0]); text($('.teach p'), T.teach.twitched[1]); },
+    // an arrow to where the cast should go, bowed away from the rod's tip. at: [where it starts, the tip, the place], on the screen; least: not drawn if shorter than this
+    throwTo(at, least = 0) {
+      const el = $('.throwto'); if (at && Math.hypot(at[2][0] - at[0][0], at[2][1] - at[0][1]) < least) at = null; el.toggleAttribute('hidden', !at); if (!at) return;
       const [a, tip, to] = at, w = root.clientWidth, b = [Math.min(w - 24, Math.max(24, to[0])), to[1]], dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1, side = (tip[0] - a[0]) * dy - (tip[1] - a[1]) * dx > 0 ? 1 : -1;
       const c = [(a[0] + b[0]) / 2 - dy / d * side * -d * .28, (a[1] + b[1]) / 2 + dx / d * side * -d * .28], h = Math.atan2(b[1] - c[1], b[0] - c[0]), e = [b[0] - Math.cos(h) * 10, b[1] - Math.sin(h) * 10], n = v => v.map(Math.round).join(' '), wing = k => n([e[0] - Math.cos(h + k) * 17, e[1] - Math.sin(h + k) * 17]);
       const line = `M${n(a)}Q${n(c)} ${n(e)}`, head = `M${wing(.62)}L${n(e)}L${wing(-.62)}`; [line, line, head, head].forEach((p, i) => el.children[i].setAttribute('d', p));
     },
-    here(at) { const el = $('.here'); el.hidden = !at; if (at) el.style.transform = `translate(${Math.round(Math.min(root.clientWidth - 26, Math.max(26, at[0])))}px,${Math.round(at[1])}px)`; },
+    here(at) { const el = $('.here'); el.hidden = !at; if (at) el.style.transform = `translate(${Math.round(Math.min(root.clientWidth - 60, Math.max(60, at[0])))}px,${Math.round(at[1])}px)`; },
     // a running word of advice in a fight, with nothing to dismiss
     coach(s) { if (root.dataset.coach !== s) { root.dataset.coach = s; clearTimeout(coachTimer); hint.hidden = !s; text(hint, s || ''); if (s) coachTimer = setTimeout(() => { hint.hidden = true; }, 7000); } },
     ringLabel(s, x, y) {          // x, y (optional): where the ring is on the screen, in CSS pixels
@@ -256,7 +257,7 @@ export function createUI(root) {
         ${log.top?.length > 1 ? `<h3>${T.top}</h3><ol class="top">${log.top.slice(0, SHOWN).map((c, i) => `<li class="${c.weight >= LUNKER ? 'big' : ''}"><span>${i + 1}</span><b>${lbText(c.weight)}</b><small>${esc([c.name, c.when && both(c.when)].filter(Boolean).join('. '))}</small></li>`).join('')}</ol>` : ''}
         ${lastOnes.length ? `<h3>${T.last}</h3><ol>${lastOnes.map(c => `<li class="${c.weight >= LUNKER ? 'big' : ''}"><b>${lbText(c.weight)}</b><span>${c.length ? cm(c.length) + ' cm' : ''}</span>
           <small>${[c.name, T.lureNames[c.lure] || c.lure, T.spotNames[c.spot] || c.spot].filter(Boolean).map(esc).join(', ')}</small>${c.when ? `<small class="on">${both(c.when)}</small>` : ''}</li>`).join('')}</ol>` : `<p class="empty">${T.empty}</p>`}`);
-      $('[data-museum]').onclick = () => { open('museum', MUSEUM.title, museumPage(log.known)); $('[data-log]').onclick = () => ui.showLog(log); };
+      fetchPics(); $('[data-museum]').onclick = () => { open('museum', MUSEUM.title, museumPage(log.known)); root.querySelectorAll('.exhibit img').forEach(again); $('[data-log]').onclick = () => ui.showLog(log); };
       const add = $('[data-naming]'); if (add) add.onclick = () => emit('naming');
     },
     closePanel: () => close(),

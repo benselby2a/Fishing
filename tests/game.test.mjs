@@ -11,7 +11,7 @@ const view = { surface: (f, broke) => broke(f.x, f.z, true), me, tip: { x: 0, y:
   from: () => ({ x: me.x - Math.sin(me.yaw) * 2.4, z: me.z - Math.cos(me.yaw) * 2.4 }) };
 let shown, result; const input = { ...bag(), aim: { x: 0, y: 0 }, wind: 0, crank: 0, lean: 0, tilt: 0, power: null, setMode: noop, askMotion: noop };
 const ui = { ...bag(), menu: { show: o => { shown = o; }, hide() {}, result: o => { result = o; }, fresh() {}, place() {}, redraw() {}, askName() {}, scores() {} }, showCatch: c => calls.push(c) };
-for (const k of ['coach', 'teach', 'teachLine', 'teachTwitch', 'lean', 'here', 'throwTo', 'message', 'setMode', 'tension', 'interest', 'power', 'ringLabel', 'setLure', 'showLures', 'showTips', 'showSpots', 'showLog', 'setSound', 'closePanel', 'casts', 'snag', 'far', 'fishOut', 'showPause']) ui[k] = noop;
+for (const k of ['coach', 'teach', 'teachLine', 'teachTwitch', 'teachAim', 'lean', 'here', 'throwTo', 'message', 'setMode', 'tension', 'interest', 'power', 'ringLabel', 'setLure', 'showLures', 'showTips', 'showSpots', 'showLog', 'setSound', 'closePanel', 'casts', 'snag', 'far', 'fishOut', 'showPause']) ui[k] = noop;
 let hushed = null; const sound = { start: noop, setTime: noop, play: noop, reel: noop, drag: noop, mute: noop, hush: h => { hushed = h; } }, scenery = { setTime: noop, ripple: noop, splash: noop };
 const g = createGame({ view, input, ui, sound, scenery, camera: {} });
 let t = 0; const step = () => { g.update(1 / 30, t += 1 / 30); while (later.length) later.shift()(); };

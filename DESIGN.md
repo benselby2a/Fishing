@@ -39,7 +39,7 @@ buildScenery({ renderer, scene, camera, quality }) -> {
 ```
 Layer 0 is reflected in the water; put things on layer 1 to leave them out (the main camera sees both).
 ## js/museum.js, js/museumtext.js
-Local history, opened from the logbook: three labels on the Strait and a glass case for each of `FAMOUS`. Weight, age (`ageOf`), haunt and lure come from the rules; the rest is in `museumtext.js`. The pictures in `pics/`, each fish with its belongings (`tools/legendprops.mjs`), are made by `node tools/legends.mjs`: run it again if the bass model or `FAMOUS` changes.
+Local history, opened from the logbook: three labels on the Strait and a glass case for each of `FAMOUS`. Weight, age (`ageOf`), haunt and lure come from the rules; the rest is in `museumtext.js`. The pictures in `pics/`, each fish with its belongings (`tools/legendprops.mjs`), are made by `node tools/legends.mjs`: run it again if the bass model or `FAMOUS` changes. The pictures are all fetched as the logbook opens, and asked for again if they fail.
 
 ## js/bassmodel.js, js/tackle.js, js/lures.js, js/ledge.js
 ```
@@ -95,6 +95,7 @@ The game restarts itself for a new version (`js/update.js`). It only notices one
 - In a fight the camera keeps the fish above the rod's tip on screen (`fighting` in `js/view.js`), or the line would seem to drop at your feet.
 - The last few metres are quick: `HOME_AT`, `HURRY` (`js/bass.js`), `RIG.land`, `RIG.near` (`js/fight.js`).
 - `--tall` / `tall()` (index.html, `js/screen.js`) is the screen's true height: home-screen iPhones report it short, and cut off `position: fixed`, so the page itself is that tall and its layers are `absolute`.
+- The tutorial’s first step lights one arrow at a time (`toward` in `js/tutorial.js`), with a green circle on the water and a dashed arrow to it from the ring; for the cast the arrow runs from the rod. The button a step wants is lit in orange. One twitch is enough.
 - The daily challenge is `CASTS` (3) long; each cast is noted in `daily.casts` for the marks at the top and the summary (`summary` in `js/menu.js`). The By place tab shows itself once `SCENARIOS` holds more than one. Three famous fish (`named` in `js/daily.js`; two until Boxing Day 2026) are always within a cast, and the introduction says who; one that has been caught is marked as had. The help button brings the tips back while you are aiming or winding, with a button to the full help (not shown when they open by themselves at the start); at any other time it opens the full help.
 - Scores go up by themselves: a new best as soon as it is landed, the day's best once its eight casts are done (`daily.top`). Nothing is sent without a name; it waits in `js/board.js` and goes up when one is given. The name is asked for once, after the first fish, and after that only from the logbook.
 - The green on the depth chart is `goodDepth` in `js/bass.js`, from the same rule (`lying`) that says how deep the fish hold: light, weather, depth of water and what the lure can reach.

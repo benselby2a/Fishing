@@ -95,9 +95,9 @@ export const T = {
   },
 
   teach: {
-    count: n => `${n} of 7`, skip: 'Skip', again: 'Show me how to play', start: 'Start fishing',
+    count: n => `${n} of 7`, skip: 'Skip', here: 'Aim here', again: 'Show me how to play', start: 'Start fishing',
     steps: {
-      aim: { title: 'Aim', touch: 'Use the arrows to put the ring on the marker.', keys: 'Use the arrow keys to put the ring on the marker.' },
+      aim: { title: 'Aim', touch: 'Hold the lit arrow to move the orange ring into the green circle.', keys: 'Use the arrow keys to move the orange ring into the green circle.' },
       cast: { title: 'Cast', motion: 'Hold Cast, tip the phone back, flick it forward and let go.', touch: 'Hold Cast, pull down, then flick up and let go.', keys: 'Hold Space, and let go when the needle is in the green.' },
       wind: { title: 'Wind', touch: 'Turn the handle with your thumb, or hold the middle.', keys: 'Hold R to wind the lure in.' },
       depth: { title: 'Depth', touch: 'The dot is your lure. Green is where the bass are.', keys: 'The dot is your lure. Green is where the bass are.' },
@@ -107,7 +107,8 @@ export const T = {
       catch: { title: '', touch: '', keys: '' },
       done: { title: 'That’s all there is to it', touch: 'Cast beside rocks, weed and the bridge, and vary how you wind. Big ones can break you, so let them run. Now find a lunker: 8 lb or more.', keys: 'Cast beside rocks, weed and the bridge, and vary how you wind. Big ones can break you, so let them run. Now find a lunker: 8 lb or more.' },
     },
-    twitches: { title: ['Twitch', 'Now the other way', 'And back again', 'A bass has seen it'], more: ['', 'That dart to the side makes it look hurt.', 'It also steers the lure round rocks.', 'They hit it when you pause. Get ready…'] },
+    ways: { left: 'Aim left', right: 'Aim right', up: 'Aim further out', down: 'Aim closer in', on: 'That’s the spot' },
+    twitched: ['A bass has seen it', 'A twitch makes the lure look hurt. They hit it when you pause. Get ready…'],
     depths: { high: ['Too shallow', 'Stop winding, so the dot sinks into the green.'], deep: ['Too deep', 'Wind, to bring the dot up into the green.'], good: ['Right depth', 'Bass are in the green. Wind to lift the dot, stop to let it sink.'] },
     fight: { wind: 'Wind it in', stop: 'Stop winding', left: 'Going right. Lean left', right: 'Going left. Lean right', snag: 'In the rocks. Lean it out' },
     stop: { touch: 'Let go of the handle until it calms down.', keys: 'Let go of R until it calms down.' },

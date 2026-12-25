@@ -10,6 +10,10 @@ try {
   await p.addInitScript(() => localStorage.setItem('menai-bass', '{"tutored":true}'));
   await p.goto(`http://localhost:${s.address().port}/index.html?debug&q=0`); await until('window.ready', 'starts', 70000); await p.evaluate('window.blind = true');        // one real frame has been drawn: no need to go on drawing
   await until('!!document.querySelector(".toast.in")', 'shows who is winning');
+  // the museum's pictures all come without scrolling to them, one that failed twice included
+  let failed = 0; await p.route('**/pics/tall-paul.webp*', r => failed++ < 2 ? r.abort() : r.continue());
+  await p.locator('[data-go=log]').click(); await p.locator('[data-museum]').click(); await until('(l => l.length === 13 && l.every(i => i.naturalWidth === 880))([...document.querySelectorAll(".exhibit img")])', 'shows every legend');
+  assert(failed > 2); bad.splice(0, bad.length, ...bad.filter(m => !/ERR_FAILED/.test(m))); await p.locator('.panel.museum [data-close]').click();
   await p.getByRole('button', { name: /go fishing/i }).click(); await p.locator('[data-time=dawn]').click(); await p.locator('[data-lure=soft]').click(); await p.locator('[data-start]').click(); await until('game.mode === "aim"', 'reaches aim'); await p.waitForSelector('.panel.tips'); await p.locator('.tips [data-close]').click(); await p.waitForTimeout(700);
   const yaw = () => p.evaluate('view.cam.yaw'), y0 = await yaw(); await p.keyboard.down('ArrowLeft'); await until(`view.cam.yaw > ${y0 + .01}`, 'left arrow turns left'); await p.keyboard.up('ArrowLeft');
   await p.keyboard.press('l'); await p.locator('[data-id="metal"]').click(); await p.waitForTimeout(300);

@@ -7,9 +7,8 @@ const STEPS = ['aim', 'cast', 'wind', 'depth', 'twitch', 'strike', 'fight', 'cat
 export const SPOT = 'swellies', LURE = 'shad';
 
 export function createTutorial({ ui, onEnd }) {
-  const TWITCHES = 3;       // enough to find both arrows and feel what it does
-  let step = null, jerks = 0, last = 0, wound = 0, wait = 0, turned = false, held = 0, offered = false;
-  const go = s => { step = s; wound = 0; wait = 0; jerks = last = held = 0; if (s === 'cast') offered = false; ui.teach(s, STEPS.indexOf(s) + 1); };
+  let step = null, way = '', wound = 0, wait = 0, turned = false, held = 0, offered = false;
+  const go = s => { step = s; wound = 0; wait = 0; held = 0; if (s === 'cast') offered = false; ui.teach(s, STEPS.indexOf(s) + 1); };
   return {
     get on() { return !!step; }, get step() { return step; }, mark: MARK,
     start: () => { turned = false; go('aim'); },
@@ -17,16 +16,21 @@ export function createTutorial({ ui, onEnd }) {
     // may you cast yet?
     get canCast() { return !step || step === 'cast' || step === 'done'; },
     // the game reports what happened: mode changes and twitches
-    did(what, way) {
+    did(what) {
       if (!step) return;
       if (what === 'cast' && step === 'done') this.end(true);
       else if (what === 'retrieve' && step === 'cast') go('wind');
-      else if (what === 'twitch' && step === 'twitch') { if (jerks < TWITCHES && way !== last) { jerks++; last = way || 0; } if (jerks >= TWITCHES) wait ||= .01; ui.teachTwitch(jerks, last); }
+      else if (what === 'twitch' && step === 'twitch') { wait ||= .01; ui.teachTwitch(); }       // once, either way, is enough
       else if (what === 'strike') go('strike');
       else if (what === 'fight') go('fight');
       else if (what === 'catch') go('catch');
       else if (what === 'aim' && step === 'catch') go('done');
       else if (what === 'aim' && step !== 'done' && step !== 'aim') go('cast');       // the lure came home early: throw it again
+    },
+    // which arrow to hold next: across first, then out or in. '' once the ring is there. yaw, dist: where the ring is; to: the same for the mark
+    toward(yaw, dist, to) {
+      const over = Math.atan2(Math.sin(to.yaw - yaw), Math.cos(to.yaw - yaw)) * to.dist, out = to.dist - dist, across = Math.abs(over) > (way === 'up' || way === 'down' ? .9 : .5);
+      way = across || Math.abs(over) > Math.abs(out) && Math.hypot(over, out) >= NEAR * .9 ? (over > 0 ? 'left' : 'right') : Math.hypot(over, out) >= NEAR * .9 ? (out > 0 ? 'up' : 'down') : ''; return way;
     },
     // true once the ring is there; the game then sets it exactly on the mark
     aim(ring, dt) {
