@@ -60,7 +60,7 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
   function touchdown() {
     const f = flight; flight = null; const c = cover(f.x, f.z);
     if (c.d < 2.2) neat = Math.min(1, neat + .1); else neat *= .75;
-    water.cast(f.x, f.z, lureId, neat); const at = view.from(); castAt = Math.hypot(f.x - at.x, f.z - at.z); ui.far(feet(castAt), feet(castAt));
+    water.cast(f.x, f.z, lureId, neat); const at = view.from(); castAt = Math.hypot(f.x - at.x, f.z - at.z); ui.far(feet(castAt));
     scenery.splash(f.x, f.z, lureId === 'metal' ? .3 : .16); sound.play(lureId === 'metal' ? 'splash' : 'plop', .5, pan(f.x));
     say(f.hit ? GAME.blocked[f.hit] || GAME.good : neat > .97 ? GAME.perfect : f.word, f.hit ? '' : neat > .97 ? GAME.perfectMore : c.d < 2.2 ? GAME.beside[c.kind] : '');
     if (!f.hit && neat > .97) { golden = 1; sound.play('click', .5); navigator.vibrate?.(20); }
@@ -289,10 +289,10 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
         chart = { from, x: l.x, z: l.z, y: l.y, cast: castAt, best: bed => goodDepth(l.id, bed, water.low, water.sky) }; s.mark = { x: l.x, z: l.z, a: .8, warm: Math.max(clamp(water.interest * 1.2), golden) }; golden = Math.max(0, golden - dt / 8);        // gold while a perfect cast still draws them
         if ((wake += dt * (.3 + l.speed)) > .35 && l.y < .35) { wake = 0; scenery.ripple(l.x, l.z, .12 + dart * .3); }
       }
-      if ((hud += dt) > .1) { hud = 0; ui.interest(water.interest, l && l.advice === 'good' && !water.followed && l.stir > .25 ? 'cover' : l?.advice || 'good'); if (l) ui.far(feet(castAt), feet(Math.max(0, Math.hypot(l.x - from.x, l.z - from.z) - HOME_AT) * castAt / Math.max(1, castAt - HOME_AT))); }
+      if ((hud += dt) > .1) { hud = 0; ui.interest(water.interest, l && l.advice === 'good' && !water.followed && l.stir > .25 ? 'cover' : l?.advice || 'good'); if (l) ui.far(feet(Math.max(0, Math.hypot(l.x - from.x, l.z - from.z) - HOME_AT) * castAt / Math.max(1, castAt - HOME_AT))); }
       if (water.bite && mode === 'retrieve') go('strike'); else if (!water.bite && mode === 'strike') go('retrieve');
       if (water.parted) { const l = water.lure; scenery.ripple(l.x, l.z, .8); water.lift(); water.parted = null; mark('snapped'); view.kick(.5); sound.play('snap', .8); say(...GAME.parted, 2.6); go('lost'); }
-      else if (water.home) { ui.far(feet(castAt), 0); water.lift(); ready(); }
+      else if (water.home) { ui.far(0); water.lift(); ready(); }
     } else if (mode === 'fight') {
       const f = water.fight; f.lean = input.lean; water.update(dt, { wind, twitch: false, from });
       const fish = f.fish; s.follow = { x: fish.x, y: 0, z: fish.z }; s.zoom = f.mood === 'thrash' ? 1 : .7; s.lean = input.lean; s.lift = .1 + f.tension / f.limit * .12; s.slack = f.tension < .3 ? .4 : 0; s.bend = clamp(.1 + f.tension / f.limit * .9);

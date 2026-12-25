@@ -1,7 +1,7 @@
 // The little chart in the panel while you wind: the sea bed along your line, any weed on it, and how deep the lure is.
 import { depth, cover } from './strait.js';
 
-const FT = 3.281, W = 222, H = 54, N = 44, STEP = .1, EDGE = .45, GREEN = 'rgba(104,196,120,', AMBER = 'rgba(236,178,84,';       // EDGE: metres of nearly right either side
+const FT = 3.281, W = 280, H = 40, N = 44, STEP = .1, EDGE = .45, GREEN = 'rgba(104,196,120,', AMBER = 'rgba(236,178,84,';       // EDGE: metres of nearly right either side
 const feet = m => Math.round(m * FT);
 // bed: metres of water at N points from `from` out to (x, z) and a little beyond; weed: whether it grows there. In Node too
 export function profile(from, x, z, reach) {
