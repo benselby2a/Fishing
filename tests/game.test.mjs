@@ -12,10 +12,10 @@ const view = { surface: (f, broke) => broke(f.x, f.z, true), me, tip: { x: 0, y:
 let shown, result; const input = { ...bag(), aim: { x: 0, y: 0 }, wind: 0, crank: 0, lean: 0, tilt: 0, power: null, setMode: noop, askMotion: noop };
 const ui = { ...bag(), menu: { show: o => { shown = o; }, hide() {}, result: o => { result = o; }, fresh() {}, place() {}, redraw() {}, askName() {}, scores() {} }, showCatch: c => calls.push(c) };
 for (const k of ['coach', 'teach', 'teachLine', 'teachTwitch', 'lean', 'here', 'message', 'setMode', 'tension', 'interest', 'power', 'ringLabel', 'setLure', 'showLures', 'showTips', 'showSpots', 'showLog', 'setSound', 'closePanel', 'casts', 'snag', 'far', 'fishOut', 'showPause']) ui[k] = noop;
-const sound = { start: noop, setTime: noop, play: noop, reel: noop, drag: noop, mute: noop }, scenery = { setTime: noop, ripple: noop, splash: noop };
+let hushed = null; const sound = { start: noop, setTime: noop, play: noop, reel: noop, drag: noop, mute: noop, hush: h => { hushed = h; } }, scenery = { setTime: noop, ripple: noop, splash: noop };
 const g = createGame({ view, input, ui, sound, scenery, camera: {} });
 let t = 0; const step = () => { g.update(1 / 30, t += 1 / 30); while (later.length) later.shift()(); };
-step(); assert.equal(g.mode, 'title'); assert.equal(shown.tutored, false); ui.fire('start', { mode: 'teach' }); step(); assert.equal(g.mode, 'aim');
+step(); assert.equal(g.mode, 'title'); ui.fire('panel', true); assert.equal(hushed, false, 'the main menu keeps its sound'); ui.fire('panel', false); assert.equal(shown.tutored, false); ui.fire('start', { mode: 'teach' }); step(); assert.equal(g.mode, 'aim'); ui.fire('panel', true); assert.equal(hushed, true, 'silent while paused'); ui.fire('panel', false); assert.equal(hushed, false);
 // the first cast is the tutorial: do as it says, clumsily
 let deep = false; ui.teachDepth = w => { deep = w === 'deep'; }; let early = 0, near = false; const steps = []; assert(g.lesson.on); input.fire('flick', { power: .9 }); assert.equal(g.mode, 'aim', 'no casting before you have aimed');
 for (let i = 0; i < 30 * 240 && g.lesson.on; i++) {

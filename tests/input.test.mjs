@@ -91,7 +91,8 @@ try {
 
   // ---- sounds: each is heard, none is harsh or broken ----
   const levels = await q.evaluate(async () => { const out = {}; const run = async (secs, fn) => { const c = new OfflineAudioContext(2, 44100 * secs, 44100), s = createSound(c); s.start(); fn(s); const d = (await c.startRendering()).getChannelData(0); let top = 0, sum = 0; for (const v of d) { top = Math.max(top, Math.abs(v)); sum += v * v; } return [top, Math.sqrt(sum / d.length)]; };
-    out.background = await run(6, () => {}); for (const n of createSound().names) out[n] = await run(2.5, s => s.play(n, 1)); return out; });
+    out.background = await run(6, () => {}); for (const n of createSound().names) out[n] = await run(2.5, s => s.play(n, 1)); out.hushed = await run(4, s => { s.hush(true); s.play('splash', 1); }); out.unhushed = await run(4, s => { s.hush(true); s.hush(false); s.play('splash', 1); }); return out; });
+  assert(levels.hushed[1] < levels.unhushed[1] * .5, `paused ${levels.hushed} ${levels.unhushed}`); delete levels.hushed; delete levels.unhushed;
   for (const [n, [top, rms]] of Object.entries(levels)) assert(top > .005 && top < 1 && rms > .0005 && rms < .3, `${n} ${top} ${rms}`);
   if (process.env.LEVELS) console.log(Object.entries(levels).map(([n, v]) => `${n} ${v.map(x => x.toFixed(3))}`).join('\n'));
   assert.deepEqual(errors, []);
