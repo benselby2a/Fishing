@@ -203,6 +203,19 @@ export class Water {
     this.bite = { fish: f, t: 0, window: Infinity }; this.say('hit', l, f.w);
   }
 
+  // sure: this cast is owed a bite, however it is wound. An ordinary bass comes after the lure as it nears home, and takes it in the last few metres at the latest
+  owe(dt, at) {
+    const l = this.lure, m = this.held, d = Math.hypot(l.x - at.x, l.z - at.z), plain = f => !f.name && f.w < 6; m.far ??= d; if (l.caught) return;
+    let f = this.fish.find(f => f.state === 'follow' && plain(f));
+    if (!f && (d < m.far * .7 || d < 5.5)) {
+      const gap = f => Math.hypot(f.x - l.x, f.z - l.z), all = this.fish.filter(f => plain(f) && f.state !== 'landed' && f.state !== 'follow'), calm = all.filter(f => this.free(f)); f = (calm.length ? calm : all).sort((a, b) => gap(a) - gap(b))[0];
+      if (gap(f) > 5) { const p = { x: l.x, z: l.z }; glide(p, (l.x - at.x) / d * 3.2, (l.z - at.z) / d * 3.2, .25); f.x = p.x; f.z = p.z; f.y = Math.max(.1, Math.min(l.y + 1.2, depth(p.x, p.z) - .2)); }
+      this.follow(f, .3);
+    }
+    if (!f) return; f.keen = Math.min(1.05, Math.max(.3, f.keen) + dt * .3);
+    if (d < 5.5 && m.t > .25) { Object.assign(f, { x: l.x, z: l.z, y: l.y + .05, state: 'bite', speed: 0 }); this.bite = { fish: f, t: 0, window: 1.6, owed: true }; this.sure = false; this.home = false; this.say('hit', l, f.w); }
+  }
+
   // ---- the lure
   // neat: how good the cast was, 0 to 1. The old ones notice
   cast(x, z, id = 'minnow', neat = .5) {
@@ -224,7 +237,7 @@ export class Water {
     if (this.fight) { const f = this.fight.fish; this.fight = null; if (f.state === 'hooked') this.flee(f, this.from || f, 60); }
     if (this.bite) { this.flee(this.bite.fish, this.from || this.lure, 30); this.bite = null; }
     for (const f of this.fish) if (f.state === 'follow') this.turnAway(f, 5);
-    this.lure = null; this.home = false;
+    this.lure = null; this.home = this.sure = false;
   }
   swimLure(dt, wind, twitch, from) {
     const l = this.lure, m = this.held, W = WORK[l.id], r = this.rand, way = twitch === 1 || twitch === -1 ? twitch : twitch ? (m.tw = -(m.tw || 1)) : 0; m.t += dt;
@@ -235,13 +248,13 @@ export class Water {
       if (l.caught) {
         // winding against it only saws the line: a moment's warning, then it can part at any time
         m.saw = wind > .7 ? (m.saw || 0) + dt : Math.max(0, (m.saw || 0) - dt);
-        if (m.saw > .8 && r() < dt * SAW * (wind - .4) * (l.caught === 'weed' ? .3 : 1) * (this.gentle ? 0 : 1 - .5 * this.ease)) { this.parted = l.caught; this.say('parted', l); }
+        if (m.saw > .8 && !this.sure && r() < dt * SAW * (wind - .4) * (l.caught === 'weed' ? .3 : 1) * (this.gentle ? 0 : 1 - .5 * this.ease)) { this.parted = l.caught; this.say('parted', l); }
         l.action += (0 - l.action) * Math.min(1, dt * 2); l.advice = m.saw > .5 ? 'sawing' : l.side < 0 ? 'snagLeft' : 'snagRight'; return;
       }
       m.saw = 0;
     }
     const ox = l.x, oz = l.z, flow = current(l.x, l.z, this.tide), d0 = Math.hypot(l.x - from.x, l.z - from.z) || .01;
-    m.line = clamp((m.line ?? d0) - wind * (1 + HURRY * (1 - smooth(3, 7, d0)) * (this.gentle ? 0 : 1)) * dt - (twitch ? .22 : 0), .4, d0 + .5);
+    m.line = clamp((m.line ?? d0) - wind * (1 + HURRY * (1 - smooth(3, 7, d0)) * (this.gentle ? 0 : 1)) * dt - (twitch ? .22 : 0), .4, d0 + .5); if (this.bite?.owed) m.line = Math.max(m.line, HOME_AT + .2);
     let nx = l.x + flow * SWEEP * dt, nz = l.z; const d1 = Math.hypot(nx - from.x, nz - from.z) || .01;
     if (d1 > m.line) { const k = Math.max(m.line, d1 - 3 * dt - (twitch ? .22 : 0)) / d1; nx = from.x + (nx - from.x) * k; nz = from.z + (nz - from.z) * k; }
     const side = way * STEER * (l.id === 'surface' ? 1.3 : 1);       // a twitch darts it that way, so it can be led round things. Right is +
@@ -405,10 +418,11 @@ export class Water {
     for (const f of this.fish) if (f.state !== 'follow' && f.state !== 'bite' && f.state !== 'hooked' && f.state !== 'landed') this.move(f, dt);
     const F = this.fight;
     if (F) { F.update(dt, wind, this.from); this.events.push(...F.events); F.events.length = 0; }
-    if (!this.lure) return;
+    if (!this.lure) return; if (this.bite?.owed) wind = Math.min(wind, .4);      // it has hold of it: time to strike before the lure is home
     const at = this.from || { x: this.lure.x, z: bankZ(this.lure.x) + 2.3 };
     this.swimLure(dt, wind, twitch, at);
     for (const f of this.fish) if (this.lure) this.tempt(f, dt);
+    if (this.sure) { if (this.bite) { this.bite.owed = true; this.sure = false; } else this.owe(dt, at); }
     const b = this.bite;
     if (b) {
       const f = b.fish, l = this.lure; b.t += dt; f.tx = l.x; f.tz = l.z; f.ty = l.y; this.swim(f, dt, l.speed + 1, 6);

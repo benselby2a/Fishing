@@ -21,3 +21,8 @@ export function swimOf(day = dayOf()) {
 // where you are in today's: { day, left, best (lb), count, casts: [{ ft, oz, name, end }] }, one for each cast made: end is 'none', 'missed', 'lost', 'snapped' or 'caught'.
 // Yesterday's is dropped
 export function today(log, day = dayOf()) { return log.daily?.day === day ? { ...log.daily, left: Math.min(CASTS, log.daily.left), casts: log.daily.casts || [] } : { day, left: CASTS, best: 0, count: 0, casts: [] }; }
+
+// nine days in ten the water is kind: at least two of the eight casts get a bite, the first of them by the fourth. The same days for everybody. casts: as above, with the one just
+// made last. True if that one is owed a bite
+export const kind = day => hash('kind ' + day) % 1000 < 900;
+export function owed(day, casts, left) { const had = casts.filter(c => c.bit || c.end === 'caught' || c.end === 'lost').length; return kind(day) && (!had && left <= CASTS - 4 || 2 - had > left); }

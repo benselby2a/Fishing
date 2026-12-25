@@ -125,3 +125,10 @@ for (const time of TIMES) {
 }
 assert.equal(weightText(1.99999), '2 lb 0 oz'); assert.equal(weightText(.5), '8 oz'); assert.equal(weightText(8.5), '8 lb 8 oz');
 console.log('fish: ok');
+// a cast that is owed a bite gets one, from anywhere, at any speed, in time to strike
+for (const s of SPOTS) for (const time of TIMES) for (const wind of [.4, .85, 2.5]) for (const far of [3.6, 9, 20, 32]) {
+  const from = tipOf(s), W = new Water(mulberry(far * 10 + wind), time), a = s.yaw + (far % 3 - 1) * .4, x = from.x - Math.sin(a) * far, z = from.z - Math.cos(a) * far; if (landing(x, z)) continue;
+  W.cast(x, z, IDS[Math.round(far + wind * 20) % IDS.length], .7); W.sure = true; let hit = false, held = 0;
+  for (let i = 0; i < 20 * 150 && W.lure && !W.home && !(hit && !W.bite); i++) { W.update(dt, { wind: W.lure.caught ? 0 : wind, twitch: W.lure.caught && i % 16 === 0 ? W.lure.side : false, from }); hit ||= !!W.bite; if (W.bite) held += dt; assert(!W.parted); }
+  assert(hit, `${s.id} ${time}: an owed bite never came, ${far} m out at ${wind}`); assert(held > .6, `only ${held.toFixed(2)} s to strike, ${far} m out at ${wind}`);
+}

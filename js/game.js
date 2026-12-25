@@ -5,7 +5,7 @@ import { load, store, record, gotAway } from './save.js';
 import { LEAP, RIG } from './fight.js';
 import { LUNKER, angler, progress } from './ranks.js';
 import { goodSpots, tipFor } from './tips.js';
-import { SKIES, today, swimOf, dayOf, ANGLER } from './daily.js';
+import { owed, SKIES, today, swimOf, dayOf, ANGLER } from './daily.js';
 import { cleanName, isRude } from './boardrules.js';
 import { HOME } from './scenarios.js';
 import { T } from './text.js';
@@ -64,7 +64,7 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
     scenery.splash(f.x, f.z, lureId === 'metal' ? .3 : .16); sound.play(lureId === 'metal' ? 'splash' : 'plop', .5, pan(f.x));
     say(f.hit ? GAME.blocked[f.hit] || GAME.good : neat > .97 ? GAME.perfect : f.word, f.hit ? '' : neat > .97 ? GAME.perfectMore : c.d < 2.2 ? GAME.beside[c.kind] : '');
     if (!f.hit && neat > .97) { golden = 1; sound.play('click', .5); navigator.vibrate?.(20); }
-    if (daily) { daily.left--; daily.casts.push({ ft: feet(castAt), oz: 0, name: '', end: 'none' }); log.daily = daily; store(log); ui.casts(daily); }
+    if (daily) { daily.left--; daily.casts.push({ ft: feet(castAt), oz: 0, name: '', end: 'none' }); water.sure = owed(daily.day, daily.casts, daily.left); log.daily = daily; store(log); ui.casts(daily); }
     go('retrieve');
   }
   // how the cast went, for the end of the day
@@ -124,7 +124,7 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
       else if (e.type === 'swirl') { scenery.ripple(e.x, e.z, .5 + big * .5); sound.play('slurp', .2, p); }
       else if (e.type === 'follow') { scenery.ripple(e.x, e.z, .35 + big * .3); if (e.w >= LUNKER && !lesson.on) { say(GAME.big, ''); sound.play('slurp', .25, p); } }
       else if (e.type === 'refuse') { if (mode === 'retrieve' && !lesson.on) say(GAME.refused, GAME.why[e.why] || GAME.why.good, 3.2); }
-      else if (e.type === 'hit') { const f = water.bite?.fish; if (f && water.lure?.y < .8) breach(f, .15 + big * .3, .6); else { scenery.ripple(e.x, e.z, .5 + big * .4); sound.play('slurp', .6, p); } view.kick(1); navigator.vibrate?.(60); say('', ''); }
+      else if (e.type === 'hit') { if (daily?.casts.length) { daily.casts.at(-1).bit = true; store(log); } const f = water.bite?.fish; if (f && water.lure?.y < .8) breach(f, .15 + big * .3, .6); else { scenery.ripple(e.x, e.z, .5 + big * .4); sound.play('slurp', .6, p); } view.kick(1); navigator.vibrate?.(60); say('', ''); }
       else if (e.type === 'miss') { mark('missed'); if (since > .2 && !struck) say(GAME.miss, GAME.missMore); }
       else if (e.type === 'jump') { scenery.ripple(e.x, e.z, .4 + big * .4); say(GAME.jump, ''); }
       else if (e.type === 'run') { scenery.ripple(e.x, e.z, .8); if (e.w > 3) say(GAME.run, ''); }
