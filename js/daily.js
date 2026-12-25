@@ -22,7 +22,7 @@ export function swimOf(day = dayOf()) {
 // Yesterday's is dropped
 export function today(log, day = dayOf()) { return log.daily?.day === day ? { ...log.daily, left: Math.max(0, Math.min(log.daily.left, CASTS - (log.daily.casts?.length || 0))), casts: log.daily.casts || [] } : { day, left: CASTS, best: 0, count: 0, casts: [] }; }
 
-// nine days in ten the water is kind: at least two of the three casts get a bite. The same days for everybody. casts: as above, with the one just
+// nine days in ten the water is kind: at least one of the three casts gets a bite, the last if neither of the others has. The same days for everybody. casts: as above, with the one just
 // made last. True if that one is owed a bite
 export const kind = day => hash('kindly ' + day) % 1000 < 900;
-export function owed(day, casts, left) { const had = casts.filter(c => c.bit || c.end === 'caught' || c.end === 'lost').length; return kind(day) && 2 - had > left; }
+export function owed(day, casts, left) { const had = casts.filter(c => c.bit || c.end === 'caught' || c.end === 'lost').length; return kind(day) && !had && left <= 0; }
