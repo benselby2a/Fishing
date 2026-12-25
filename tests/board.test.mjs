@@ -39,6 +39,9 @@ two.add(validEntry({ ...louise, name: 'Mair', oz: 245 }), 'mair', 'mair', now); 
 // the day's count and total weight go with its biggest, if they add up
 { const d = { ...good, n: 3, total: 260 }; assert.deepEqual([validEntry(d).n, validEntry(d).total], [3, 260]); for (const bad of [{ n: 9 }, { n: 1 }, { total: 100 }, { total: 999 }, { day: null }]) assert.equal(validEntry({ ...d, ...bad }).n, 0);
   const s = open(new DatabaseSync(':memory:')), go = (e, i) => s.add(validEntry(e), 'x', 'x' + i, now); go(good, 1); assert.equal(s.table(good.day)[0].n, 0); go(d, 2); assert.deepEqual([s.table(good.day)[0].n, s.table(good.day)[0].total], [3, 260]); go(good, 3); assert.equal(s.table(good.day)[0].n, 3); }
+// a day's table holds the heaviest totals as well as the biggest fish, each once
+{ const s = open(new DatabaseSync(':memory:')); for (let i = 0; i < 40; i++) s.add(validEntry({ ...good, name: 'A' + i, oz: 100 + i, n: 1, total: 100 + i }), 'x', 'k' + i, now); s.add(validEntry({ ...good, name: 'Bagful', oz: 60, n: 8, total: 470 }), 'x', 'bag', now);
+  const rows = s.table(good.day), names = rows.map(r => r.name); assert(names.includes('Bagful') && names[0] === 'A39' && new Set(names).size === names.length && names.length <= 50); assert.equal(rows.at(-1).name, 'Bagful'); }
 // a database from before there were places is brought up to date, once
 const old = new DatabaseSync(':memory:'); old.exec("CREATE TABLE best (key TEXT, day TEXT, name TEXT, oz INTEGER, lure TEXT, spot TEXT, ts INTEGER, PRIMARY KEY (key, day)); INSERT INTO best VALUES ('sian', '', 'Sian', 148, 'soft', 'bridge', 5), ('sian', '2026-01-01', 'Sian', 90, 'soft', 'bridge', 5), ('huw', '', 'Huw', 99, 'shad', 'church', 6)");
 for (let i = 0; i < 2; i++) { const s = open(old).tables(''); assert.deepEqual({ ...s.places.menai }, { name: 'Sian', oz: 148, lure: 'soft', spot: 'bridge', ts: 5, fish: '' }); assert.equal(s.all.length, 2); assert.equal(s.all[0].scenario, 'menai'); }

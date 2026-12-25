@@ -8,7 +8,7 @@ import { SCENARIOS } from './scenarios.js'; import { clock, date } from './dates
 
 const M = T.menu, SHOWS = 5200;      // how long each line of the toast stays up, in ms
 export function createMenu({ root, layer, emit, open, close, esc, lbText, setMode, byKeys }) {
-  const $ = q => root.querySelector(q), oz = n => lbText(n / 16); let turning = 0, tab = 'day', board = null, line = 0, shown = null; const chosen = { time: 'dawn' };
+  const $ = q => root.querySelector(q), oz = n => lbText(n / 16); let turning = 0, tab = 'day', by = 'oz', board = null, line = 0, shown = null; const chosen = { time: 'dawn' };
   const lead = (rows, key) => rows?.[0] && { what: M[key], name: rows[0].name, oz: rows[0].oz };
   // the lines of the toast: the board's leaders, or your own best while there is no board to be had
   function lines(o) {
@@ -23,8 +23,10 @@ export function createMenu({ root, layer, emit, open, close, esc, lbText, setMod
   }
   const where = r => (r.fish ? r.fish + '. ' : '') + [T.lureNames[r.lure], T.spotNames[r.spot]].filter(Boolean).join(', ');
   const short = n => `${Math.floor(n / 16)}\u00a0lb\u00a0${n % 16}`;
+  // a day's scores by the biggest fish ('oz') or everything caught ('total')
+  const ranked = (rows, by) => [...rows].sort((a, b) => b[by] - a[by] || b.oz - a.oz || a.ts - b.ts).slice(0, 25);
   // haul: with columns for how many bass the day brought and their weight together. set: the lure everybody had, which is only named if it wasn't that (before 26 December 2026 you chose)
-  const table = (rows, me, when, haul, set) => rows.length ? `${haul ? `<div class="heads" aria-hidden="true">${M.heads.map(h => `<span>${h}</span>`).join('')}</div>` : ''}<ol class="board ${haul ? 'haul' : ''}">${rows.map((r, i) => `<li class="${r.name === me ? 'me' : ''} ${r.oz >= 128 ? 'big' : ''}"><i>${i + 1}</i><b>${esc(r.name)}</b><span>${haul ? short(r.oz) : oz(r.oz)}</span>${haul ? `<em aria-label="${M.bassOf(r.n)}">${r.n || '–'}</em><em aria-label="${r.n ? M.inAll(oz(r.total)) : ''}">${r.n ? short(r.total) : '–'}</em>` : ''}<small>${esc([haul ? (r.fish ? r.fish + (r.lure === set ? '' : '.') : '') + (r.lure === set ? '' : ' ' + T.lureNames[r.lure]) : where(r), r.ts && when(r.ts)].filter(Boolean).join(', '))}</small></li>`).join('')}</ol>` : `<p class="empty">${M.nobody}</p>`;
+  const table = (rows, me, when, haul, set) => rows.length ? `${haul ? `<div class="heads" aria-hidden="true">${M.heads.map((h, i) => `<span class="${i === (by === 'oz' ? 1 : 3) ? 'on' : ''}">${h}</span>`).join('')}</div>` : ''}<ol class="board ${haul ? 'haul by-' + by : ''}">${rows.map((r, i) => `<li class="${r.name === me ? 'me' : ''} ${r.oz >= 128 ? 'big' : ''}"><i>${i + 1}</i><b>${esc(r.name)}</b><span>${haul ? short(r.oz) : oz(r.oz)}</span>${haul ? `<em aria-label="${M.bassOf(r.n)}">${r.n || '–'}</em><em aria-label="${r.n ? M.inAll(oz(r.total)) : ''}">${r.n ? short(r.total) : '–'}</em>` : ''}<small>${esc([haul ? (r.fish ? r.fish + (r.lure === set ? '' : '.') : '') + (r.lure === set ? '' : ' ' + T.lureNames[r.lure]) : where(r), r.ts && when(r.ts)].filter(Boolean).join(', '))}</small></li>`).join('')}</ol>` : `<p class="empty">${M.nobody}</p>`;
   // the biggest from each place: the board's, or yours if it is bigger or there is no board to be had
   function places(top, own = {}, me) {
     return `<ul class="places">${SCENARIOS.map(s => {
@@ -93,13 +95,14 @@ export function createMenu({ root, layer, emit, open, close, esc, lbText, setMod
       };
       const draw = failed => {
         const t = o.tables, tabs = ['day', 'all', ...(SCENARIOS.length > 1 ? ['place'] : [])], byPlace = tab === 'place', top = t?.places, got = byPlace ? top : t, all = days(), at = all.indexOf(shown || now()), then = tab === 'day' && shown;
-        const mine = tab === 'day' ? o.today.best : o.best, rows = then ? old[shown] : t?.[tab], arrow = (by, name) => `<button data-by="${by}" aria-label="${name}" ${all[at + by] ? '' : 'disabled'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${by < 0 ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'}"/></svg></button>`;
+        const mine = tab === 'day' ? (by === 'oz' ? o.today.best : (o.today.casts || []).reduce((a, c) => a + (c.oz || 0), 0) / 16) : o.best, rows = then ? old[shown] : t?.[tab], arrow = (way, name) => `<button data-by="${way}" aria-label="${name}" ${all[at + way] ? '' : 'disabled'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${way < 0 ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'}"/></svg></button>`;
         const typed = layer.querySelector('.scores input'), had = typed?.value || '', here = typed && document.activeElement === typed;       // the board may arrive while you type
         open('scores', M.scores, `<div class="tabs" role="tablist">${tabs.map(k => `<button role="tab" aria-selected="${k === tab}" data-tab="${k}">${M.tabs[k]}</button>`).join('')}</div>
-          ${tab === 'day' ? `<div class="days">${arrow(-1, M.dayBefore)}<b aria-live="polite">${then ? date(Date.parse(shown + 'T12:00')) : M.today}</b>${arrow(1, M.dayAfter)}</div><p class="sky">${sky(swimOf(shown || now()))}</p>` : ''}
-          ${byPlace ? places(top, o.places, o.name) : then ? '' : `<p class="mine">${tab === 'day' && o.today.left && o.today.casts?.length ? M.partWay(mine && lbText(mine), o.today.left) : mine ? M.yours(lbText(mine)) : M.yoursNone}</p>`}${byPlace && got ? '' : rows ? table(rows, o.name, tab === 'day' ? clock : date, tab === 'day', swimOf(shown || now()).lure) : `<p class="empty">${then ? (failed ? M.offline : M.loading) : o.waiting ? M.loading : M.offline}</p>`}${o.name ? '' : `<form class="name"><p>${M.nameHere}</p>${field(had, M.namePut)}<button class="main">${M.nameSave}</button></form>`}`);
+          ${tab === 'day' ? `<div class="days">${arrow(-1, M.dayBefore)}<b aria-live="polite">${then ? date(Date.parse(shown + 'T12:00')) : M.today}</b>${arrow(1, M.dayAfter)}</div><p class="sky">${sky(swimOf(shown || now()))}</p><div class="order" role="group" aria-label="${M.order}">${Object.entries(M.orders).map(([k, w]) => `<button data-order="${k}" aria-pressed="${k === by}">${w}</button>`).join('')}</div>` : ''}
+          ${byPlace ? places(top, o.places, o.name) : then ? '' : `<p class="mine">${tab === 'day' && o.today.left && o.today.casts?.length ? M.partWay(mine && lbText(mine), o.today.left) : mine ? M.yours(lbText(mine)) : M.yoursNone}</p>`}${byPlace && got ? '' : rows ? table(tab === 'day' ? ranked(rows, by) : rows, o.name, tab === 'day' ? clock : date, tab === 'day', swimOf(shown || now()).lure) : `<p class="empty">${then ? (failed ? M.offline : M.loading) : o.waiting ? M.loading : M.offline}</p>`}${o.name ? '' : `<form class="name"><p>${M.nameHere}</p>${field(had, M.namePut)}<button class="main">${M.nameSave}</button></form>`}`);
         if (!o.name) { const f = nameForm(); if (here) f.n.focus(); }
         layer.querySelectorAll('[data-tab]').forEach(b => { b.onclick = () => { tab = b.dataset.tab; draw(); }; });
+        layer.querySelectorAll('[data-order]').forEach(b => { b.onclick = () => { by = b.dataset.order; draw(); }; });
         layer.querySelectorAll('[data-by]').forEach(b => { b.onclick = () => go(+b.dataset.by); });
       };
       if (o.tab) tab = o.tab; draw(); menu.redraw = x => { if (root.dataset.modal === 'scores') { Object.assign(o, x, { waiting: false }); draw(); } };

@@ -37,7 +37,7 @@ export function createBoard(api = API) {
     // how your score for that day stands: is: 'name' (wants one before it can go up), 'waiting', 'up' or ''. rank: its place in today's table, if it is there
     standing(day) {
       if (me.waiting.some(e => e.day === day)) return { is: me.name ? 'waiting' : 'name' };
-      return me.sent[day] ? { is: 'up', rank: day === dayOf() ? (tables?.day || []).findIndex(r => r.name === me.name) + 1 : 0 } : { is: '' };
+      return me.sent[day] ? { is: 'up', rank: day === dayOf() ? (tables?.day || []).slice(0, 25).findIndex(r => r.name === me.name) + 1 : 0 } : { is: '' };
     },
     // sends what is waiting. { ok, rank: { day, all } }, or { taken: a free name } or null
     async send() {

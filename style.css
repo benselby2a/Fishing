@@ -324,3 +324,5 @@ kbd { display: none; font: 600 11px/1 ui-monospace, Menlo, monospace; opacity: .
 @media (max-width: 370px) { .heads, .board.haul li { grid-template-columns: 18px minmax(0, 1fr) 54px 36px 54px; padding-left: 4px; padding-right: 4px; } .board.haul li { font-size: 14px; } }
 
 .result .acts .wide { grid-column: 1 / -1; min-height: 50px; } @media (max-height: 520px) and (min-width: 600px) { .result .acts .wide { grid-column: auto; min-height: 44px; } }
+.order { display: flex; justify-content: center; gap: 4px; margin: 2px 0 10px; } .order button { min-height: 44px; padding: 0 16px; border-radius: 22px; font-size: 14.5px; font-weight: 600; color: var(--soft); } .order [aria-pressed=true] { color: var(--ink); background: rgba(245,241,232,.14); box-shadow: inset 0 0 0 1px rgba(245,241,232,.22); }
+.heads .on { color: var(--ink); } .haul.by-total span { font-weight: 400; } .haul.by-total em:nth-of-type(2) { font-weight: 650; }

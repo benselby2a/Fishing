@@ -25,7 +25,11 @@ export class Board extends DurableObject {
       this.sql.exec('INSERT OR IGNORE INTO places (scenario, key, name, oz, lure, spot, ts) SELECT scenario, key, name, oz, lure, spot, ts FROM best ORDER BY oz DESC, ts');
     }
   }
-  table(day) { return this.sql.exec('SELECT name, oz, lure, spot, scenario, fish, ts, n, total FROM best WHERE day = ? ORDER BY oz DESC, ts LIMIT ?', day, TOP).toArray(); }
+  // biggest first. A day's also holds the heaviest totals, as it can be looked at that way round
+  table(day) {
+    const by = what => `key IN (SELECT key FROM best WHERE day = ? ORDER BY ${what} DESC, ts LIMIT ?)`;
+    return this.sql.exec(`SELECT name, oz, lure, spot, scenario, fish, ts, n, total FROM best WHERE day = ? AND (${by('oz')}${day ? ` OR ${by('total')}` : ''}) ORDER BY oz DESC, ts`, day, day, TOP, ...(day ? [day, TOP] : [])).toArray();
+  }
   tables(day) { return { day: day ? this.table(day) : [], all: this.table(''), places: this.places(), days: this.sql.exec("SELECT DISTINCT day FROM best WHERE day != '' ORDER BY day").toArray().map(r => r.day) }; }
   places() {
     const top = id => this.sql.exec('SELECT name, oz, lure, spot, ts, fish FROM places WHERE scenario = ? ORDER BY oz DESC, ts LIMIT 1', id).toArray()[0];
