@@ -1,0 +1,63 @@
+// node tests/places.test.mjs : the rules of the places that are not in the game yet. Somebody new does all right; somebody good does a lot better
+import assert from 'node:assert/strict';
+import { Chesil, YOU as C, depth, HOOKS, FAR, NEAR, surge } from '../places/chesil.js';
+import { Broads, EIGHT, YOU as B, TIP, CASTS, lies, shore } from '../places/broads.js';
+import { Falmouth, TUNA } from '../places/falmouth.js';
+const N = +process.env.N || 60, DT = .05, mean = a => a.reduce((x, y) => x + y, 0) / (a.length || 1), show = process.env.SHOW, say = (...a) => show && console.log(a.map(x => JSON.stringify(x, (k, v) => typeof v === 'number' ? +v.toFixed(2) : v)).join(' '));
+
+// ---- Chesil: how good, 0..1
+function chesil(seed, good) {
+  const g = new Chesil(seed); let r = 0, lift = 0, held = 0; const rnd = () => ((r = (r * 16807 + seed * 7 + 11) % 2147483647) / 2147483647);
+  for (let i = 0; i < 9000 && !g.over; i++) {
+    let wind = 0, up = false; const q = g.rig;
+    if (g.ready && g.left > 0) { const s = [...g.shoals].filter(s => Math.abs(s.x) < 45).sort((a, b) => b.up - a.up || a.z - b.z)[0] || g.shoals[0], a = Math.atan2(-(s.x + s.way * s.speed * 4), s.z - C.z), d = Math.hypot(s.x, s.z - C.z), off = 1 - good; g.cast(a + (rnd() - .5) * .5 * off, (d - NEAR) / (FAR - NEAR) + (rnd() - .5) * .6 * off); held = 0; }
+    else if (q?.state === 'work') { const s = g.sounding, n = g.on.length; held += DT;
+      const enough = n >= HOOKS || held > (good > .5 ? 26 : 9) || good > .5 && held > 9 && !s?.k && !n || good < .5 && n >= 2;
+      if (enough || q.d < 14) { wind = good > .5 ? n >= 4 ? .8 : 1 : 1; if (q.d < 9 && good > .5 && surge(g.t) < -.05 && n) wind = 0; }
+      else { lift -= DT; if (lift < 0 && (good > .5 ? s?.way !== 'deeper' : held > 3)) { up = true; lift = good > .5 ? 1.5 : 2.6; } if (good > .5 && s?.way === 'higher') wind = .6; } }
+    g.update(DT, { wind, lift: up }); g.events.length = 0;
+  }
+  assert(g.over, 'the time runs out'); assert(g.bag.every(w => w > .2 && w < 4)); return g;
+}
+const cn = [], cg = []; for (let i = 0; i < N; i++) { cn.push(chesil(i + 1, .2)); cg.push(chesil(i + 1, 1)); }
+const cs = l => [mean(l.map(g => g.bag.length)), mean(l.map(g => g.weight)), mean(l.map(g => g.strings)), mean(l.map(g => g.full)), l.filter(g => !g.bag.length).length / l.length]; say('chesil new  fish, lb, casts, full, none', cs(cn)); say('chesil good', cs(cg));
+assert(depth(0, 40) > depth(0, 8) && depth(0, -3) === 0); assert(cs(cn)[0] >= 5 && cs(cn)[4] < .1, 'a beginner catches some'); assert(cs(cg)[0] > 1.8 * cs(cn)[0], 'and somebody good far more'); assert(cs(cg)[3] > .5, 'and fills the string');
+
+// ---- Broads
+function broads(seed, good) {
+  const g = new Broads(seed); let r = seed * 77 + 5; const rnd = () => ((r = (r * 48271) % 2147483647) / 2147483647); let next = 0, way = 1, sees = 0; const log = [];
+  for (let i = 0; i < 20000 && !g.over; i++) {
+    let wind = 0, twitch = 0, lean = 0;
+    for (const e of g.events.splice(0)) log.push(e.type); 
+    if (g.ready) { const all = lies().filter(l => { for (let k = .1; k < .97; k += .06) if (shore(l.x * k, B.z + (l.z - B.z) * k) < .2 && k > .12) return false; return true; }), l = all[Math.floor(rnd() * all.length)], d = Math.hypot(l.x, l.z - B.z); g.cast(Math.atan2(-l.x, l.z - B.z) + (rnd() - .5) * (good ? .03 : .15), d + (rnd() - .5) * (good ? 1 : 4)); next = .5; }
+    else if (g.fight) { const F = g.fight; if (F.result) { (g.took ||= []).push(F.t); (g.why ||= []).push(F.result); g.finish(); continue; } if (F.canNet) F.net(); else { F.turned(); lean = F.mood === 'run' && good && F.since > .35 ? -Math.sign(F.right) : F.mood === 'run' && F.since > .9 ? -Math.sign(F.right) * .6 : 0; wind = F.mood === 'run' || F.mood === 'walk' ? (F.since < (good ? .3 : .6 + 1.5 * ((F.t * 7) % 1)) ? 1 : 0) : F.tension > 15 ? 0 : 1; } }
+    else if (g.bite) { if (g.bite.t > (good ? .35 : .55) + rnd() * .4) g.strike(); }
+    else if (g.eight) { const e = g.eight, at = good ? .9 + (rnd() - .5) * .16 : .85 + (rnd() - .5) * 1.1; if (!sees) sees = at; if (!e.side || e.run > sees) { twitch = e.side ? -e.side : 1; sees = 0; if (!good && rnd() < .1) twitch = -twitch; } }
+    else { wind = good ? .45 : .6; next -= DT; if (next < 0) { way = -way; twitch = good || rnd() < .6 ? way : 1; next = good ? .85 : .6 + rnd() * 1.6; } }
+    g.update(DT, { wind, twitch, lean });
+  }
+  assert(g.over, 'the casts run out'); g.log = log; return g;
+}
+const bn = [], bg = []; for (let i = 0; i < N; i++) { bn.push(broads(i + 1, 0)); bg.push(broads(i + 1, 1)); }
+const how = (l, k) => mean(l.map(g => g.log.filter(t => t === k).length)), bs = l => ({ fish: mean(l.map(g => g.caught.length)), best: mean(l.map(g => Math.max(0, ...g.caught))), none: l.filter(g => !g.caught.length).length / l.length, big: l.filter(g => g.caught.some(w => w > 20)).length / l.length, follow: how(l, 'follow'), eight: how(l, 'eight'), hit: how(l, 'hit'), hooked: how(l, 'hooked'), took: mean(l.flatMap(g => g.took || [])), lost: l.flatMap(g => g.why || []).filter(w => w !== 'netted').join(' ').slice(0, 200) });
+say('broads new', bs(bn)); say('broads good', bs(bg));
+assert(shore(B.x, B.z) > 0 && EIGHT.from > 1 && TIP > 0 && CASTS); assert(bs(bn).fish >= .5 && bs(bg).fish > 1.3 * bs(bn).fish); assert(bs(bg).best > bs(bn).best * 1.4); assert(bs(bg).eight > .9, 'they follow to your feet');
+
+// ---- Falmouth
+function tuna(seed, good) {
+  const g = new Falmouth(seed); let up = true, call = 0;
+  for (let i = 0; i < 24000 && !g.result; i++) {
+    g.events.length = 0; if (g.state === 'look') { const b = g.birds; g.update(DT, { helm: b ? Math.max(-1, Math.min(1, b.a * 2.5)) : 0 }); continue; }
+    const F = g.fight; g.found ??= g.t; if (F.canLead) { F.lead(); g.update(DT); continue; }
+    const o = { drag: F.drag };
+    if (good) { o.drag = F.mood === 'run' ? F.surge > 1.12 ? 30 : 42 : F.mood === 'circle' ? 44 : 40; if (F.mood === 'toward') o.wind = true; else if (F.mood === 'run') o.lift = false; else { if (F.rod > .95 || F.you < .18) up = false; if (F.rod < .05 && F.you > .3) up = true; if (F.mood === 'circle' && F.round > .5) up = false; o.lift = up; o.wind = !up; } o.chase = F.out > 330; }
+    else { o.drag = 30; if (F.mood === 'toward') o.wind = i % 40 > 8; else { if (F.rod > .95) up = false; if (F.rod < .05) up = true; o.lift = up; o.wind = !up; } o.chase = F.out > 420; }
+    g.update(DT, o);
+  }
+  assert(g.result); g.took = g.fight.t; return g;
+}
+const tn = [], tg = []; for (let i = 0; i < N; i++) { tn.push(tuna(i + 1, 0)); tg.push(tuna(i + 1, 1)); }
+const ts = l => { const got = l.filter(g => g.result === 'released'), why = {}; l.forEach(g => { why[g.result] = (why[g.result] || 0) + 1; }); return { got: got.length / l.length, w: mean(got.map(g => g.fight.w)), took: mean(got.map(g => g.took)), found: mean(l.map(g => g.found)), why }; };
+say('tuna new', ts(tn)); say('tuna good', ts(tg));
+assert(ts(tn).got > .3 && ts(tg).got > .7, 'most are beaten by somebody good'); assert(ts(tg).took > 90 && ts(tg).took < 330 && ts(tg).took < ts(tn).took); assert(ts(tg).found < 75 && TUNA.limit);
+console.log('ok places');

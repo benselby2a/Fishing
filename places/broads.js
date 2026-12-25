@@ -1,0 +1,100 @@
+// The Norfolk Broads: pike, on a big lure from a staging among the reeds. The rules only, no three.js. Metres; the water is y = 0, +x east, +z ahead.
+// The game: put it along the reeds, work it left and right, and see what comes behind it. The old ones only take at your feet, on the turn of a figure of eight.
+import { clamp, lerp, mulberry, smooth, wrap } from '../js/strait.js';
+import { PikeFight } from './pikefight.js';
+
+const MID = { z: 46 }, ring = a => 47 + 5 * Math.sin(3 * a + 1.1) + 2.6 * Math.sin(7 * a + 2) + 1.3 * Math.sin(13 * a);
+export const ISLE = { x: 17, z: 25, r: 5.5 }, POSTS = [[-6.5, 15], [-7.6, 16.2], [-6.2, 17.4], [5.5, 33], [6.4, 34.2]], WEED = [{ x: -15, z: 13, r: 3.4 }, { x: 9, z: 13, r: 2.6 }, { x: -9, z: 31, r: 4 }];
+// + in open water, 0 at the edge of the reeds
+export function shore(x, z) {
+  const dx = x, dz = z - MID.z, a = Math.atan2(dx, -dz), out = ring(a) - Math.hypot(dx, dz), i = Math.atan2(z - ISLE.z, x - ISLE.x);
+  return Math.min(out, Math.hypot(x - ISLE.x, z - ISLE.z) - ISLE.r - .7 * Math.sin(3 * i) - .4 * Math.sin(5 * i + 1));
+}
+export const BANK = MID.z - ring(0);          // z of the bank behind you
+export const YOU = { x: 0, z: BANK + 4.6, yaw: Math.PI }, EYE = 1.62, DECK = .42, TIP = 2.3;
+export const depth = (x, z) => { const s = shore(x, z); return s < 0 ? Math.max(0, .35 + s * .3) : .35 + 1.75 * smooth(0, 9, s) + .3 * smooth(8, 30, s); };
+export const TIMES = ['dawn', 'midday', 'evening'], CASTS = 6;
+export const push = (x, z, gap = .3) => { const s = shore(x, z); if (s >= gap) return [x, z]; const e = .05, gx = shore(x + e, z) - s, gz = shore(x, z + e) - s, g = Math.hypot(gx, gz) || 1; return [x + gx / g * (gap - s), z + gz / g * (gap - s)]; };
+export const weightText = w => { const oz = Math.round(w * 16); return `${Math.floor(oz / 16)} lb ${oz % 16} oz`; };
+export const lengthOf = w => .435 * Math.cbrt(w * .4536) ;        // metres: a 20 lb pike is about 0.9
+
+export const LURE = { speed: [.35, 1.15], beat: [.45, 1.5], sink: .13, notice: 7.5 };
+// the figure of eight: how long between turns
+export const EIGHT = { from: 2.7, good: [.55, 1.35], best: [.78, 1.08], stall: 1.7, most: 9 };
+export const wants = w => clamp(.52 + .024 * w, .55, 1.12);          // how keen before it takes: the big ones need more than a straight wind will ever give
+
+const LIES = (() => { const r = mulberry(40), out = []; for (let i = 0; i < 64; i++) { const a = (i / 64) * 6.283, d = ring(a); const x = Math.sin(a) * d, z = MID.z - Math.cos(a) * d; const [px, pz] = push(x, z, .7 + r() * .7); if (Math.hypot(px - YOU.x, pz - YOU.z) < 38 && Math.hypot(px, pz - YOU.z) > 7) out.push({ x: px, z: pz, q: .7 }); }
+  for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283, [x, z] = push(ISLE.x + Math.cos(a) * ISLE.r, ISLE.z + Math.sin(a) * ISLE.r, .8); out.push({ x, z, q: 1.3 }); }
+  for (const [x, z] of [POSTS[0], POSTS[2], POSTS[3]]) out.push({ x: x + .7, z, q: 1.4 }); for (const w of WEED) for (const a of [0, 2.1, 4.2]) out.push({ x: w.x + Math.cos(a) * w.r, z: w.z + Math.sin(a) * w.r, q: 1 }); return out; })();
+export const lies = () => LIES;
+
+export class Broads {
+  constructor(seed = 1, { time = 'dawn' } = {}) {
+    const r = this.rand = mulberry(seed); Object.assign(this, { time, t: 0, casts: 0, events: [], caught: [], lure: null, eight: null, bite: null, fight: null, over: false });
+    this.fish = [24 + r() * 9, 17 + r() * 5, 13 + r() * 3, 11 + r() * 2, 9, 7.5, 6.5, 5.5, 4.5, 3.8, 3.2].map((w, id) => ({ id, w: w * (.94 + r() * .12), state: 'hold', keen: 0, wary: 0, h: r() * 6.28, speed: 0, turn: 0, y: .8 }));
+    const free = [...LIES]; for (const f of this.fish) { const i = Math.floor(r() * free.length), l = free.splice(i, 1)[0]; Object.assign(f, { x: l.x, z: l.z, lie: l }); }
+  }
+  say(type, o = {}) { this.events.push({ type, ...o }); }
+  get follower() { return this.fish.filter(f => f.state === 'follow').sort((a, b) => b.keen - a.keen)[0]; }
+  get ready() { return !this.over && !this.lure && !this.fight && !this.bite; }
+  cast(bearing, d) {
+    if (!this.ready || this.casts >= CASTS) return false; const a = bearing + (this.rand() - .5) * .02; let x = YOU.x - Math.sin(a) * d, z = YOU.z + Math.cos(a) * d;
+    const deep = shore(x, z); this.casts++; if (deep < -.6) { this.say('reeds', { x, z }); this.end(); return true; } [x, z] = push(x, z, .15);
+    this.lure = { x, z, y: .1, h: 0, speed: 0, action: 0, way: 0, last: -9, pull: 0, neat: 1 - smooth(.4, 4, shore(x, z)) , t: 0 }; this.beats = [];
+    for (const f of this.fish) if (f.state === 'hold' && Math.hypot(f.x - x, f.z - z) < 1) this.flee(f, 20);
+    this.say('splash', { x, z }); return true;
+  }
+  flee(f, wary = 25) { const r = this.rand; f.state = 'hold'; f.keen = 0; f.wary = wary; const near = LIES.filter(l => !this.fish.some(o => o.lie === l) && Math.hypot(l.x - f.x, l.z - f.z) < 16); f.lie = near[Math.floor(r() * near.length)] || f.lie; }
+  end() { this.lure = this.eight = null; for (const f of this.fish) if (f.state === 'follow') this.flee(f, 10); if (this.casts >= CASTS && !this.bite && !this.fight) this.over = true; }
+  swim(f, x, z, y, want, dt, quick = 3) {
+    const d = Math.hypot(x - f.x, z - f.z), to = Math.atan2(z - f.z, x - f.x); f.turn = d > .08 ? wrap(to - f.h) : 0; f.h = wrap(f.h + clamp(f.turn, -quick * dt, quick * dt)); f.speed += (Math.min(want, d * 2.2) - f.speed) * Math.min(1, dt * 4);
+    f.x += Math.cos(f.h) * f.speed * dt; f.z += Math.sin(f.h) * f.speed * dt; [f.x, f.z] = push(f.x, f.z, -.2); f.y += (clamp(y, .12, Math.max(.2, depth(f.x, f.z) - .15)) - f.y) * Math.min(1, dt * 1.6);
+  }
+  // wind 0..1.5 metres a second; twitch: -1 or 1 on the frame the rod is pulled that way
+  update(dt, { wind = 0, twitch = 0, lean = 0 } = {}) {
+    dt = Math.min(dt, .1); if (!(dt > 0) || this.over) return; this.t += dt;
+    for (const f of this.fish) { f.wary = Math.max(0, f.wary - dt); if (f.state === 'hold') this.swim(f, f.lie.x, f.lie.z, .9, f.wary > 5 ? 3 : .5, dt); }
+    if (this.fight) { const F = this.fight; F.lean = lean || twitch * .8; F.update(dt, wind); this.events.push(...F.events.splice(0)); return; }
+    if (this.bite) { const b = this.bite, f = b.fish; b.t += dt; if (b.t > b.window) { this.bite = null; this.say('spat', { w: f.w }); this.flee(f, 60); this.end(); } return; }
+    if (this.eight) return this.turning(dt, twitch); if (this.lure) this.working(dt, wind, twitch);
+  }
+  working(dt, wind, twitch) {
+    const l = this.lure, dx = YOU.x - l.x, dz = YOU.z + TIP - .3 - l.z, d = Math.hypot(dx, dz) || .01; l.t += dt;
+    if (twitch) { const gap = this.t - l.last, good = twitch !== l.way && gap > LURE.beat[0] && gap < LURE.beat[1]; this.beats.push([this.t, good ? 1 : .25]); l.way = twitch; l.last = this.t; l.pull = 1; this.say('twitch', { way: twitch, good }); }
+    l.pull = Math.max(0, l.pull - dt * 1.7); const go = wind + l.pull * .75, side = l.way * l.pull * .95;          // each pull sends it gliding off to that side
+    l.x += (dx / d * go - dz / d * -side) * dt; l.z += (dz / d * go + dx / d * -side) * dt; if (shore(l.x, l.z) < .1) [l.x, l.z] = push(l.x, l.z, .1); l.speed = go; l.h = Math.atan2(dz / d * go + dx / d * -side, dx / d * go + dz / d * side);
+    const bed = depth(l.x, l.z) - .1; l.y = clamp(l.y + (LURE.sink * (go < .2 ? 2 : 1) - go * .1) * dt, .05, Math.max(.1, bed));
+    this.beats = this.beats.filter(b => this.t - b[0] < 3.2); const rhythm = clamp(this.beats.reduce((a, b) => a + b[1], 0) / 2.6), [lo, hi] = LURE.speed, pace = go < lo ? smooth(0, lo, go) : 1 - .7 * smooth(hi, hi * 1.7, go);
+    l.action += (clamp(.38 * pace + .66 * rhythm) - l.action) * Math.min(1, dt * 1.6);
+    for (const f of this.fish) this.tempt(f, dt);
+    if (d < EIGHT.from) { const f = this.follower; if (f && f.keen > .2) { this.eight = { fish: f, t: 0, side: 0, turns: 0, phase: 0, run: 0 }; f.keen = Math.max(f.keen, .3); this.say('eight', { w: f.w }); } else { this.say('home'); this.end(); } }
+  }
+  tempt(f, dt) {
+    const l = this.lure, r = this.rand, d = Math.hypot(f.x - l.x, f.z - l.z);
+    if (f.state === 'hold') { if (f.wary || d > LURE.notice || this.follower) return; const rate = 1.25 * (.08 + l.action ** 2) * (1 + .4 * l.neat) * (this.time === 'midday' ? .8 : 1) / (1 + (d / 3.4) ** 4); if (r() < 1 - Math.exp(-rate * dt)) { f.state = 'follow'; f.keen = .15 + r() * .1; this.say('follow', { w: f.w, x: f.x, z: f.z }); } return; }
+    const away = .5 + 1.1 * (1 - f.keen); this.swim(f, l.x - Math.cos(l.h) * away, l.z - Math.sin(l.h) * away, l.y + .1, d > 2.5 ? 2.6 : 1.7, dt, 4);
+    const cap = clamp(.98 - f.w * .033, .34, .9); f.keen = Math.min(cap, f.keen + (l.action > .5 ? (l.action - .42) * .24 : (l.action - .5) * .42) * dt);
+    if (f.keen <= 0 || d > 11) { this.say('left', { w: f.w }); this.flee(f, 14); } else if (f.keen >= wants(f.w) && d < 2) this.take(f);
+  }
+  take(f) { f.state = 'bite'; f.speed = 3; const l = this.lure; this.bite = { fish: f, t: 0, window: 1.15 - Math.min(.3, f.w * .009) }; this.eightDone = !!this.eight; this.eight = null; f.x = l.x; f.z = l.z; f.y = .25; this.say('hit', { w: f.w, x: l.x, z: l.z }); }
+  // at your feet: sweep it round, one side and then the other, never letting it stop. It takes as the lure swings wide
+  turning(dt, twitch) {
+    const e = this.eight, f = e.fish, l = this.lure; e.t += dt; e.run += dt; const pace = clamp(1.1 - e.run * .35, .1, 1); e.phase += dt * 3.3 * pace * (e.side ? 1 : .7);
+    const a = e.phase, cx = YOU.x, cz = YOU.z + TIP - .3; l.x = cx - Math.sin(a) * .95; l.z = cz + Math.sin(a * 2) * .42; l.h = Math.atan2(Math.cos(a * 2) * .84, -Math.cos(a) * .95); l.y = .35; l.speed = pace * 2;
+    const back = .7; this.swim(f, l.x - Math.cos(l.h) * back, l.z - Math.sin(l.h) * back, .5, 2.4, dt, 5);
+    if (twitch) {
+      const g = e.run, right = !e.side || twitch !== e.side, inside = (b) => g >= b[0] && g <= b[1]; let k, how;
+      if (!e.side) { k = .04; how = 'start'; } else if (!right) { k = -.16; how = 'wrong'; } else if (inside(EIGHT.best)) { k = .18; how = 'best'; } else if (inside(EIGHT.good)) { k = .06; how = 'good'; } else { k = g < EIGHT.good[0] ? -.17 : -.06; how = g < EIGHT.good[0] ? 'early' : 'late'; }
+      if (right) { e.side = twitch; e.run = 0; e.turns++; } f.keen = Math.min(1.25, f.keen + k); this.say('turn', { how, keen: f.keen });
+      if (k > .05 && f.keen >= wants(f.w)) return this.take(f);
+    }
+    if (e.run > EIGHT.stall) f.keen -= dt * .4;
+    if (f.keen <= .12 || e.turns > EIGHT.most) { this.say('sank', { w: f.w }); this.flee(f, 40); this.end(); }
+  }
+  strike() {
+    if (this.bite) { const f = this.bite.fish; this.bite = null; this.lure = null; f.state = 'hooked'; this.fight = new PikeFight(f, this.rand); this.say('hooked', { w: f.w }); return 'hooked'; }
+    if (this.lure && this.follower) { const f = this.follower; f.keen -= .25; if (f.keen < .1) { this.flee(f, 30); if (this.eight) this.end(); } return 'early'; } return 'nothing';
+  }
+  // the fight is over: the fish goes back, and swims off
+  finish() { const F = this.fight; if (!F?.result) return null; this.fight = null; const f = F.fish; if (F.result === 'netted') this.caught.push(f.w); this.flee(f, 200); this.end(); return { result: F.result, w: f.w }; }
+}
