@@ -81,3 +81,6 @@ for (const s of SPOTS) for (let i = 0; i < 40; i++) { const w = new Water(mulber
 { const then = now - 5 * 36e5; assert.deepEqual([then, now + 9e5, now - 90 * 864e5, 'x', undefined].map(at => validEntry({ ...good, at }, now).at), [then, now, now, now, now]); const f = open(new DatabaseSync(':memory:')); f.add(validEntry({ ...good, at: then }, now), A, A, now);
   assert.equal(f.tables(good.day).day[0].ts, then); assert.equal(f.tables('').places.menai.ts, then); assert(Math.abs(sent.at(-1).at - Date.now()) < 6e4); }
 console.log('board: ok');
+// the museum: every famous bass has a picture and a full label, true to the rules
+{ const { legends, museumPage } = await import('../js/museum.js'), fs = await import('node:fs'), { FAMOUS } = await import('../js/bass.js'), all = legends({ 'Tall Paul': 2 }); assert.equal(all.length, FAMOUS.length);
+  for (const f of all) { for (const k of ['weight', 'age', 'haunt', 'weak', 'when', 'about']) assert(f[k] && !/undefined|NaN/.test(f[k]), `${f.name}: ${k}`); assert(fs.statSync(new URL('../' + f.pic, import.meta.url)).size > 5000, f.pic); } assert(/twice/.test(museumPage({ 'Tall Paul': 2 }))); }

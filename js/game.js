@@ -1,5 +1,6 @@
 // One turn after another: aim, cast, wind, strike, fight, land, look at it, put it back.
 import { SPOTS, LEDGE_Y, EYE, clamp, lerp, wrap, cover, landing, shore, mulberry } from './strait.js';
+import { ageOf } from './museum.js';
 import { goodDepth, FAMOUS, HOME_AT, Water, LURES } from './bass.js';
 import { load, store, record, gotAway } from './save.js';
 import { LEAP, RIG } from './fight.js';
@@ -17,13 +18,6 @@ const NEAR = 6, REACH = { shad: 33, metal: 40, minnow: 34, surface: 32, soft: 30
 const PER_TURN = .62;                    // metres of line for one turn of the handle
 const TURN = .42, REEL_OUT = 9;          // aiming: radians a second, metres a second
 const GOOD = .13;                        // how far off .5 a flick can be and still land on the ring
-
-// roughly how old a bass of this length is: they grow slowly, and slower as they go
-const AGES = [[.25, 3], [.36, 5], [.42, 7], [.5, 9], [.6, 12], [.7, 16], [.8, 20], [.9, 25]];
-function ageOf(len) {
-  const i = Math.max(1, AGES.findIndex(a => a[0] >= len)), [a, b] = AGES.at(-1)[0] < len ? AGES.slice(-2) : [AGES[i - 1], AGES[i]];
-  return Math.max(2, Math.round(lerp(a[1], b[1], (len - a[0]) / (b[0] - a[0]))));
-}
 
 const PULL = .15;        // seconds between the rod's twitch and the lure's
 export function createGame({ view, input, ui, sound, scenery, board, photo, depths, settings }) {

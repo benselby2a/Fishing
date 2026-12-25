@@ -38,6 +38,9 @@ buildScenery({ renderer, scene, camera, quality }) -> {
   ripple(x, z, strength 0..1), splash(x, z, size 0..1) /* drops and rings */, setQuality(0|1|2), sun: DirectionalLight }
 ```
 Layer 0 is reflected in the water; put things on layer 1 to leave them out (the main camera sees both).
+## js/museum.js, js/museumtext.js
+Local history, opened from the logbook: three labels on the Strait and a glass case for each of `FAMOUS`. Weight, age (`ageOf`), haunt and lure come from the rules; the rest is in `museumtext.js`. The pictures in `pics/` are made by `node tools/legends.mjs`: run it again if the bass model or `FAMOUS` changes.
+
 ## js/bassmodel.js, js/tackle.js, js/lures.js, js/ledge.js
 ```
 createBass(weightLb) -> { group (nose along +x, back up +y, origin mid-body, true size), length, update(dt, { speed, turn, mouth 0..1, limp 0..1, flap 0..1 }) , dispose() }

@@ -1,6 +1,6 @@
 // The interface: title, readouts, control faces, cards and panels. It draws; js/input.js listens to the controls.
 import { T } from './text.js';
-import { CASTS } from './daily.js'; import { both } from './dates.js';
+import { CASTS } from './daily.js'; import { both } from './dates.js'; import { museumPage } from './museum.js'; import { MUSEUM } from './museumtext.js';
 import { ICONS, LURE_PICS, REEL } from './icons.js';
 import { MIN_CM, LUNKER } from './ranks.js';
 import { createMenu } from './menu.js';
@@ -251,11 +251,12 @@ export function createUI(root) {
     showLog(log = {}) {
       const best = log.best?.weight ?? log.best, SHOWN = 6, lastOnes = (log.last || log.catches || []).slice(0, SHOWN);
       const stat = (v, s) => `<div><b>${v}</b><span>${s}</span></div>`;
-      open('log', T.log, `<div class="stats">${stat(log.count || 0, T.caught)}${stat(best ? lbText(best) : T.none, T.bestFish)}${stat(log.lunkers || 0, T.lunkers)}</div>${rankBar(log.rank)}<div class="angler">${log.angler ? `<p>${esc(T.menu.nameAs(log.angler))}</p>` : `<p>${T.menu.nameNone}</p><button class="how" data-naming>${T.menu.nameAdd}</button>`}</div>${log.away ? `<p class="away">${T.away(lbText(log.away))}</p>` : ''}
+      open('log', T.log, `<div class="stats">${stat(log.count || 0, T.caught)}${stat(best ? lbText(best) : T.none, T.bestFish)}${stat(log.lunkers || 0, T.lunkers)}</div>${rankBar(log.rank)}<div class="angler">${log.angler ? `<p>${esc(T.menu.nameAs(log.angler))}</p>` : `<p>${T.menu.nameNone}</p><button class="how" data-naming>${T.menu.nameAdd}</button>`}</div><button class="how museumdoor" data-museum><b>${MUSEUM.open}</b><small>${MUSEUM.openMore}</small></button>${log.away ? `<p class="away">${T.away(lbText(log.away))}</p>` : ''}
         ${log.goals ? `<h3>${T.goals(log.goals.filter(g => g.done).length, log.goals.length)}</h3><ul class="goals">${log.goals.map(g => `<li class="${g.done ? 'done' : ''}"><i aria-label="${g.done ? T.done : T.todo}">${g.done ? '✓' : ''}</i><span><b>${esc(g.name)}</b><small>${esc(g.how)}</small></span></li>`).join('')}</ul>` : ''}
         ${log.top?.length > 1 ? `<h3>${T.top}</h3><ol class="top">${log.top.slice(0, SHOWN).map((c, i) => `<li class="${c.weight >= LUNKER ? 'big' : ''}"><span>${i + 1}</span><b>${lbText(c.weight)}</b><small>${esc([c.name, c.when && both(c.when)].filter(Boolean).join('. '))}</small></li>`).join('')}</ol>` : ''}
         ${lastOnes.length ? `<h3>${T.last}</h3><ol>${lastOnes.map(c => `<li class="${c.weight >= LUNKER ? 'big' : ''}"><b>${lbText(c.weight)}</b><span>${c.length ? cm(c.length) + ' cm' : ''}</span>
           <small>${[c.name, T.lureNames[c.lure] || c.lure, T.spotNames[c.spot] || c.spot].filter(Boolean).map(esc).join(', ')}</small>${c.when ? `<small class="on">${both(c.when)}</small>` : ''}</li>`).join('')}</ol>` : `<p class="empty">${T.empty}</p>`}`);
+      $('[data-museum]').onclick = () => { open('museum', MUSEUM.title, museumPage(log.known)); $('[data-log]').onclick = () => ui.showLog(log); };
       const add = $('[data-naming]'); if (add) add.onclick = () => emit('naming');
     },
     closePanel: () => close(),
