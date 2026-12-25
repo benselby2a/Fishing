@@ -6,8 +6,9 @@ const STEPS = ['aim', 'cast', 'wind', 'twitch', 'strike', 'fight', 'catch', 'don
 export const SPOT = 'swellies', LURE = 'shad';
 
 export function createTutorial({ ui, onEnd }) {
-  let step = null, wound = 0, wait = 0, turned = false;
-  const go = s => { step = s; wound = 0; wait = 0; ui.teach(s, STEPS.indexOf(s) + 1); };
+  const TWITCHES = 3;       // enough to find both arrows and feel what it does
+  let step = null, jerks = 0, last = 0, wound = 0, wait = 0, turned = false;
+  const go = s => { step = s; wound = 0; wait = 0; jerks = last = 0; ui.teach(s, STEPS.indexOf(s) + 1); };
   return {
     get on() { return !!step; }, get step() { return step; }, mark: MARK,
     start: () => { turned = false; go('aim'); },
@@ -15,11 +16,11 @@ export function createTutorial({ ui, onEnd }) {
     // may you cast yet?
     get canCast() { return !step || step === 'cast' || step === 'done'; },
     // the game reports what happened: mode changes and twitches
-    did(what) {
+    did(what, way) {
       if (!step) return;
       if (what === 'cast' && step === 'done') this.end(true);
       else if (what === 'retrieve' && step === 'cast') go('wind');
-      else if (what === 'twitch' && step === 'twitch') wait = .01;
+      else if (what === 'twitch' && step === 'twitch') { if (jerks < TWITCHES && way !== last) { jerks++; last = way || 0; } if (jerks >= TWITCHES) wait ||= .01; ui.teachTwitch(jerks, last); }
       else if (what === 'strike') go('strike');
       else if (what === 'fight') go('fight');
       else if (what === 'catch') go('catch');

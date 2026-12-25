@@ -6,6 +6,8 @@ import { createBass } from './bassmodel.js';
 import { createLure } from './lures.js';
 import { createLedge } from './ledge.js';
 import { createTackle } from './tackle.js';
+import { tall } from './screen.js';
+import { heightAt, survey } from './drape.js';
 
 const FAR = 45;      // fish are drawn within this many metres
 const PX = .0042;     // radians the view turns for each pixel dragged
@@ -43,7 +45,7 @@ export function createView({ scene, camera }) {
   }
   function stand(spot) {
     Object.assign(me, { x: spot.x, z: spot.z, yaw: spot.yaw }); cam.yaw = spot.yaw; cam.pitch = -.12;
-    ledge.group.position.set(spot.x, LEDGE_Y, spot.z); ledge.group.rotation.y = spot.yaw; ledge.group.updateMatrixWorld(true); shade();
+    ledge.group.position.set(spot.x, LEDGE_Y, spot.z); ledge.group.rotation.y = spot.yaw; ledge.group.updateMatrixWorld(true); shade(); survey(scene, spot.x - Math.sin(spot.yaw) * 14, spot.z - Math.cos(spot.yaw) * 14);
   }
   // the ledge is left out of the reflection (layer 1), but has to be in it for the moment when the shadows are drawn
   let shading = 0;
@@ -54,8 +56,22 @@ export function createView({ scene, camera }) {
   // out of the water when it thrashes: it drives up, clears the surface in an arc under its own weight, goes back in nose first and rolls about.
   // Some come right out, some only half. The rules only know that it is at the top
   const flat = { y: 0, pitch: 0, roll: 0, out: false }, ease = q => q * q * (3 - 2 * q);
+  // a fish that breaks the surface is seen to: its head and back come over and go down again. broke(x, z, back): as it comes out, and as it goes in
+  const rolls = new Map(), ROLL = { rise: .3, over: .62, sink: .5 };
+  function surface(f, broke) { if (!rolls.has(f)) rolls.set(f, { t: 0, odd: Math.random(), broke, stage: 0, y: Math.min(f.y, .7) }); }
+  function rolling(dt) {
+    for (const [f, r] of rolls) { r.t += dt; const stage = r.t < ROLL.rise ? 0 : r.t < ROLL.rise + ROLL.over ? 1 : 2; if (stage > r.stage) { r.stage = stage; const n = f.len * (stage === 1 ? .4 : -.1); r.broke?.(f.x + Math.cos(f.h) * n, f.z + Math.sin(f.h) * n, stage === 2); } if (r.t > ROLL.rise + ROLL.over + ROLL.sink) rolls.delete(f); }
+  }
   function leap(f, F) {
     flat.y = -f.y; flat.pitch = flat.roll = 0; flat.out = false;
+    const R = rolls.get(f);
+    if (R && !(F?.fish === f && F.mood === 'thrash')) {
+      const a = R.t - ROLL.rise, b = a - ROLL.over, high = .04 + f.len * (.05 + .10 * R.odd), up = .45 + .2 * R.odd, deep = -Math.max(.25, R.y);
+      if (a < 0) { const q = ease(clamp(R.t / ROLL.rise)); flat.y = lerp(deep, -.03, q); flat.pitch = up * q; }
+      else if (b < 0) { const q = a / ROLL.over; flat.out = true; flat.y = -.03 + high * 4 * q * (1 - q); flat.pitch = lerp(up, -up, ease(q)); }
+      else { const q = ease(clamp(b / ROLL.sink)); flat.y = lerp(-.03, -Math.max(.3, f.y), q); flat.pitch = lerp(-up, 0, q); }
+      flat.roll = .3 * Math.sin(R.t * 3 + R.odd * 6); return flat;
+    }
     if (F?.fish !== f || F.mood !== 'thrash') return flat;
     const t = F.toss - F.left, { rise, fly, sink } = LEAP, odd = (F.toss * 7.3) % 1, high = (.10 + f.len * .42) * (.45 + .75 * odd), up = .5 + .35 * odd, a = t - rise, b = a - fly;
     const shake = smooth(0, .3, t) * (1 - smooth(rise + fly, rise + fly + sink * 1.6, t));        // the head goes from side to side two or three times, no more
@@ -68,7 +84,7 @@ export function createView({ scene, camera }) {
   function showFish(water, dt) {
     for (const f of water.fish) {
       let b = bass.get(f.id);
-      const near = f !== matFish?.fish && f.y < 1.9 && Math.hypot(f.x - me.x, f.z - me.z) < FAR;
+      const near = f !== matFish?.fish && (f.y < 1.9 || rolls.has(f)) && Math.hypot(f.x - me.x, f.z - me.z) < FAR;
       if (!near) { if (b) b.group.visible = false; continue; }
       if (b && b.w !== f.w) { b.group.removeFromParent(); b.dispose(); b = null; }       // another fish has moved in
       if (!b) { b = createBass(f.w, { id: f.face ?? f.id + (f.changed || 0) * 31, name: f.name }); b.w = f.w; bass.set(f.id, b); scene.add(b.group); }
@@ -97,11 +113,11 @@ export function createView({ scene, camera }) {
       const dx = s.follow.x - me.x, dz = s.follow.z - me.z, d = Math.hypot(dx, dz);
       yaw = Math.atan2(-dx, -dz);
       // winding in, you turn slowly after the lure as the tide carries it, and never let it get far off to one side
-      const winding = s.mode === 'retrieve' || s.mode === 'strike';
+      const winding = s.mode === 'retrieve' || s.mode === 'strike', fighting = s.mode === 'fight';
       if (winding) { facing ??= yaw; const most = Math.max(.12, Math.atan(1.2 / Math.max(d, 1))); facing += wrap(yaw - facing) * k(.5); const off = wrap(yaw - facing); if (Math.abs(off) > most) facing += off - Math.sign(off) * most; yaw = facing; } else facing = null;
-      pitch = -Math.atan2(LEDGE_Y + EYE - s.follow.y, d) + (winding ? 0 : aspect < 1 ? .03 : .05) - (s.mode === 'fight' && aspect < 1 ? .1 : 0);
+      pitch = -Math.atan2(LEDGE_Y + EYE - s.follow.y, d) + (winding || fighting ? 0 : aspect < 1 ? .03 : .05);
       const wide = THREE.MathUtils.radToDeg(2 * Math.atan(3.6 / Math.max(d, 1)));
-      if (winding) pitch -= Math.atan(Math.tan(cam.fov * Math.PI / 360) * (aspect < 1 ? .2 : .12));       // the lure above the rod's tip, so the line runs out to it
+      if (winding || fighting) pitch -= Math.atan(Math.tan(cam.fov * Math.PI / 360) * (fighting ? aspect < 1 ? .32 : .3 : aspect < 1 ? .2 : .12));       // the lure or fish above the rod's tip, so the line runs out to it
       fov = lerp(base, clamp(wide, 24, base), s.zoom * clamp(1 - Math.hypot(look.x, look.y) * 3));
     } else if (s.mode === 'title') { yaw += Math.sin(t * .05) * .35; pitch = -.03; }
     cam.yaw += wrap(yaw - cam.yaw) * k(s.follow ? 4 : 2.5); cam.pitch += (pitch - cam.pitch) * k(3.5); cam.fov += (fov - cam.fov) * k(2.2);
@@ -138,7 +154,8 @@ export function createView({ scene, camera }) {
       swayAt.lerp(tmp.copy(tackle.tip).add({ x: Math.sin(t * 1.7) * .03, y: -.55, z: Math.cos(t * 1.3) * .03 }), k(9)); target.copy(swayAt);
     }
     // out at sea the line runs to where it meets the water over the lure, not to the lure itself, which would point it at your feet
-    if (fish || s.lure) target.y = Math.max(target.y, -.1 - 3 * (1 - smooth(2.2, 5.5, Math.hypot(target.x - me.x, target.z - me.z) - 1.5)));
+    if (fish || s.lure) target.y = Math.max(target.y, -.1);
+    if (s.lure && s.mode !== 'cast') target.y = Math.max(target.y, Math.min(1, heightAt(target.x, target.z) + .04));      // over a rock at the edge, not through it
     const put = s.mode === 'title' || s.mode === 'release'; tackle.setVisible(pose < .4 && crouch < .3 && !put);
     tackle.update(dt, { giving: !!water?.fight?.giving, shake: water?.fight?.mood === 'thrash', swing, lift, lean, bend, crank: s.crank, target, slack, aspect, fovScale: Math.tan(camera.fov * Math.PI / 360) / Math.tan(base * Math.PI / 360) });
     if (lure) {
@@ -149,7 +166,7 @@ export function createView({ scene, camera }) {
       if (lure.nose) lure.group.position.sub(tmp.copy(lure.nose).multiply(lure.group.scale).applyQuaternion(lure.group.quaternion));
       lure.update(dt, { speed: L?.speed || 0, action: L?.action || 0, twitch: L?.twitch || 0, depth: L ? -L.y : -1 });
     }
-    if (water) showFish(water, dt);
+    rolling(dt); if (water) showFish(water, dt);
   }
   function lookAtMat(dt, t) {
     const m = matFish, len = m.fish.len, seen = .8 * (len / .8) ** .62;       // the camera comes in for a small one, but not all the way: a big fish should look it
@@ -181,12 +198,12 @@ export function createView({ scene, camera }) {
     return out;
   }
   // where a place in the world is on the screen, in pixels
-  function screen(x, y, z) { tmp.set(x, y, z).project(camera); return [(tmp.x + 1) / 2 * innerWidth, (1 - tmp.y) / 2 * innerHeight]; }
+  function screen(x, y, z) { tmp.set(x, y, z).project(camera); return [(tmp.x + 1) / 2 * innerWidth, (1 - tmp.y) / 2 * tall()]; }
   // the first bass takes a second to make, and its shaders longer: do it while the title is up, not when one swims by
   function warm(renderer) {
     const b = createBass(3); b.update(.016, { speed: 0, turn: 0, mouth: 0, limp: 1, flap: 0 }); b.group.position.set(me.x, -40, me.z); scene.add(b.group);
     renderer.compile(scene, camera); b.group.removeFromParent(); b.dispose();
   }
-  return { warm, photograph, shade, screen, tackle, me, cam, setLure, resize, stand, from, putOnMat, clearMat, update, kick: v => { cam.kick = v; },
-    get tip() { return tackle.tip; }, get settled() { return pose < .05; }, forget() { for (const b of bass.values()) { scene.remove(b.group); b.dispose(); } bass.clear(); } };
+  return { surface, warm, photograph, shade, screen, tackle, me, cam, setLure, resize, stand, from, putOnMat, clearMat, update, kick: v => { cam.kick = v; },
+    get tip() { return tackle.tip; }, get settled() { return pose < .05; }, forget() { for (const b of bass.values()) { scene.remove(b.group); b.dispose(); } bass.clear(); rolls.clear(); } };
 }

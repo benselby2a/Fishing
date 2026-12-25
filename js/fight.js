@@ -54,7 +54,7 @@ export const RIG = {
   stiff: 3.2,         // lb for each metre the rod is pulled down
   snapAfter: .3,      // seconds over the limit
   slackAfter: 1.6,    // seconds of slack before the hook may fall out
-  land: 2.6, tired: .24,        // how near, and how beaten, before you can lift it out
+  land: 3.4, tired: .24, near: 1.6,        // how near, and how beaten, before you can lift it out
   scrape: .03,        // chance a second that the line parts while it is dragged over rock, at a middling pull. It frays as it goes
   risky: .8,          // of the limit: held above this, it may part at any moment
   stuckFor: 7.5,     // seconds in weed or on a rock before it is gone for good
@@ -107,7 +107,7 @@ export class Fight {
     const f = this.fish, r = this.rand, R = RIG; this.t += dt;
     if ((this.left -= dt) < 0) this.pick(this.next());
     let ux = f.x - this.from.x, uz = f.z - this.from.z; const d = this.dist = Math.hypot(ux, uz) || .01; ux /= d; uz /= d;
-    if (d < 3.2 && this.mood === 'rest' && this.t > 3 && (this.stamina > R.tired || this.stamina > .12 && this.dives < f.w / 5)) this.dive();
+    if (d < 4 && this.mood === 'rest' && this.t > 3 && (this.stamina > R.tired || this.stamina > .12 && this.dives < f.w / 5)) this.dive();
     // the line
     this.shake = Math.max(0, this.shake - dt);
     // what you feel up the rod: slow thumps of the head from a big one, a quick rattle from a small one
@@ -141,7 +141,7 @@ export class Fight {
     // it tires against the line, and faster when you turn it
     // how well you have led it lately, 0 to 1: leaning against a run. Big fish punish a straight rod
     if (this.mood === 'run' && Math.abs(this.side) > .35) this.led += (clamp(-this.lean * Math.sign(this.side) * 1.2) - this.led) * Math.min(1, dt * .9);
-    const work = Math.min(1.25, this.tension / 5) * (1 + against * .7) * (this.mood === 'rest' ? .7 : 1);
+    const work = Math.min(1.25, this.tension / 5) * (1 + against * .7) * (this.mood === 'rest' ? .7 : 1) * (1 + R.near * (1 - smooth(4, 9, d)));       // near: a short line and shallow water wear it out sooner
     this.stamina = Math.max(0, this.stamina - dt * (.005 + .27 * work / Math.max(1, f.w) ** 1.5));
     this.lose(dt, wind);
   }

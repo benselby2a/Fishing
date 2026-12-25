@@ -39,7 +39,7 @@ export function createSpray(scene, foam) {
   const crowns = Array.from({ length: POOL }, () => show(new THREE.Mesh(cup, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { ...U, uB: { value: new THREE.Vector3(-99, .5, 0) } },
     vertexShader: `${HEAD} uniform vec3 uB; varying vec2 q; varying float t;
       void main() { t = (uTime - uB.x) / (.34 + .4 * uB.y); float y = position.y, an = atan(position.z, position.x), rag = .45 + .9 * n2(vec2(an * 2.2 + uB.z, uB.z)) + .25 * n2(vec2(an * 7. + uB.z, 3.));
-        q = vec2(an, y); float up = sin(clamp(t, 0., 1.) * 3.14159) * rag * uB.y * .85, r = uB.y * (.16 + .55 * sqrt(clamp(t, 0., 1.))) * (1. + y * y * .55 * (1. - t * .3));
+        q = vec2(an, y); float up = sin(clamp(t, 0., 1.) * 3.14159) * rag * uB.y * .34, r = uB.y * (.16 + .55 * sqrt(clamp(t, 0., 1.))) * (1. + y * y * .55 * (1. - t * .3));
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position.x * r, y * up, position.z * r, 1.); }`,
     fragmentShader: `${HEAD} uniform vec3 uB; varying vec2 q; varying float t;
       void main() { if (t < 0. || t > 1.) discard; float n = fb(vec2(q.x * 5. + uB.z, q.y * 2.6 - t * 1.5)), tear = smoothstep(q.y * .75 + t * .25, q.y * .75 + t * .25 + .22, n + .12);
@@ -56,13 +56,13 @@ export function createSpray(scene, foam) {
   return {
     // k: 0 a lure dropping in, 1 a big bass coming down. way: the heading it was thrown along, if any
     splash(x, z, k = .5, way = null) {
-      const t = shared.uTime.value, i = turn++ % POOL, size = .18 + k * .66, n = Math.round(14 + k * 120), s = rnd() * 50; until = Math.max(until, t + 4.2);
+      const t = shared.uTime.value, i = turn++ % POOL, size = .12 + k * .40, n = Math.round(12 + k * 90), s = rnd() * 50; until = Math.max(until, t + 4.2);
       for (const m of [crowns[i], froth[i]]) { m.position.set(x, .015, z); m.material.uniforms.uB.value.set(t, size, s); m.visible = true; } froth[i].scale.setScalar(size * 1.5); crowns[i].visible = froth[i].visible = k > .1;
       for (let j = 0; j < n; j++) {
-        const a = way === null ? rnd() * 6.283 : way + (rnd() - .5) * 2.4, r = rnd(), out = (.3 + 1.2 * r) * (.5 + k * 1.5), v = (1.1 + 1.9 * rnd() * (1.15 - r * .6)) * (.75 + k * 1.35), rim = size * .22;
-        drop(x + Math.cos(a) * rim, .02, z + Math.sin(a) * rim, Math.cos(a) * out, v, Math.sin(a) * out, (.005 + .017 * rnd() ** 3) * (1 + k), rnd() * .09);
+        const a = way === null ? rnd() * 6.283 : way + (rnd() - .5) * 2.4, r = rnd(), out = (.3 + 1.1 * r) * (.5 + k * 1.1), v = (.7 + 1.2 * rnd() * (1.15 - r * .6)) * (.7 + k * .7), rim = size * .22;
+        drop(x + Math.cos(a) * rim, .02, z + Math.sin(a) * rim, Math.cos(a) * out, v, Math.sin(a) * out, (.004 + .011 * rnd() ** 3) * (1 + k * .6), rnd() * .09);
       }
-      for (let j = 0; j < Math.round(k * 7 - .8); j++) { const a = rnd() * 6.283; drop(x + Math.cos(a) * size * .3, .08 + rnd() * .2, z + Math.sin(a) * size * .3, Math.cos(a) * .7, .8 + rnd() * k, Math.sin(a) * .7, -(.25 + k * .55), rnd() * .1); }
+      for (let j = 0; j < Math.round(k * 4 - 1); j++) { const a = rnd() * 6.283; drop(x + Math.cos(a) * size * .3, .03 + rnd() * .08, z + Math.sin(a) * size * .3, Math.cos(a) * .6, .3 + rnd() * k * .4, Math.sin(a) * .6, -(.15 + k * .3), rnd() * .1); }
       aAt.needsUpdate = aVel.needsUpdate = true;
     },
     // water running off something held above the surface: a few drops from about there

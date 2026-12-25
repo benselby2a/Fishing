@@ -88,3 +88,8 @@ The game restarts itself for a new version (`js/update.js`). It only notices one
 - `SINK` and `LIFT` in `js/bass.js`: how fast each lure sinks, and how hard fast winding planes it up off the bottom.
 - The water's reflection is drawn every other frame while the view hardly moves, except at quality 2 (`js/water.js`).
 - Sound: `navigator.audioSession.type = 'playback'` keeps it going on an iPhone set to silent (iOS 16.4 on); `ambient` when it is off in the game.
+- `js/drape.js` maps how high the rock stands round each spot (`survey`, when you arrive) and lifts the line over it. `js/spray.js` splashes are low; `view.surface(fish)` shows the fish rolling whenever one is heard at the top.
+- In a fight the camera keeps the fish above the rod's tip on screen (`fighting` in `js/view.js`), or the line would seem to drop at your feet.
+- The last few metres are quick: `HOME_AT`, `HURRY` (`js/bass.js`), `RIG.land`, `RIG.near` (`js/fight.js`).
+- `--tall` / `tall()` (index.html, `js/screen.js`) is the screen's true height: home-screen iPhones report it short.
+- Sharing: iPhones get the picture alone, as WhatsApp drops it when words come too. The day's best is kept for the end-of-day button. `preview.jpg` is what a pasted link shows.

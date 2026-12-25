@@ -7,11 +7,11 @@ Object.defineProperty(globalThis, 'navigator', { value: {}, configurable: true }
 const { createGame } = await import('../js/game.js');
 const noop = () => {}, calls = [], bag = () => { const m = {}; return { on: (n, f) => { m[n] = f; }, fire: (n, a) => m[n]?.(a) }; };
 const me = { x: 0, z: 0, yaw: 0 };
-const view = { me, tip: { x: 0, y: 3, z: 0 }, stand(s) { Object.assign(me, { x: s.x, z: s.z, yaw: s.yaw }); }, setLure: noop, screen: () => [0, 0], kick: noop, putOnMat: f => calls.push('mat'), clearMat: noop, forget: noop, update: noop,
+const view = { surface: (f, broke) => broke(f.x, f.z, true), me, tip: { x: 0, y: 3, z: 0 }, stand(s) { Object.assign(me, { x: s.x, z: s.z, yaw: s.yaw }); }, setLure: noop, screen: () => [0, 0], kick: noop, putOnMat: f => calls.push('mat'), clearMat: noop, forget: noop, update: noop,
   from: () => ({ x: me.x - Math.sin(me.yaw) * 2.4, z: me.z - Math.cos(me.yaw) * 2.4 }) };
 let shown, result; const input = { ...bag(), aim: { x: 0, y: 0 }, wind: 0, crank: 0, lean: 0, tilt: 0, power: null, takeLook: () => ({ x: 0, y: 0 }), setMode: noop, askMotion: noop };
 const ui = { ...bag(), menu: { show: o => { shown = o; }, hide() {}, result: o => { result = o; }, fresh() {}, place() {}, redraw() {}, askName() {}, scores() {} }, showCatch: c => calls.push(c) };
-for (const k of ['coach', 'teach', 'teachLine', 'here', 'message', 'setMode', 'hint', 'tension', 'interest', 'power', 'ringLabel', 'setLure', 'showLures', 'showTips', 'showSpots', 'showLog', 'setSound', 'closePanel', 'casts', 'snag', 'far', 'fishOut']) ui[k] = noop;
+for (const k of ['coach', 'teach', 'teachLine', 'teachTwitch', 'here', 'message', 'setMode', 'hint', 'tension', 'interest', 'power', 'ringLabel', 'setLure', 'showLures', 'showTips', 'showSpots', 'showLog', 'setSound', 'closePanel', 'casts', 'snag', 'far', 'fishOut']) ui[k] = noop;
 const sound = { start: noop, setTime: noop, play: noop, reel: noop, drag: noop, mute: noop }, scenery = { setTime: noop, ripple: noop, splash: noop };
 const g = createGame({ view, input, ui, sound, scenery, camera: {} });
 let t = 0; const step = () => { g.update(1 / 30, t += 1 / 30); while (later.length) later.shift()(); };
@@ -53,3 +53,11 @@ for (let i = 0; i < 30 * 60 * 20 && !result; i++) {
 }
 assert(result && casts === 12, `${casts} casts`); assert.equal(g.mode, 'title'); assert.equal(shown.today.left, 0); assert.equal(g.daily, null);
 console.log(`game: ok (4 fish in ${(t / 60).toFixed(1)} minutes)`);
+// the line lies over a rock in its way, touches nothing it should not, and is left alone when the way is clear
+{
+  const { drape } = await import('../js/drape.js'), N = 49, ts = Array.from({ length: N }, (_, i) => i / (N - 1)), a = { x: 0, y: 1.6, z: 0 }, b = { x: 0, y: -.1, z: 20 }, ys = ts.map(t => a.y + (b.y - a.y) * t), out = new Float32Array(N);
+  assert.equal(drape(a, b, ts, ys, out, () => -9), false); assert(out.every(v => v === 0));
+  const rock = (x, z) => z > 11 && z < 14 ? 1.2 : -9; assert.equal(drape(a, b, ts, ys, out, rock), true);
+  const at = z => { const k = z / 20 * (N - 1), i = Math.floor(k); return (ys[i] + out[i]) * (1 - k + i) + (ys[i + 1] + out[i + 1]) * (k - i); };
+  for (let z = 11.1; z < 13.9; z += .05) assert(at(z) > 1.2, `cuts the rock at ${z}`); assert(out[0] === 0 && out[N - 1] === 0); assert(at(12.5) < 1.45);
+}

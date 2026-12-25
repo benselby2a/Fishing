@@ -166,7 +166,7 @@ export function createUI(root) {
     teach(step, n) {
       const el = $('.teach'), was = root.dataset.teach; el.hidden = !step; ui.here(null);
       if (!step) { delete root.dataset.teach; if (was) for (const m of Object.values(HINTS)) for (const k of m) seen[k] = 1; try { localStorage.setItem('menai-hints', JSON.stringify(seen)); } catch { /* fine */ } return; }
-      root.dataset.teach = step; hint.hidden = true; ui.message('');
+      root.dataset.teach = step; root.dataset.next = ''; hint.hidden = true; ui.message('');
       const s = T.teach.steps[step], last = step === 'done';
       text(el.querySelector('small'), last ? '' : T.teach.count(Math.min(n, 6))); text(el.querySelector('header button'), last ? '' : T.teach.skip);
       text(el.querySelector('h2'), s.title); text(el.querySelector('p'), words(s)); el.querySelector('.main').hidden = !last;
@@ -178,6 +178,8 @@ export function createUI(root) {
       const f = T.teach.fight[key], el = $('.teach'); root.dataset.fight = key;
       text(el.querySelector('h2'), f); text(el.querySelector('p'), words(key === 'wind' ? T.teach.steps.fight : key === 'stop' ? T.teach.stop : T.teach.lean));
     },
+    // n: twitches done so far; way: the last one, so that the other arrow is asked for next
+    teachTwitch(n, way) { const s = T.teach.twitches, el = $('.teach'); root.dataset.next = n > 2 ? '' : way < 0 ? 'right' : way > 0 ? 'left' : ''; text(el.querySelector('h2'), s.title[n]); text(el.querySelector('p'), s.more[n]); },
     here(at) { const el = $('.here'); el.hidden = !at; if (at) el.style.transform = `translate(${Math.round(Math.min(root.clientWidth - 26, Math.max(26, at[0])))}px,${Math.round(at[1])}px)`; },
     // a running word of advice in a fight, with nothing to dismiss
     coach(s) { if (root.dataset.coach !== s) { root.dataset.coach = s; showHint(s || ''); hint.classList.toggle('coach', !!s); } },

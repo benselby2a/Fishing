@@ -98,6 +98,7 @@ export const T = {
       catch: { title: '', touch: '', keys: '' },
       done: { title: 'That’s all there is to it', touch: 'Cast beside rocks, weed and the bridge, and vary how you wind. Big ones can break you, so let them run. Now find a lunker: 8 lb or more.', keys: 'Cast beside rocks, weed and the bridge, and vary how you wind. Big ones can break you, so let them run. Now find a lunker: 8 lb or more.' },
     },
+    twitches: { title: ['Twitch', 'Now the other way', 'And back again', 'A bass has seen it'], more: ['', 'See it dart to the side? That’s what makes it look hurt.', 'Twitch away from a rock to steer the lure round it.', 'Stop winding between twitches. That pause is when they hit it. Get ready…'] },
     fight: { wind: 'Wind it in', stop: 'Stop winding', left: 'It’s going right. Lean left', right: 'It’s going left. Lean right', snag: 'It’s in the rocks. Lean it out' },
     stop: { touch: 'Let go of the handle until it calms down.', keys: 'Let go of R until it calms down.' },
     lean: { motion: 'Drag sideways across the water, or tilt the phone.', touch: 'Drag sideways across the water.', keys: 'Hold A for left, D for right.' },

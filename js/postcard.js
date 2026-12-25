@@ -14,10 +14,29 @@ export function drawCard(shot, c) {
   say(T.name, 64, 92, 46); let y = H - 372;
   const tag = c.lunker ? T.lunkerTag : c.best ? T.best : ''; if (tag) { g.font = `700 36px ${FONT}`; const w = g.measureText(tag).width + 48; g.fillStyle = WARM; g.beginPath(); g.roundRect(64, y - 44, w, 60, 30); g.fill(); say(tag, 88, y - 1, 36, 700, '#1c1a14'); }
   y += 158; let x = 64; for (const [s, size, w] of [[c.lb, 168, 700], ['lb', 66, 500], [c.oz, 168, 700], ['oz', 66, 500]]) x += say(String(s), x, y, size, w) + (size > 99 ? 14 : 34);
-  say([c.name, `${c.kg} kg`, `${c.cm} cm`].filter(Boolean).join('  ·  '), 64, y + 66, 42, 650, WARM);
+  say([c.name, `${c.kg} kg`, c.cm && `${c.cm} cm`].filter(Boolean).join('  ·  '), 64, y + 66, 42, 650, WARM);
   say([c.lure, c.spot, c.tide?.toLowerCase()].filter(Boolean).join(', '), 64, y + 120, 34, 500, 'rgba(245,241,232,.85)');
   say(c.daily ? T.post.dare : T.post.play, 64, H - 34, 30, 600, 'rgba(245,241,232,.75)', 380); g.textAlign = 'right'; say(SITE, W - 64, H - 34, 30, 600, 'rgba(245,241,232,.75)', 580); g.textAlign = 'left';
   return el;
+}
+
+// the day's biggest is kept on the device, so that it is still there when the last cast has been made, even after a break
+const KEPT = 'menai-bass-day';
+const keep = (id, el) => { try { const s = document.createElement('canvas'); s.width = 720; s.height = 900; s.getContext('2d').drawImage(el, 0, 0, 720, 900); localStorage.setItem(KEPT, JSON.stringify({ id, pic: s.toDataURL('image/jpeg', .82) })); } catch { /* no room: the plain card will do */ } };
+const asFile = url => { const [head, b] = url.split(','), raw = atob(b), a = new Uint8Array(raw.length); for (let i = 0; i < a.length; i++) a[i] = raw.charCodeAt(i); return new File([a], 'my-bass.jpg', { type: head.slice(5, head.indexOf(';')) }); };
+// the picture for the end of the day: the fish itself, or if that was never taken, its weight on a plain card
+export function dayCard(id, c) {
+  try { const k = JSON.parse(localStorage.getItem(KEPT)); if (k?.id === id) return asFile(k.pic); } catch { /* make one */ }
+  const el = document.createElement('canvas'); el.width = W; el.height = H; const g = el.getContext('2d'), f = g.createLinearGradient(0, 0, 0, H); f.addColorStop(0, '#5d7f8c'); f.addColorStop(1, '#0b1a21'); g.fillStyle = f; g.fillRect(0, 0, W, H);
+  return asFile(drawCard(el, c).toDataURL('image/jpeg', .9));
+}
+// straight from a tap. 'shared', 'saved' (no share sheet here, so it is downloaded) or '' if they changed their mind.
+// An iPhone hands WhatsApp either the words or the picture, and tends to lose the picture: so there it is the picture alone, which has the weight and the address on it
+export async function sharePicture(file, words) {
+  const text = `${words} https://${SITE}/`, iphone = 'GestureEvent' in globalThis;
+  try { if (navigator.canShare?.({ files: [file] })) { await navigator.share(iphone ? { files: [file] } : { files: [file], text }); return 'shared'; } }
+  catch (e) { if (e.name === 'AbortError') return ''; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 20e3); return 'saved';
 }
 
 export function createPostcard(photo) {
@@ -26,17 +45,10 @@ export function createPostcard(photo) {
     get ready() { return !!file; },
     async make(c) {
       const mine = ++turn; file = null; words = T.post.words(c);
-      try { const el = drawCard(photo(W, H), c), blob = await new Promise(done => el.toBlob(done, 'image/png')); if (blob && mine === turn) file = new File([blob], 'my-bass.png', { type: 'image/png' }); } catch (e) { console.warn('no picture', e); }
+      try { const el = drawCard(photo(W, H), c), blob = await new Promise(done => el.toBlob(done, 'image/jpeg', .9)); if (blob && mine === turn) { file = new File([blob], 'my-bass.jpg', { type: 'image/jpeg' }); if (c.dayBest) keep(c.dayBest, el); } } catch (e) { console.warn('no picture', e); }
       return mine === turn && !!file;
     },
     forget() { turn++; file = null; },
-    // straight from the tap. 'shared', 'saved' (no share sheet here, so it is downloaded) or '' if they changed their mind
-    async post() {
-      if (!file) return '';
-      const text = `${words} https://${SITE}/`;
-      try { if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], text }); return 'shared'; } }
-      catch (e) { if (e.name === 'AbortError') return ''; }
-      const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 20e3); return 'saved';
-    },
+    post: async () => file ? sharePicture(file, words) : '',
   };
 }

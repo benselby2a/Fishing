@@ -65,7 +65,7 @@ for (const w of [2, 5, 8, 11, 14, 18]) for (const skill of ['good', 'mad']) {
   const big = kept(12, true), bent = kept(12, false), small = kept(2, false); if (show) console.log('12 lb led', big, 'straight', bent, '; 2 lb straight', small); assert(big > bent + .2, `leaning on a big one: ${big} against ${bent}`); assert(small > .75, 'small ones without leaning: ' + small);
 }
 const between = (v, a, b, what) => assert(v >= a && v <= b, `${what}: ${v}`);
-between(B['2good'].t, 9, 22, '2 lb takes'); between(B['5good'].t, 25, 45, '5 lb takes'); between(B['11good'].t, 55, 100, '11 lb takes'); between(B['14good'].t, 60, 115, '14 lb takes');
+between(B['2good'].t, 9, 22, '2 lb takes'); between(B['5good'].t, 16, 40, '5 lb takes'); between(B['11good'].t, 40, 95, '11 lb takes'); between(B['14good'].t, 55, 115, '14 lb takes');
 for (const w of [2, 5, 8, 11, 14]) between(B[w + 'good'].landed, w > 9 ? .5 : .7, .99, w + ' lb landed');
 for (const w of [8, 11, 14]) between(B[w + 'mad'].landed, 0, .5, w + ' lb landed by winding hard'); between(B['18good'].landed, .2, .75, '18 lb landed');
 

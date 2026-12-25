@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Christmas Bass Challenge</title>
 <meta name="description" content="Lure fishing for big sea bass from the rocks of the Menai Strait.">
+<meta property="og:title" content="Christmas Bass Challenge"><meta property="og:description" content="Lure fishing for big sea bass from the rocks of the Menai Strait."><meta property="og:type" content="website">
+<meta property="og:url" content="https://benselby2a.github.io/Fishing/"><meta property="og:image" content="https://benselby2a.github.io/Fishing/preview.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0e1c24">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -17,6 +19,11 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<script>
+// an iPhone playing from the home screen says the page is shorter than the screen, by the height of the clock bar, which leaves a strip along the bottom
+window.tallest = function () { var gap = screen.height - innerHeight; return navigator.standalone === true && innerWidth === screen.width && innerHeight > innerWidth && gap > 0 && gap <= 100 ? screen.height : innerHeight; };
+(function () { function tell() { document.documentElement.style.setProperty('--tall', window.tallest() + 'px'); } addEventListener('resize', tell); tell(); })();
+</script>
 <canvas id="view" aria-label="The Menai Strait, seen from a rock ledge"></canvas>
 <div id="ui"></div>
 <div id="loading" role="status" aria-live="off">

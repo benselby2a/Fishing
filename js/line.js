@@ -4,23 +4,25 @@ import * as THREE from '../lib/three.module.min.js';
 import { shared } from './murk.js';
 import { clamp, mulberry } from './strait.js';
 import { V } from './modelkit.js';
+import { drape } from './drape.js';
 
-const FAR = 36, DROPS = 36, WET = 3.5;        // points from the tip to the lure; drops at once; seconds a lure drips for
+const FAR = 48, DROPS = 36, WET = 3.5;        // points from the tip to the lure; drops at once; seconds a lure drips for
 export function createLine(scene, front) {     // front: how many points lie between the reel and the rod's tip
   const n = front + FAR, at = new Float32Array(n * 4), idx = []; for (let i = 0; i < n; i++) { at.set([i, -1, i, 1], i * 4); if (i < n - 1) idx.push(i * 2, i * 2 + 1, i * 2 + 3, i * 2, i * 2 + 3, i * 2 + 2); }
   const g = new THREE.BufferGeometry(); g.setAttribute('aAt', new THREE.BufferAttribute(at, 2)); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 6), 3)); g.setIndex(idx);
-  const u = { uPts: { value: Array.from({ length: front }, () => V()) }, uTo: { value: V() }, uSag: { value: 0 }, uHum: { value: V() }, uView: { value: V(800, 400, 1) }, uColor: { value: new THREE.Color(.92, .96, .76) }, uSunCol: shared.uSunCol, uSun: shared.uSun };
+  const u = { uPts: { value: Array.from({ length: front }, () => V()) }, uTo: { value: V() }, uSag: { value: 0 }, uOver: { value: new Float32Array(FAR + 1) }, uHum: { value: V() }, uView: { value: V(800, 400, 1) }, uColor: { value: new THREE.Color(.92, .96, .76) }, uSunCol: shared.uSunCol, uSun: shared.uSun };
   const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: u,
-    vertexShader: `attribute vec2 aAt; uniform vec3 uPts[${front}]; uniform vec3 uTo, uView, uHum; uniform float uSag; varying float vSide, vFade, vFar, vRun; varying vec3 vWay, vAt;
+    vertexShader: `attribute vec2 aAt; uniform vec3 uPts[${front}]; uniform vec3 uTo, uView, uHum; uniform float uSag, uOver[${FAR + 1}]; varying float vSide, vFade, vFar, vRun; varying vec3 vWay, vAt;
       vec3 spot(float i) { if (i < ${front}. - .5) return uPts[int(i)];
         float t = clamp((i - ${front - 1}.) / ${FAR}., 0., 1.); t = 1. - pow(1. - t, 1.35); vec3 p = mix(uPts[${front - 1}], uTo, t);
-        float straight = p.y; p.y -= uSag * 4. * t * (1. - t); p += uHum * sin(t * 9.42) * (1. - t); p.y = max(p.y, min(straight, .006)); return p; }
+        float straight = p.y; p.y -= uSag * 4. * t * (1. - t); p += uHum * sin(t * 9.42) * (1. - t); p.y = max(p.y, min(straight, .006)) + uOver[int(clamp(i - ${front - 1}. + .5, 0., ${FAR}.))]; return p; }
       void main() { vec3 p = spot(aAt.x), p0 = spot(max(aAt.x - 1., 0.)), p1 = spot(aAt.x + 1.); vec4 c = projectionMatrix * viewMatrix * vec4(p, 1.);
         vec4 a = projectionMatrix * viewMatrix * vec4(p0, 1.), b = projectionMatrix * viewMatrix * vec4(p1, 1.);
         vec2 d = (b.xy / max(b.w, .01) - a.xy / max(a.w, .01)) * uView.xy; d = length(d) < 1e-5 ? vec2(0., 1.) : normalize(d);
         vWay = p1 - p0; vAt = p; vRun = dot(p, normalize(uTo - uPts[0] + 1e-5));
         float wide = 1.05 + 1. / uView.z; vFar = c.w; vSide = aAt.y; vFade = wide / 1.05;
-        c.xy += vec2(-d.y, d.x) * aAt.y * wide / uView.xy * c.w; gl_Position = c; }`,
+        c.xy += vec2(-d.y, d.x) * aAt.y * wide / uView.xy * c.w; gl_Position = c;
+        if (aAt.x < ${front - 1}. - .5) gl_Position.z = (c.z + c.w) * .08 - c.w; }`,
     // a thread shines where it lies square to halfway between eye and sun; the braid's twist breaks that into glints
     fragmentShader: `uniform vec3 uColor, uSunCol, uSun; varying float vSide, vFade, vFar, vRun; varying vec3 vWay, vAt;
       void main() { float a = 1. - smoothstep(2. - vFade - .25, 1., abs(vSide)); vec3 T = normalize(vWay), E = normalize(cameraPosition - vAt), H = normalize(E + uSun);
@@ -54,6 +56,7 @@ export function createLine(scene, front) {     // front: how many points lie bet
     from.needsUpdate = way.needsUpdate = born.needsUpdate = true; last = now;
   }
   scene.add(mesh, drops);
+  const T = Array.from({ length: FAR + 1 }, (_, i) => 1 - (1 - i / FAR) ** 1.35), Y = new Float32Array(FAR + 1), over = new Float32Array(FAR + 1);      // as in the shader
   const tip = u.uPts.value[front - 1], p = V(), q = V(); let slack = .5, under = false, wet = 0, hum = 0, drip = 0;
   return { points: u.uPts.value, color: u.uColor.value,
     // once `points` are set, in the world. to: the far end; load 0..1: how hard it is pulled; calm: no surprises on this frame
@@ -62,6 +65,9 @@ export function createLine(scene, front) {     // front: how many points lie bet
       const was = slack, k = Math.max(0, loose - .05); slack += (loose - slack) * (1 - Math.exp(-dt * 10)); if (calm) slack = loose;
       // a cast line hardly dips: seen from the rod, any deep belly looks as if it drops straight into the sea at your feet
       u.uSag.value = Math.max(0, slack - .05) ** 1.7 * 1.1 * (far < 1.5 ? .12 + far * .16 : .36 * 1.5 / far + far * .022) * (1 - clamp(load * 3 - .6));
+      // it lies over any rock in its way, and slides off again rather than dropping through
+      const sag = u.uSag.value, lies = u.uOver.value; for (let i = 0; i <= FAR; i++) { const t = T[i], y = tip.y + (to.y - tip.y) * t; Y[i] = Math.max(y - sag * 4 * t * (1 - t), Math.min(y, .006)); }
+      const met = mesh.visible && far > .8 && drape(tip, to, T, Y, over), fall = calm ? 0 : Math.exp(-dt * 9); for (let i = 0; i <= FAR; i++) lies[i] = Math.max(met ? over[i] : 0, lies[i] * fall);
       // it snaps tight: a hum, and what water it was carrying flies off
       const snap = dt > 0 && !calm ? (was - slack) / dt : 0; if (snap > .9 && far > 2 && hum < .3) { hum = 1; for (let i = 0; i < 12; i++) { p.lerpVectors(tip, to, (.02 + .5 * r() * r())); if (p.y > .03) shed(p, .02, .5, .0055); } }
       hum *= Math.exp(-dt * 5); q.subVectors(to, tip); u.uHum.value.set(q.z, 0, -q.x).normalize().multiplyScalar(.022 * hum * hum * Math.cos(now * 71)); u.uHum.value.y = .012 * hum * hum * Math.sin(now * 63);

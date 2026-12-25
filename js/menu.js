@@ -1,4 +1,5 @@
 // The main menu and what opens from it: the swim of the day, high scores, your name for the board, the day's result, and the toast of who is winning.
+import { sharePicture } from './postcard.js';
 import { T } from './text.js';
 import { ICONS } from './icons.js';
 import { SCENARIOS } from './scenarios.js';
@@ -83,7 +84,8 @@ export function createMenu({ root, layer, emit, open, close, esc, lbText, rankBa
         ${o.best && o.join ? `<button class="main" data-join>${M.join}</button>` : ''}${o.best ? `<button class="${o.join ? 'how' : 'main'}" data-share>${M.share}</button>` : ''}<button class="how" data-close>${M.back}</button><p class="note">${M.tomorrow}</p>`);
       const j = layer.querySelector('[data-join]'); if (j) j.onclick = () => menu.askName('');
       const b = layer.querySelector('[data-share]'), said = M.shareText(o);
-      if (b) b.onclick = async () => { try { if (navigator.share) await navigator.share({ text: said, url: location.origin + location.pathname }); else { await navigator.clipboard.writeText(`${said} ${location.origin}${location.pathname}`); b.textContent = M.copied; } } catch { /* they thought better of it */ } };
+      let file = null; if (b && o.picture) try { file = o.picture(); } catch { /* the words will do */ }
+      if (b) b.onclick = async () => { try { if (file) { if (await sharePicture(file, said) === 'saved') b.textContent = T.post.saved; } else if (navigator.share) await navigator.share({ text: said, url: location.origin + location.pathname }); else { await navigator.clipboard.writeText(`${said} ${location.origin}${location.pathname}`); b.textContent = M.copied; } } catch { /* they thought better of it */ } };
     },
     place(rank) { const el = layer.querySelector('[data-place]'); if (el && rank) el.textContent = M.placed(rank); },
   };

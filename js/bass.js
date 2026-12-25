@@ -41,6 +41,8 @@ const areaOf = x => x < -20 ? 0 : x < 23 ? 1 : 2;
 
 const SINK = { shad: [.42, .95], soft: [.42, .7], metal: [.75, 1.15] };       // metres a second it sinks when still, and the winding speed that holds it level
 const LIFT = .75;           // how hard winding faster than that planes it up off the bottom
+export const HOME_AT = 2.2;       // metres from the rod tip's shadow at which the lure is lifted out
+const HURRY = 1.1;          // the last few metres come in faster by up to this much: nothing is left to fish there
 const SAW = .3;            // chance a second that the line parts when you wind hard against a snag, for each metre a second
 const STEER = .28;         // metres a twitch moves it to one side
 const SWEEP = .25;          // how much of the tide's speed carries the lure sideways: a slow swing downtide
@@ -83,7 +85,7 @@ export class Water {
     }
   }
   ordinary() { return lerp(1.1, 5.8, this.rand() ** lerp(2, 1.1, this.craft)); }
-  say(type, o, w = 0) { this.events.push({ type, x: o.x, z: o.z, w }); if (this.events.length > 60) this.events.shift(); }
+  say(type, o, w = 0) { this.events.push({ type, x: o.x, z: o.z, w, fish: o.w ? o : null }); if (this.events.length > 60) this.events.shift(); }
   upTide() { return this.tide >= 0 ? Math.PI : 0; }
 
   // ---- where fish go
@@ -199,7 +201,7 @@ export class Water {
       m.saw = 0;
     }
     const ox = l.x, oz = l.z, flow = current(l.x, l.z, this.tide), d0 = Math.hypot(l.x - from.x, l.z - from.z) || .01;
-    m.line = clamp((m.line ?? d0) - wind * dt - (twitch ? .22 : 0), .4, d0 + .5);
+    m.line = clamp((m.line ?? d0) - wind * (1 + HURRY * (1 - smooth(3, 7, d0)) * (this.gentle ? 0 : 1)) * dt - (twitch ? .22 : 0), .4, d0 + .5);
     let nx = l.x + flow * SWEEP * dt, nz = l.z; const d1 = Math.hypot(nx - from.x, nz - from.z) || .01;
     if (d1 > m.line) { const k = Math.max(m.line, d1 - 3 * dt - (twitch ? .22 : 0)) / d1; nx = from.x + (nx - from.x) * k; nz = from.z + (nz - from.z) * k; }
     const side = way * STEER * (l.id === 'surface' ? 1.3 : 1);       // a twitch darts it that way, so it can be led round things. Right is +
@@ -213,7 +215,7 @@ export class Water {
     else if (l.id === 'minnow') l.y += ((.2 + .95 * clamp(s / .85)) - l.y) * Math.min(1, dt * (s > .2 ? 1.1 : .35));
     else { const [sink, hang] = SINK[l.id], up = s / hang - 1; l.y += (up < 0 ? -sink * up : -Math.min(.9, sink * up + LIFT * Math.max(0, s - hang))) * dt - (twitch && l.id !== 'metal' ? .16 : 0); }
     l.y = clamp(l.y, .02, Math.min(bed, .35 + d * .4));
-    this.home = d < 1.4;
+    this.home = d < HOME_AT;
     // what it can catch on
     if (m.t - (m.freed ?? -9) > 2.5 && d > 3 && s > .1) {
       const c = cover(l.x, l.z), low = l.y > bed - .12;

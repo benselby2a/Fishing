@@ -1,4 +1,5 @@
 // Start-up, the loop, and how much detail this device can manage.
+import { tall } from './screen.js';
 import * as THREE from '../lib/three.module.min.js';
 import { buildScenery } from './scenery.js';
 import { createView } from './view.js';
@@ -30,7 +31,7 @@ const view = createView({ scene, camera }), input = createInput({ canvas, root }
 const game = createGame({ view, input, ui, sound, scenery, camera, depths: createDepthChart(root.querySelector('.interest > div'), T.depth), board: createBoard(), photo: (w, h) => view.photograph(renderer, w, h) });
 
 function resize() {
-  renderer.setPixelRatio(ratio); renderer.setSize(innerWidth, innerHeight, false); view.resize(innerWidth, innerHeight);
+  renderer.setPixelRatio(ratio); renderer.setSize(innerWidth, tall(), false); view.resize(innerWidth, tall());
 }
 addEventListener('resize', resize); resize();
 renderer.setQuality = q => { quality = q; scenery.setQuality(q); };
