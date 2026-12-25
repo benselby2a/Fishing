@@ -4,6 +4,7 @@ import { T } from './text.js';
 import { ICONS, LURE_PICS } from './icons.js';
 import { SPOTS } from './strait.js';
 import { LURES } from './bass.js';
+import { COMMIT, TIME } from './version.js';
 import { SCENARIOS } from './scenarios.js';
 
 const M = T.menu, SHOWS = 5200;      // how long each line of the toast stays up, in ms
@@ -41,7 +42,7 @@ export function createMenu({ root, layer, emit, open, close, esc, lbText, rankBa
       const big = (go, cls, icon, name, more) => `<button class="play ${cls}" data-go="${go}">${icon}<span><b>${name}</b><small>${more}</small></span></button>`;
       const learn = o.tutored ? `<button class="tile" data-go="teach">${ICONS.help}<span>${M.learnFirst}</span></button>` : big('teach', 'lit new', ICONS.help, M.learnFirst, M.learnMore);
       const sky = M.skies[o.swim.time][o.swim.weather], best = d.best ? lbText(d.best) : '', swim = big(over ? 'scores' : 'daily', 'day', ICONS[o.swim.time], M.swim, `${esc(o.swim.name)}. ${sky}<br>${over ? M.over(best) : begun ? M.left(d.left, best) : M.rule(o.swim.casts)}`);
-      layer.insertAdjacentHTML('beforeend', `<section class="title"><div class="name"><button class="toast" data-go="scores" hidden></button><h1>${T.name}</h1><p>${T.strap}</p></div>
+      layer.insertAdjacentHTML('beforeend', `<section class="title"><p class="version">${M.version(COMMIT)}, ${new Date(TIME).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</p><div class="name"><button class="toast" data-go="scores" hidden></button><h1>${T.name}</h1><p>${T.strap}</p></div>
         <nav class="setup" aria-label="${M.name}">${o.tutored ? '' : learn}
           ${big('free', o.tutored ? 'lit' : '', ICONS.fish, T.go, M.freeMore)}
           ${swim}

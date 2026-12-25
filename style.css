@@ -3,12 +3,13 @@
   --warm: #f2b35e; --good: #7fce9f; --bad: #f0644c;
   --t: max(12px, env(safe-area-inset-top)); --r: max(14px, env(safe-area-inset-right)); --b: max(16px, env(safe-area-inset-bottom)); --l: max(14px, env(safe-area-inset-left)); }
 *, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-/* --tall: the whole screen, which an iPhone playing from the home screen reports short (index.html) */
-html, body { margin: 0; height: var(--tall, 100%); overflow: hidden; overscroll-behavior: none; position: fixed; inset: 0 0 auto; width: 100%; background: #16303b; color: var(--ink);
+/* --tall: the whole screen, which an iPhone playing from the home screen reports short (index.html). Such a phone cuts off anything 'fixed' at the short height,
+   and only paints as far down as the page itself reaches: so the page is that tall, and everything in it is 'absolute' */
+html, body { margin: 0; height: var(--tall, 100%); overflow: hidden; overscroll-behavior: none; position: relative; width: 100%; background: #16303b; color: var(--ink);
   font: 16px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, Roboto, "Helvetica Neue", sans-serif; -webkit-text-size-adjust: 100%;
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; }
-#view { position: fixed; inset: 0 0 auto; width: 100%; height: var(--tall, 100%); display: block; touch-action: none; }
-.ui { position: fixed; inset: 0 0 auto; height: var(--tall, 100%); pointer-events: none; overflow: hidden; --strain: 0; }
+#view { position: absolute; inset: 0 0 auto; width: 100%; height: var(--tall, 100%); display: block; touch-action: none; }
+.ui { position: absolute; inset: 0 0 auto; height: var(--tall, 100%); pointer-events: none; overflow: hidden; --strain: 0; }
 .ui button, .ui label { font: inherit; color: inherit; touch-action: none; }
 .ui button { border: 0; padding: 0; margin: 0; background: none; cursor: pointer; pointer-events: auto; -webkit-user-select: none; user-select: none; }
 .ui button:focus { outline: none; } .ui button:focus-visible, .ui input:focus-visible + span { outline: 2px solid var(--warm); outline-offset: 3px; }
@@ -127,7 +128,7 @@ kbd { display: none; font: 600 11px/1 ui-monospace, Menlo, monospace; opacity: .
 @media (max-width: 350px) { .left, .right { transform: scale(.82); } .lurechip .name { display: none; } }
 
 /* fades between places (js/game.js) */
-#curtain { position: fixed; inset: 0 0 auto; height: var(--tall, 100%); background: #05090b; opacity: 0; pointer-events: none; transition: opacity .36s; z-index: 5; }
+#curtain { position: absolute; inset: 0 0 auto; height: var(--tall, 100%); background: #05090b; opacity: 0; pointer-events: none; transition: opacity .36s; z-index: 5; }
 #curtain.on { opacity: 1; }
 .hint.coach i { display: none; } .hint.coach { text-align: center; font-weight: 600; }
 
@@ -200,7 +201,7 @@ kbd { display: none; font: 600 11px/1 ui-monospace, Menlo, monospace; opacity: .
 @media (max-height: 520px) and (min-width: 600px) { .lures .choice small { white-space: normal; } .panel.lures { width: min(860px, 100%); max-width: none; } .lures .choices, .lures .scroll:not(:has(.choices)) { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; } .lures .choice { flex-direction: column; align-items: stretch; gap: 6px; } .lures .choice + .choice { margin-top: 0 !important; } .lures .choice .pic { width: 100%; max-width: 110px; } .lures .choice .words { flex: none; } .bars { flex-direction: column; gap: 5px; } .bars > span { max-width: none; } }
 
 /* loading */
-#loading { position: fixed; inset: 0 0 auto; box-sizing: border-box; height: var(--tall, 100%); z-index: 50; display: grid; place-items: center; overflow: auto; padding: max(18px, env(safe-area-inset-top)) 26px max(18px, env(safe-area-inset-bottom)); color: #f5f1e8; background: radial-gradient(120% 80% at 50% 0, #1d4a55, #0e2a35 48%, #08161d); font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; transition: opacity .5s; } #loading.gone { opacity: 0; pointer-events: none; }
+#loading { position: absolute; inset: 0 0 auto; box-sizing: border-box; height: var(--tall, 100%); z-index: 50; display: grid; place-items: center; overflow: auto; padding: max(18px, env(safe-area-inset-top)) 26px max(18px, env(safe-area-inset-bottom)); color: #f5f1e8; background: radial-gradient(120% 80% at 50% 0, #1d4a55, #0e2a35 48%, #08161d); font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; transition: opacity .5s; } #loading.gone { opacity: 0; pointer-events: none; }
 #loading .inner { width: min(340px, 100%); } #loading img { display: block; margin: 0 auto 16px; border-radius: 24px; animation: bob 2.4s ease-in-out infinite; } @keyframes bob { 50% { transform: translateY(-7px) rotate(-2deg); } } #loading h1 { margin: 0 0 24px; font-size: 30px; line-height: 1.1; text-align: center; text-wrap: balance; text-shadow: none; }
 #loading .bar { height: 10px; border-radius: 5px; overflow: hidden; background: rgba(245,241,232,.15); } #loading .bar i { display: block; height: 100%; border-radius: 5px; background: #f2b35e; transform-origin: 0 50%; transform: scaleX(0); transition: transform .25s ease-out; }
 #loading .now { display: flex; justify-content: space-between; gap: 14px; margin: 9px 0 18px; font-size: 15.5px; font-weight: 600; font-variant-numeric: tabular-nums; } #loading ul { list-style: none; margin: 0; padding: 0; } #loading li { display: grid; grid-template-columns: 22px 1fr auto; padding: 5px 0; font-size: 14.5px; color: rgba(245,241,232,.62); font-variant-numeric: tabular-nums; } #loading li::before { content: ''; align-self: center; width: 9px; height: 9px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgba(245,241,232,.45); }
@@ -272,3 +273,5 @@ kbd { display: none; font: 600 11px/1 ui-monospace, Menlo, monospace; opacity: .
 .row button[aria-pressed=true] { background: rgba(242,179,94,.2); box-shadow: inset 0 0 0 2.5px var(--warm); } .row button svg { width: 24px; height: 24px; } .row.for-lure button svg { width: 100%; height: 26px; }
 @media (max-height: 640px) { .row { margin-bottom: 7px; } .row p { min-height: 0; } .row button { min-height: 44px; } }
 @media (max-height: 520px) and (min-width: 600px) { .panel.trip { width: min(820px, 100%); max-width: none; } .panel.trip .scroll { display: grid; grid-template-columns: 1fr 1fr 1.2fr; gap: 0 18px; align-items: start; } .panel.trip .main { grid-column: 1 / -1; } .row.for-time button span { font-size: 13px; } }
+/* which version this is, on the menu */
+.version { position: absolute; top: calc(var(--t) - 6px); right: var(--r); margin: 0; font-size: 11px; line-height: 1.35; text-align: right; color: var(--soft); text-shadow: 0 1px 3px rgba(4,14,20,.8); font-variant-numeric: tabular-nums; }

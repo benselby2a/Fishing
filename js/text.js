@@ -73,7 +73,7 @@ export const T = {
   strengths: { draw: 'Attracts', set: 'Hooks', keep: 'Holds' }, outOf: (n, w) => `${w}: ${n} out of 5`,
   updating: 'New version. Back in a moment',
   menu: {
-    when: 'When', where: 'Where', with: 'Lure',
+    version: n => `Commit ${n}`, when: 'When', where: 'Where', with: 'Lure',
     name: 'Main menu', learn: 'How to fish', learnFirst: 'Learn to fish', learnMore: 'New here? Start with this.<br>Two minutes, one easy fish', freeMore: 'Pick your spot, time and tackle.<br>As many casts as you like', scores: 'High scores', swim: 'Swim of the day', casts: n => n === 1 ? 'Last cast' : `${n} casts left`,
     rule: n => `${n} casts. Same water for everyone`, left: (n, best) => `${n} ${n === 1 ? 'cast' : 'casts'} left${best ? `. Best so far: ${best}` : ''}`, over: best => best ? `Done for today: ${best}. See the board` : 'Done for today. New swim tomorrow',
     skies: { dawn: { fair: 'Dawn, fair', mist: 'Dawn, in mist', snow: 'Dawn, snow about', still: 'Dawn, flat calm' }, midday: { fair: 'Midday, fair', snow: 'Midday, snow about', still: 'Midday, flat calm' }, evening: { fair: 'Evening, fair', snow: 'Evening, snow about', still: 'Evening, flat calm' } },
