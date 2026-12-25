@@ -39,12 +39,12 @@ export function createUI(root) {
   <div class="edge" aria-hidden="true"></div>
   <div class="hud" data-part="hud">
     <button class="lurechip" data-part="bag" data-button="lures" aria-label="${T.changeLure}"><span class="pic"></span><span class="name"></span></button>
+    <div class="casts" hidden></div>
     <div class="icons">
       ${icon('spots', T.buttons.spots).replace('<button', '<button data-part="bag"')}${icon('menu', T.buttons.menu, 'home').replace('</button>', `<span>${T.buttons.home}</span></button>`)}
       ${icon('sound', T.soundOn)}${icon('help', T.buttons.help, '', 'data-help')}
     </div>
   </div>
-  <div class="casts" hidden></div>
   <div class="ring" data-part="ring" aria-live="off"></div>
   <div class="message" role="status"><b></b><span></span></div>
   <div class="cue" data-part="cue" role="alert"><b>${T.strikeNow}</b></div>
@@ -234,7 +234,7 @@ export function createUI(root) {
       const M = T.tips, row = (k, v) => `<div><dt>${k}</dt><dd>${v}</dd></div>`;
       const s = o.swim, who = s && s.fish.map(f => `<li class="${f.had ? 'had' : ''}"><b>${esc(f.name)}</b><i>${f.had ? M.had : M.about(f.lb)}</i><span>${esc(f.about)}</span></li>`).join('');
       open('tips', s ? T.menu.swim : M.title, `<p class="when">${esc(o.place)}. ${esc(o.when)}</p>${s ? `<p class="intro">${esc(s.place)} ${esc(s.sky)} ${M.casts(s.casts)}</p><h3>${M.who}</h3><ul class="who">${who}</ul>` : ''}<dl>${row(M.where, esc(o.where) + (o.named ? ' <b>' + esc(M.named(o.named)) + '</b>' : ''))}${row(M.lure, `<span class="hotlure"><span class="pic">${LURE_PICS[o.lure.id]?.() || ''}</span><b>${esc(o.lure.name)}</b></span>${esc(o.how)}`)}${s ? '' : row(M.big, M.lean)}</dl>
-        <div class="acts"><button class="main" data-lure="${o.using ? '' : o.lure.id}">${o.using ? M.go : M.use(o.lure.name)}</button>${o.using ? '' : `<button class="how" data-lure="">${M.keep(o.keep)}</button>`}<button class="how full" data-full-help>${M.full}</button></div>`);
+        <div class="acts"><button class="main" data-lure="${o.using ? '' : o.lure.id}">${o.using ? M.go : M.use(o.lure.name)}</button>${o.using ? '' : `<button class="how" data-lure="">${M.keep(o.keep)}</button>`}${o.again ? `<button class="how full" data-full-help>${M.full}</button>` : ''}</div>`);
       layer.querySelectorAll('.tips [data-lure]').forEach(b => { b.onclick = () => { const id = b.dataset.lure; if (id) emit('lure', id); else close(); }; });
     },
     showSpots(list, current) {

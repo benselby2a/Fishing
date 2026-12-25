@@ -113,7 +113,7 @@ export function createView({ scene, camera }) {
       const dx = s.follow.x - me.x, dz = s.follow.z - me.z, d = Math.hypot(dx, dz);
       yaw = Math.atan2(-dx, -dz);
       // winding in, you turn slowly after the lure as the tide carries it, and never let it get far off to one side
-      const winding = s.mode === 'retrieve' || s.mode === 'strike', fighting = s.mode === 'fight';
+      const winding = s.mode === 'retrieve' || s.mode === 'strike', fighting = s.mode === 'fight' || s.mode === 'land';
       if (winding) { facing ??= yaw; const most = Math.max(.12, Math.atan(1.2 / Math.max(d, 1))); facing += wrap(yaw - facing) * k(.5); const off = wrap(yaw - facing); if (Math.abs(off) > most) facing += off - Math.sign(off) * most; yaw = facing; } else facing = null;
       pitch = -Math.atan2(LEDGE_Y + EYE - s.follow.y, d) + (winding || fighting ? 0 : aspect < 1 ? .03 : .05);
       const wide = THREE.MathUtils.radToDeg(2 * Math.atan(3.6 / Math.max(d, 1)));
