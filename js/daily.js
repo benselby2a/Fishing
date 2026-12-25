@@ -1,7 +1,7 @@
-// The swim of the day: one spot, time, weather, lure and set of fish, the same for everybody, new at midnight (UTC). No page or three.js here.
+// The three cast daily challenge, once the swim of the day (and still `swim` in the code): one spot, time, weather, lure and set of fish, the same for everybody, new at midnight (UTC). No page or three.js here.
 import { SPOTS, mulberry } from './strait.js';
 import { FAMOUS, SKY, WORK } from './bass.js';
-export const CASTS = 6;
+export const CASTS = 3;
 export const dayOf = (ms = Date.now()) => new Date(ms).toISOString().slice(0, 10);
 export function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; }
 // what the weather can be at each time. Mist needs low sun
@@ -22,7 +22,7 @@ export function swimOf(day = dayOf()) {
 // Yesterday's is dropped
 export function today(log, day = dayOf()) { return log.daily?.day === day ? { ...log.daily, left: Math.max(0, Math.min(log.daily.left, CASTS - (log.daily.casts?.length || 0))), casts: log.daily.casts || [] } : { day, left: CASTS, best: 0, count: 0, casts: [] }; }
 
-// nine days in ten the water is kind: at least two of the six casts get a bite, the first of them by the third. The same days for everybody. casts: as above, with the one just
+// nine days in ten the water is kind: at least two of the three casts get a bite. The same days for everybody. casts: as above, with the one just
 // made last. True if that one is owed a bite
 export const kind = day => hash('kindly ' + day) % 1000 < 900;
-export function owed(day, casts, left) { const had = casts.filter(c => c.bit || c.end === 'caught' || c.end === 'lost').length; return kind(day) && (!had && left <= CASTS - 3 || 2 - had > left); }
+export function owed(day, casts, left) { const had = casts.filter(c => c.bit || c.end === 'caught' || c.end === 'lost').length; return kind(day) && 2 - had > left; }

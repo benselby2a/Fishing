@@ -270,7 +270,7 @@ kbd { display: none; font: 600 12.5px/1 ui-monospace, Menlo, monospace; opacity:
 .version { position: absolute; top: calc(var(--t) - 6px); right: var(--r); margin: 0; font-size: 12.5px; line-height: 1.35; text-align: right; color: var(--soft); text-shadow: 0 1px 3px rgba(4,14,20,.8); font-variant-numeric: tabular-nums; }
 @media (max-height: 640px) and (orientation: portrait) { .title .toast { margin-top: -2px !important; } }
 /* the day's casts, two by two */
-.eight { list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 5px; text-align: left; } .eight li { display: grid; grid-template-columns: 14px 1fr; align-content: center; column-gap: 6px; padding: 5px 9px 6px; border-radius: 11px; background: rgba(245,241,232,.06); }
+.eight { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 5px; text-align: left; } .eight li { display: grid; grid-template-columns: 14px 1fr; align-content: center; column-gap: 6px; padding: 5px 9px 6px; border-radius: 11px; background: rgba(245,241,232,.06); }
 .eight i { grid-row: 1 / 3; align-self: center; font-style: normal; font-size: 14.5px; color: var(--soft); } .eight b { font-size: 16px; line-height: 1.25; font-weight: 600; color: var(--soft); } .eight small { font-size: 13.5px; line-height: 1.25; color: var(--soft); } .eight .got b { color: var(--warm); font-weight: 700; } .eight .best { box-shadow: inset 0 0 0 2px var(--warm); }
 .sum { margin: 9px 0 0 !important; font-size: 15.5px; font-weight: 600; } .result .weight { margin-top: 4px !important; font-size: 36px !important; line-height: 1.15; }
 /* what to do next: the first across, the others side by side */

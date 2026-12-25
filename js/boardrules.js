@@ -1,7 +1,7 @@
 // What may go on the high score board. The game cleans a name with this before sending; the server (server/) checks with the same file.
 import { SCENARIOS, HOME } from './scenarios.js';
 import { FAMOUS } from './bass.js';
-// a day is six casts, but it was eight until Christmas Day 2026, and phones may still have such days to send
+// a day is three casts, but it was up to eight until Christmas Day 2026, and phones may still have such days to send
 export const DAY_CASTS = 8, NAME_MAX = 14, MOST = 19.6 * 16;
 const BAD = ['fuck', 'shit', 'cunt', 'nigg', 'bitch', 'whore', 'slut', 'twat', 'wank', 'paedo', 'rapist'];
 const LURES = ['shad', 'surface', 'minnow', 'metal', 'soft'], SPOTS = ['church', 'swellies', 'bridge'];

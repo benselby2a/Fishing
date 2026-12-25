@@ -285,7 +285,7 @@ export function createUI(root) {
     },
   };
   ui.menu = createMenu({ root, layer: $('.layer'), emit, open, close, esc, lbText, setMode: m => ui.setMode(m), byKeys });
-  // the swim of the day (js/daily.js), or null: how many casts are left, and a mark for each one made
+  // the daily challenge (js/daily.js), or null: how many casts are left, and a mark for each one made
   ui.casts = d => {
     const el = $('.casts'); el.hidden = !d; root.classList.toggle('daily', !!d); if (!d) return;
     const used = CASTS - d.left, gone = used - d.casts.length; el.classList.toggle('last', d.left === 1);      // gone: made before casts were noted down

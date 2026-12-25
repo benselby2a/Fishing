@@ -1,4 +1,4 @@
-// The main menu and what opens from it: the swim of the day, high scores, your name for the board, the day's result, and the toast of who is winning.
+// The main menu and what opens from it: the daily challenge, high scores, your name for the board, the day's result, and the toast of who is winning.
 import { T } from './text.js';
 import { ICONS, LURE_PICS } from './icons.js';
 import { SPOTS } from './strait.js';
@@ -59,7 +59,7 @@ export function createMenu({ root, layer, emit, open, close, esc, lbText, setMod
       const d = o.today, over = d.left <= 0, begun = d.left < o.swim.casts;
       // somebody new sees only the lesson, and a small way past it to the rest, until they have tapped either
       const only = !past && !o.tutored && !o.best && !begun, cog = `<button class="icon cog" data-go="settings" aria-label="${T.pause.settings}" title="${T.pause.settings}">${ICONS.cog}</button>`;
-      // the two ways to play are the same size; the lit one is what to press first: the lesson until it has been played through, then the swim of the day, then going fishing
+      // the two ways to play are the same size; the lit one is what to press first: the lesson until it has been played through, then the daily challenge, then going fishing
       const big = (go, cls, icon, name, more) => `<button class="play ${cls}" data-go="${go}">${icon}<span><b>${name}</b><small>${more}</small></span></button>`;
       const learn = o.tutored ? `<button class="tile" data-go="teach">${ICONS.help}<span>${M.learnFirst}</span></button>` : big('teach', 'lit new', ICONS.help, M.learnFirst, M.learnMore);
       const sky = M.skies[o.swim.time][o.swim.weather], best = d.best ? lbText(d.best) : '', swim = big(over ? 'dayout' : 'daily', over || !o.tutored ? 'day' : 'day lit', ICONS[o.swim.time], M.swim, `${over ? M.over(best) : `${esc(o.swim.name)}. ${sky}<br>${begun ? M.left(d.left, best) : M.rule(o.swim.casts)}`}`);
