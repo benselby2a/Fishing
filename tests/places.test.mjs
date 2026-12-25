@@ -1,6 +1,6 @@
 // node tests/places.test.mjs : the rules of the places that are not in the game yet. Somebody new does all right; somebody good does a lot better
 import assert from 'node:assert/strict';
-import { Mackerel, depth, HOOKS } from '../places/martins.js';
+import { BIG, Mackerel, depth, HOOKS } from '../places/martins.js';
 import { Broads, EIGHT, YOU as B, TIP, CASTS, lies, shore } from '../places/broads.js';
 import { Falmouth, TUNA } from '../places/falmouth.js';
 const N = +process.env.N || 60, DT = .05, mean = a => a.reduce((x, y) => x + y, 0) / (a.length || 1), show = process.env.SHOW, say = (...a) => show && console.log(a.map(x => JSON.stringify(x, (k, v) => typeof v === 'number' ? +v.toFixed(2) : v)).join(' '));
@@ -13,7 +13,7 @@ function mackerel(seed, good) {
     if (g.ready && g.left > 0) { if ((wait += DT) > (pro ? .7 : 2.5)) { wait = 0; held = 0; up_ = false; if (s.s) g.drop(); } }
     else if (q) {
       const n = g.on.length; held += DT; if (n >= (pro ? HOOKS : 2) || held > (pro ? 20 : 16) || !s.s && !q.run) up_ = true;
-      if (q.big && !q.swing) { const D = q.big.dive, seen = D && D.t > (pro ? .3 : .55 + .5 * any(seed)); wind = seen ? 0 : pro ? .75 : .9; lean = seen ? -D.side * (pro ? 1 : any(seed * 7) < .5 ? .6 : 0) : 0; if (g.lets) g.free(); }
+      if (q.big && !q.swing) { const D = q.big.dive, seen = D && D.t + BIG.warn > (pro ? .4 : 1.0 + 1.6 * any(seed + Math.round(q.big.power * 100))); wind = seen ? 0 : pro ? .75 : .9; lean = seen ? -D.side * (pro ? 1 : any(seed * 7) < .5 ? .6 : 0) : 0; if (g.lets) g.free(); }
       else if (q.swing) up = pro ? Math.abs(g.swinging - 1) < .1 : g.swinging > .55 + .6 * any(i + seed) && any(i) < .2;
       else if (q.bite) { if (!q.bite.at) q.bite.at = pro ? .75 : .45 + any(i + seed) * 1.1; up = q.bite.t > q.bite.at; }
       else if (up_) { const S = q.surge, seen = S && S.t > (pro ? .25 : .6); wind = seen ? pro ? .15 : .4 : .68; lean = seen ? -S.side * (pro ? 1 : .5) : 0; }

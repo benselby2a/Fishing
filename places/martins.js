@@ -27,7 +27,8 @@ export const SWING = { from: 1.3, beat: .95, good: .17, fair: .32, most: 3.5 };
 
 // once a game a big pollack takes a hooked mackerel on the way up. When (seconds in, at least, and up to this much more) and how heavy come from the seed alone.
 // It dives for the rocks: how fast, and how long at a time (at least, up to this much more); tire: what each dive costs it; snap: how long the line stands the red; rocks: how long it lasts down there
-export const BIG = { from: 45, over: 50, least: 8, extra: 7, near: 4, dive: 3.5, long: [1.1, .8], rest: [1.6, 1.1], tire: .17, spent: .28, snap: .8, rocks: .9, rig: 5 };
+// warn: how long it shows which way it will go before it does; build: how long the pull then takes to come on
+export const BIG = { warn: .8, build: .7, from: 45, over: 50, least: 8, extra: 7, near: 4, dive: 3.5, long: [1.1, .8], rest: [1.6, 1.1], tire: .17, spent: .28, snap: .8, rocks: .9, rig: 5 };
 
 export class Mackerel {
   constructor(seed = 1) {
@@ -78,7 +79,7 @@ export class Mackerel {
     if (g.haul && !g.swing && !g.big && this.due && this.t > this.due.at && g.y > BIG.near && g.y < bed - 2) this.grab(g);
     if (g.big) { lift &&= !!g.swing; drop = false; if (!g.swing && this.fight(g, wind, lean, dt, bed)) return; }
     else if (g.haul && !g.swing) this.pull(g, n, wind, lean, dt); else g.tension += (.1 + .05 * n - g.tension) * Math.min(1, dt * 4);
-    const pace = !turning ? 0 : g.big ? clamp(wind) * WIND * (g.big.dive ? .25 : .72 - .22 * g.big.power) : clamp(wind) * WIND / (1 + this.load * .10) * (g.surge ? .35 : 1);
+    const pace = !turning ? 0 : g.big ? clamp(wind) * WIND * (g.big.dive?.t > 0 ? .25 : .72 - .22 * g.big.power) : clamp(wind) * WIND / (1 + this.load * .10) * (g.surge ? .35 : 1);
     if (drop && !g.swing) { g.run = true; g.dip = 0; g.row = 0; g.haul = false; } if ((lift || turning) && g.run) { g.run = false; this.say('stop'); }
     if (lift && g.swing) return this.aboard();
     if (lift) {
@@ -121,9 +122,9 @@ export class Mackerel {
   fight(g, wind, lean, dt, bed) {
     const F = g.big, r = this.wild;
     if (F.dive) { if ((F.dive.t += dt) > F.dive.for) { F.power = Math.max(.1, F.power - BIG.tire); F.dive = null; F.calm = BIG.rest[0] + r() * BIG.rest[1]; } }
-    else if (F.power > BIG.spent && ((F.calm -= dt) < 0 || g.y <= SWING.from)) { F.dive = { t: 0, for: BIG.long[0] + r() * BIG.long[1], side: r() < .5 ? -1 : 1 }; g.shake = 1; this.say('dive', { side: F.dive.side }); }
-    const against = F.dive ? clamp(-lean * F.dive.side) : 0, was = g.y; g.led = against; if (F.dive) g.y += BIG.dive * (.45 + .55 * F.power) * (1 - .5 * against) * Math.min(1, F.dive.t * 3) * dt;
-    const to = .16 + clamp(wind) * (.34 + .14 * F.power) + (F.dive ? (.30 + .20 * F.power) * (1 - .45 * against) : 0); g.tension += (to - g.tension) * Math.min(1, dt * 5);
+    else if (F.power > BIG.spent && ((F.calm -= dt) < 0 || g.y <= SWING.from)) { F.dive = { t: -BIG.warn, for: BIG.long[0] + r() * BIG.long[1], side: r() < .5 ? -1 : 1 }; g.shake = 1; this.say('dive', { side: F.dive.side }); }
+    const hard = F.dive ? clamp(F.dive.t / BIG.build) : 0, against = F.dive ? clamp(-lean * F.dive.side) : 0, was = g.y; g.led = against; if (F.dive) g.y += BIG.dive * (.45 + .55 * F.power) * (1 - .5 * against) * hard * dt;
+    const to = .16 + clamp(wind) * (.34 + .14 * F.power) + hard * (.30 + .20 * F.power) * (1 - .45 * against); g.tension += (to - g.tension) * Math.min(1, dt * 5);
     F.off = Math.max(0, bed - g.y); F.deep = F.off < .3 ? F.deep + dt : Math.max(0, F.deep - dt); g.out = Math.max(0, (g.y - was) / dt);
     g.strain = g.tension > PULL.red ? g.strain + dt : Math.max(0, g.strain - dt * 1.5); if (g.strain > BIG.snap) return this.part('snapped'); if (F.deep > BIG.rocks) return this.part('rocks'); return false;
   }

@@ -63,7 +63,7 @@ export function playMartins({ stage, scene, panel, sound, tackle }) {
       if (q) [...row.children].forEach((e, i) => e.classList.toggle('on', i < Math.floor(q.row)));
       if (q?.haul) {
         const way = S ? -S.side : 0; gauge.classList.toggle('big', !!F); panel.ui.tension(q.tension, F ? clamp((F.power - BIG.spent) / (1 - BIG.spent)) : 1, PULL.red - .16, .16, wind > .2); panel.ui.lean(way, way * lean > .3); panel.ui.fishOut(0, F ? `${W.big}, ${W.off_(Math.round(F.off * 3.281))}` : `${W.string} ${on} / ${HOOKS}, ${W.down(Math.max(1, Math.round(q.y * 3.281)))}`);
-        panel.ui.coach(q.swing ? W.swing : F && F.off < 2 ? W.low : F ? S ? W.dive : q.tension > PULL.red ? GAME.tooHard : W.up_ : S ? W.ease : q.tension > PULL.red ? GAME.tooHard : '');
+        panel.ui.coach(q.swing ? W.swing : F && F.off < 2 ? W.low : F ? S ? S.t < 0 ? W.about : W.dive : q.tension > PULL.red ? GAME.tooHard : W.up_ : S ? W.ease : q.tension > PULL.red ? GAME.tooHard : '');
       }
       const under = s.s && g.away(s.s) < s.s.r * .85; panel.extra(q ? [{ id: 'lift', label: WORDS.lift, big: true, keys: ['KeyL', 'ArrowUp', 'KeyW'], glow: s.way === 'here' && q.run || !!q.bite }, ...(F ? q.swing ? [] : [{ id: 'free', label: W.free, keys: ['ArrowDown', 'KeyS'] }] : q.haul ? [] : [{ id: 'drop', label: W.let, keys: ['ArrowDown', 'KeyS'], glow: s.way === 'deeper' && !q.run }])] : g.left ? [{ id: 'drop', label: W.drop, big: true, keys: ['ArrowDown', 'KeyS', 'Enter'], glow: under }] : []);
       tilt += ((q?.haul ? lean : 0) - tilt) * Math.min(1, dt * 9); pitch += ((q?.wet && q.y < 3.4 ? -.46 : q || hang ? -.34 : -.24) - pitch) * Math.min(1, dt * 2.5);
