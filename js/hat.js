@@ -1,14 +1,14 @@
 // The Christmas hat every fish wears while it is measured, and swims off in: felt, with a brim and bobble of white fur. Made once and shared, in the fish's own
 // measure: its nose at x .5, its back up y, its length 1. It lies on the mat with z down
 import * as THREE from '../lib/three.module.min.js';
-import { mulberry } from './strait.js'; import { murk } from './murk.js';
+import { mulberry } from './strait.js'; import { beardOf } from './beard.js'; import { murk } from './murk.js';
 
 const up = -1, AT = .335;       // where along the fish it sits
 let hat = null;
 export function wear(bass) {
   if (!hat) { const g = make(); g.position.x = -AT; hat = new THREE.Group(); hat.add(g); }
-  bass.group.add(hat); hat.scale.setScalar(bass.length);
-  return { move() { const { z, slope } = bass.bend(.5 - AT); hat.position.set(AT * bass.length, 0, z * bass.length); hat.rotation.y = slope; }, off() { hat.removeFromParent(); } };
+  bass.group.add(hat); hat.scale.setScalar(bass.length); const beard = bass.name === 'Bearded Matt' ? beardOf(bass.length) : null; if (beard) bass.group.add(beard);
+  return { move() { const { z, slope } = bass.bend(.5 - AT); hat.position.set(AT * bass.length, 0, z * bass.length); hat.rotation.y = slope; if (beard) beard.position.z = bass.bend(.09).z * bass.length; }, off() { hat.removeFromParent(); beard?.removeFromParent(); } };
 }
 function make() {
   const g = new THREE.Group(), V = (x, y, z) => new THREE.Vector3(x, y, z), rnd = mulberry(7);

@@ -27,11 +27,14 @@ export const SKY = { still: { surface: 1.35, metal: .85 }, mist: { surface: 1.25
 const KEEN = { notice: 1.05, near: 1.75, gain: .85 };
 // how well the lure must be worked before a bass of this weight wants it: anything will do for a small one, the big ones have seen it all
 export const needs = (w, ease = 0) => .26 + .017 * Math.min(w, 5) + .3 * smooth(5, 8.5, w) + .017 * Math.max(0, w - 9) - (w < 5 ? .1 * ease : 0);
-// the ones everybody on the Strait knows. One of the first three and one of the next are about on any trip; the last, the biggest, only sometimes and in low light
-export const FAMOUS = [
-  { w: 10.4, name: 'Cheeky Charlie', area: 2, likes: 'shad' }, { w: 11.2, name: 'Jumping Jojo', area: 1, likes: 'minnow' }, { w: 12, name: 'Tall Paul', area: 2, likes: 'metal' },
-  { w: 13.2, name: 'Mighty Jude', area: 2, likes: 'soft' }, { w: 14, name: 'Terrible Trevor', area: 2, likes: 'metal' }, { w: 15.2, name: 'Fierce Louise', area: 1, likes: 'surface' },
-  { w: 18, name: 'Big Ben', area: 1, likes: 'surface', by: 1.5 },
+// the ones everybody on the Strait knows. One of tier 0 and one of tier 1 are about on any trip; tier 2, the biggest, only sometimes and in low light. Add new ones at the end: a
+// fish's place in the list gives it its looks, and the first SEVEN are the ones there were before Boxing Day 2026 (see daily.js)
+export const SEVEN = 7, FAMOUS = [
+  { w: 10.4, name: 'Cheeky Charlie', area: 2, likes: 'shad', tier: 0 }, { w: 11.2, name: 'Jumping Jojo', area: 1, likes: 'minnow', tier: 0 }, { w: 12, name: 'Tall Paul', area: 2, likes: 'metal', tier: 0 },
+  { w: 13.2, name: 'Mighty Jude', area: 2, likes: 'soft', tier: 1 }, { w: 14, name: 'Terrible Trevor', area: 2, likes: 'metal', tier: 1 }, { w: 15.2, name: 'Fierce Louise', area: 1, likes: 'surface', tier: 1 },
+  { w: 18, name: 'Big Ben', area: 1, likes: 'surface', by: 1.5, tier: 2 },
+  { w: 8.4, name: 'Aunty Soup', area: 0, likes: 'soft', tier: 0 }, { w: 9.2, name: 'Galloping Katie', area: 0, likes: 'surface', tier: 0 }, { w: 9.8, name: 'Viking Sofie', area: 0, likes: 'minnow', tier: 0 },
+  { w: 11, name: 'Bearded Matt', area: 1, likes: 'shad', tier: 0 }, { w: 12.6, name: 'Unstoppable Keena', area: 2, likes: 'metal', tier: 1 }, { w: 16, name: 'Big John', area: 1, likes: 'shad', tier: 1 },
 ].map((f, i) => ({ ...f, face: 101 + i * 13 }));
 const FISH = [ null, null,        // two of the famous; then the good ones. The rest are ordinary
   { w: 9, area: 2, by: 1.2 }, { w: 7.8, area: 1, by: 1.8 }, { w: 6.8, area: 0, by: 1.6 },
@@ -99,14 +102,14 @@ export function clearHome(from, x, z, tide) {
   return true;
 }
 export class Water {
-  // ease, craft, lady: from angler() in ranks.js. meet: the names of the famous fish that are here, all within a cast of the spot at (x, z), instead of any two
+  // ease, craft, lady: from angler() in ranks.js. meet: the names of the famous fish that are here, all within a cast of the spot at (x, z), instead of any two (three on a day's challenge)
   constructor(rand, time = 'dawn', { ease = 0, craft = .5, lady = 0, meet = null, x = 0, z = 0 } = {}) {
     this.ease = ease; this.craft = craft; this.sky = 'fair';
     this.rand = rand; this.time = time in TIDE ? time : 'dawn'; this.tide = TIDE[this.time];
     this.low = this.time !== 'midday';                  // low light: they feed in the shallows and at the top
     this.lies = lies(this.tide); this.from = null;
     this.lure = null; this.bite = null; this.fight = null; this.home = false; this.events = []; this.topIn = 4;
-    const here = meet ? meet.map(n => ({ ...FAMOUS.find(f => f.name === n), area: areaOf(x), home: { x, z } })) : [FAMOUS[3 + Math.floor(rand() * 3)], FAMOUS[Math.floor(rand() * 3)]], BEN = FAMOUS[6]; this.fish = [];
+    const here = meet ? meet.map(n => ({ ...FAMOUS.find(f => f.name === n), area: areaOf(x), home: { x, z } })) : [1, 0].map(tier => { const some = FAMOUS.filter(f => f.tier === tier); return some[Math.floor(rand() * some.length)]; }), BEN = FAMOUS.find(f => f.tier === 2); this.fish = [];
     for (let id = 0; id < COUNT; id++) {
       const big = here[id] || FISH[id], w = big ? big.w + (rand() * 2 - 1) * (big.by || .35) : this.ordinary();
       const f = { id, w, len: lengthOf(w), x: 0, z: 0, y: 1, h: 0, speed: 0, turn: 0, state: 'hold', wait: 0, wary: 0, keen: 0, area: big ? big.area : AREAS[id - FISH.length] ?? 1 };
@@ -325,7 +328,7 @@ export class Water {
   free(f) { return !f.wary && (f.state === 'hold' || f.state === 'cruise' || f.state === 'chase'); }
   taste(f) {
     const l = this.lure, W = WORK[l.id], deep = smooth(1.8, 3.2, depth(f.x, f.z));
-    const old = smooth(5, 9, f.w), own = f.likes ? (f.likes === l.id ? f.w > 16 ? 2 : 1.3 : .6) : 1, small = f.w < 5 ? 1 + 2 * this.ease : 1;
+    const old = smooth(5, 9, f.w), own = f.likes ? (f.likes === l.id ? f.w > 16.4 ? 2 : 1.3 : .6) : 1, small = f.w < 5 ? 1 + 2 * this.ease : 1;
     return own * small * (l.neat > .97 && this.held.t < 8 ? 1.3 : 1) * lerp(1, .15 + .75 * l.neat, old) * W.time[this.time] * (SKY[this.sky]?.[l.id] ?? 1) * lerp(1, W.deep, deep) * (f.lie?.kind === 'weed' ? W.cover : 1) / (1 + (f.w / 8.5) ** 2.5) * (f.state === 'chase' ? 1.8 : 1);
   }
   follow(f, keen) { f.rash = f.w >= 6 && this.rand() < .3;       // now and then a big one forgets itself, whoever you are

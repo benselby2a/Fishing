@@ -17,7 +17,7 @@ export const GOALS = [
   { id: 'first', done: l => l.count >= 1 }, { id: 'legal', done: (l, f) => f.len * 100 >= MIN_CM }, { id: 'five', done: l => l.count >= 5 },
   { id: 'spots', done: l => size(l.spots) >= 3 }, { id: 'lures', done: l => size(l.lures) >= 5 }, { id: 'proper', done: l => l.best >= 5 },
   { id: 'lunker', done: l => l.lunkers >= 1 }, { id: 'fifty', done: l => l.count >= 50 }, { id: 'double', done: l => l.best >= 10 },
-  ...['Cheeky Charlie', 'Jumping Jojo', 'Tall Paul', 'Mighty Jude', 'Terrible Trevor', 'Fierce Louise', 'Big Ben'].map(n => ({ id: n.split(' ')[1].toLowerCase(), done: l => l.known[n] })),
+  ...['Cheeky Charlie', 'Jumping Jojo', 'Tall Paul', 'Mighty Jude', 'Terrible Trevor', 'Fierce Louise', 'Aunty Soup', 'Galloping Katie', 'Viking Sofie', 'Bearded Matt', 'Unstoppable Keena', 'Big John', 'Big Ben'].map(n => ({ id: n.split(' ')[1].toLowerCase(), done: l => l.known[n] })),
 ];
 
 // what the water makes of you. ease: 1 for a beginner, gone after ten fish; it only ever helps with small ones.

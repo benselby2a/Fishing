@@ -11,7 +11,7 @@ export function ageOf(len) {
 }
 export const picOf = name => `pics/${name.toLowerCase().replace(/ /g, '-')}.webp`;
 // known: { name: how many times you have landed it }
-export const legends = (known = {}) => FAMOUS.map(f => ({ name: f.name, pic: picOf(f.name), weight: M.about(Math.round(f.w)), age: M.years(ageOf(lengthOf(f.w))), haunt: M.haunts[f.area], weak: T.lureNames[f.likes], when: M.when[f.likes], about: M.profiles[f.name], had: known[f.name] || 0 }));
+export const legends = (known = {}) => [...FAMOUS].sort((a, b) => a.w - b.w).map(f => ({ name: f.name, pic: picOf(f.name), weight: M.about(Math.round(f.w)), age: M.years(ageOf(lengthOf(f.w))), haunt: M.haunts[f.area], weak: T.lureNames[f.likes], when: M.when[f.likes], about: M.profiles[f.name], had: known[f.name] || 0 }));
 
 export function museumPage(known) {
   let n = 0; const no = () => `<small class="no">${M.exhibit(++n)}</small>`;
