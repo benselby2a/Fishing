@@ -81,3 +81,10 @@ The game restarts itself for a new version (`js/update.js`). It only notices one
 
 ## Loading
 `js/loader.js` is what the page starts: it downloads every file in `js/version.js` with real progress, then starts `js/main.js`, which says when each part is being made (`step`). New files are picked up by `tools/stamp.mjs`; `groupOf` puts them under a heading.
+
+## Smaller things worth knowing
+- `js/tips.js` works out the advice shown before each game (where to cast, which lure); `js/depthchart.js` draws the sea bed and lure while you wind.
+- `Fight.led` (0..1) is how well you have leaned against its runs: a big fish on a straight rod pulls free. `lure.stir` rises as the lure passes rocks and weed.
+- `SINK` and `LIFT` in `js/bass.js`: how fast each lure sinks, and how hard fast winding planes it up off the bottom.
+- The water's reflection is drawn every other frame while the view hardly moves, except at quality 2 (`js/water.js`).
+- Sound: `navigator.audioSession.type = 'playback'` keeps it going on an iPhone set to silent (iOS 16.4 on); `ambient` when it is off in the game.

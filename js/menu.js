@@ -34,13 +34,15 @@ export function createMenu({ root, layer, emit, open, close, esc, lbText, rankBa
     show(o) {
       board = o; setMode('title'); $('.title')?.remove();
       const asks = typeof globalThis.DeviceMotionEvent?.requestPermission === 'function' && !byKeys(), d = o.today, over = d.left <= 0, begun = d.left < o.swim.casts;
-      const learn = o.tutored ? `<button class="again" data-go="teach">${M.again}</button>` : `<button class="main lead" data-go="teach">${ICONS.help}<span>${M.learnFirst}</span></button>`, fish = `<button class="${o.tutored ? 'main lead' : 'how'}" data-go="free">${o.tutored ? ICONS.fish : ''}<span>${T.go}</span></button>`;
+      // the two ways to play are the same size; the lit one is what to press first: the lesson, until it has been played through
+      const big = (go, cls, icon, name, more) => `<button class="play ${cls}" data-go="${go}">${icon}<span><b>${name}</b><small>${more}</small></span></button>`;
+      const learn = o.tutored ? `<button class="tile" data-go="teach">${ICONS.help}<span>${M.learnFirst}</span></button>` : big('teach', 'lit new', ICONS.help, M.learnFirst, M.learnMore);
+      const sky = M.skies[o.swim.time][o.swim.weather], best = d.best ? lbText(d.best) : '', swim = big(over ? 'scores' : 'daily', 'day', ICONS[o.swim.time], M.swim, `${esc(o.swim.name)}. ${sky}<br>${over ? M.over(best) : begun ? M.left(d.left, best) : M.rule(o.swim.casts)}`);
       layer.insertAdjacentHTML('beforeend', `<section class="title"><div class="name"><button class="toast" data-go="scores" hidden></button><h1>${T.name}</h1><p>${T.strap}</p></div>
-        <nav class="setup" aria-label="${M.name}">${o.tutored ? fish : learn}
-          <button class="swim" data-go="${over ? 'scores' : 'daily'}"><span class="when">${ICONS[o.swim.time]}<small>${M.swim}</small></span><b>${esc(o.swim.name)}</b>
-            <span class="sky">${M.skies[o.swim.time][o.swim.weather]}</span><em>${over ? M.over(d.best ? lbText(d.best) : '') : begun ? M.left(d.left, d.best ? lbText(d.best) : '') : M.rule(o.swim.casts)}</em></button>
-          ${o.tutored ? '' : fish}
-          <div class="tiles"><button class="tile" data-go="scores">${ICONS.cup}<span>${M.scores}</span></button><button class="tile" data-go="log">${ICONS.log}<span>${T.log}</span></button></div>${o.tutored ? learn : ''}
+        <nav class="setup" aria-label="${M.name}">${o.tutored ? '' : learn}
+          ${big('free', o.tutored ? 'lit' : '', ICONS.fish, T.go, M.freeMore)}
+          ${swim}
+          <div class="tiles">${o.tutored ? learn : ''}<button class="tile" data-go="scores">${ICONS.cup}<span>${M.scores}</span></button><button class="tile" data-go="log">${ICONS.log}<span>${T.log}</span></button></div>
           ${o.best ? `<div class="standing">${rankBar(o.rank)}</div>` : ''}${asks ? `<p class="ask">${T.motion}</p>` : ''}</nav></section>`);
       root.querySelectorAll('.title [data-go]').forEach(b => { b.onclick = () => {
         const go = b.dataset.go;       // these run inside the tap, so sound and motion can be asked for in them

@@ -8,6 +8,7 @@ import { FRAG, RINGS, VERT } from './watershader.js';
 import { bakeWaves } from './waterwaves.js';
 
 export function createWater(renderer, scene, sky) {
+  const seen = new THREE.Quaternion(9); let level = 1, skip = false;
   const waves = bakeWaves(renderer), mirror = createMirror(renderer, scene), map = createTideMap(renderer, scene), rings = Array.from({ length: RINGS }, () => new THREE.Vector4()), old = [];
   shared.tNet.value = waves.net;
   const v = value => ({ value }), U = { tWave: v(waves.wave), tBoil: v(waves.boil), tSmooth: v(waves.smooth), tRain: v(waves.rain), tFlow: v(null), tWake: v(null), tRefl: v(null), tSky: sky.texture,
@@ -27,10 +28,12 @@ export function createWater(renderer, scene, sky) {
     },
     // call after rock or your ledge has moved: finds again where the water meets it
     measure: map.measure,
-    quality(n) { mirror.scale = [.3, .42, .6][n]; mat.defines.TAPS = [3, 4, 5][n]; mat.needsUpdate = true; },
+    quality(n) { level = n; mirror.scale = [.3, .42, .6][n]; mat.defines.TAPS = [3, 4, 5][n]; mat.needsUpdate = true; },
     update(camera) {
       const now = shared.uTime.value; while (old.length && now - old[old.length - 1][2] > 9) old.pop();
       old.forEach((r, i) => rings[i].fromArray(r)); U.uRings.value = old.length; map.ready(); U.tFlow.value = map.flow; U.tWake.value = map.wake;
-      mirror.reflect(camera); U.tRefl.value = mirror.texture; U.uK.value = mirror.k;
+      // every other frame will do while the view hardly moves, except on a computer: the picture keeps the place it was taken from
+      const turned = 1 - Math.abs(seen.dot(camera.quaternion)) > 2e-5; if (turned || level > 1 || (skip = !skip)) { seen.copy(camera.quaternion); mirror.reflect(camera); }
+      U.tRefl.value = mirror.texture; U.uK.value = mirror.k;
     } };
 }

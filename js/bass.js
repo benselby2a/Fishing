@@ -39,6 +39,8 @@ const FISH = [ null, null,        // two of the famous; then the good ones. The 
 const COUNT = 14, AREAS = [0, 0, 0, 1, 1, 1, 2, 2, 2];       // areas: 0 Church Island, 1 the Swellies, 2 the bridge
 const areaOf = x => x < -20 ? 0 : x < 23 ? 1 : 2;
 
+const SINK = { shad: [.42, .95], soft: [.42, .7], metal: [.75, 1.15] };       // metres a second it sinks when still, and the winding speed that holds it level
+const LIFT = .75;           // how hard winding faster than that planes it up off the bottom
 const SAW = .3;            // chance a second that the line parts when you wind hard against a snag, for each metre a second
 const STEER = .28;         // metres a twitch moves it to one side
 const SWEEP = .25;          // how much of the tide's speed carries the lure sideways: a slow swing downtide
@@ -209,8 +211,7 @@ export class Water {
     const d = Math.hypot(l.x - from.x, l.z - from.z), bed = Math.max(.05, depth(l.x, l.z) - .08), s = l.speed;
     if (l.id === 'surface') l.y = .02;
     else if (l.id === 'minnow') l.y += ((.2 + .95 * clamp(s / .85)) - l.y) * Math.min(1, dt * (s > .2 ? 1.1 : .35));
-    else if (l.id === 'metal') l.y += Math.max(-.35, .75 * (1 - s / 1.15)) * dt;
-    else l.y += Math.max(-.2, .42 * (1 - s / (l.id === 'shad' ? .95 : .7))) * dt - (twitch ? .16 : 0);
+    else { const [sink, hang] = SINK[l.id], up = s / hang - 1; l.y += (up < 0 ? -sink * up : -Math.min(.9, sink * up + LIFT * Math.max(0, s - hang))) * dt - (twitch && l.id !== 'metal' ? .16 : 0); }
     l.y = clamp(l.y, .02, Math.min(bed, .35 + d * .4));
     this.home = d < 1.4;
     // what it can catch on

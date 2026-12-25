@@ -27,7 +27,7 @@ const DIAL = '<svg class="dial" viewBox="0 0 168 168" aria-hidden="true"><circle
 const SHOW = {      // which parts are out in which mode
   hud: 'aim cast retrieve fight land', bag: 'aim', arrows: 'aim', pad: 'aim', ring: 'aim',
   reel: 'retrieve strike fight', twitch: 'retrieve', strike: 'retrieve strike', cue: 'strike',
-  interest: 'retrieve', tension: 'fight', power: 'aim',
+  interest: 'retrieve', tension: 'fight land', power: 'aim',
 };
 
 export function createUI(root) {
@@ -214,7 +214,7 @@ export function createUI(root) {
     snag(way) { set('snag', way || 0, v => { root.dataset.snag = v < 0 ? 'left' : v > 0 ? 'right' : ''; }); },
     setLure(l) {
       const id = idOf(l); if (l?.name) ui.lureName = l.name;
-      $('.lurechip .pic').innerHTML = LURE_PICS[id]?.() || ''; text($('.lurechip .name'), l?.name || '');
+      $('.lurechip .pic').innerHTML = LURE_PICS[id]?.() || ''; text($('.lurechip .name'), T.tackle);
       $('.lurechip').setAttribute('aria-label', `${T.changeLure}${l?.name ? ': ' + l.name : ''}`);
     },
     setSound(on) {

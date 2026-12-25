@@ -169,7 +169,9 @@ export function createSound(given) {      // given: an audio context to use inst
     if (now > askAt) { askAt = now + 60; if (real.missing.length && !real.busy) real.load(c, plug); }       // some never came: ask again now and then
   }
   const AC = globalThis.AudioContext || globalThis.webkitAudioContext;
-  const awake = given || !AC ? null : createAwake({ make: () => new AC({ latencyHint: 'interactive' }), use: n => { c = n; build(); real.load(c, plug); }, fresh: 'GestureEvent' in globalThis });      // only Safari has that
+  // an iPhone's silent switch quietens a game but not a player: say this is one, unless the sound is off in here, when other apps may carry on
+  const loud = () => { try { if (!given && navigator.audioSession) navigator.audioSession.type = muted ? 'ambient' : 'playback'; } catch { /* an older phone */ } };
+  const awake = given || !AC ? null : createAwake({ make: () => { loud(); return new AC({ latencyHint: 'interactive' }); }, use: n => { c = n; build(); real.load(c, plug); }, fresh: 'GestureEvent' in globalThis });      // only Safari has that
 
   const api = {
     names: NAMES, load: () => real.load(c, plug),
@@ -191,7 +193,7 @@ export function createSound(given) {      // given: an audio context to use inst
       pull = v = Math.max(0, Math.min(1, +v || 0)); if (!dragOn || Math.abs(v - dragOn.was) < .01) return; dragOn.was = v;
       dragOn.gain.setTargetAtTime(v ? .1 + .16 * v : 0, c.currentTime, v ? .03 : .07); if (v && live.drag) live.drag.playbackRate.setTargetAtTime(.8 + .45 * v, c.currentTime, .06); else if (v) live.ratchet?.playbackRate.setTargetAtTime(.75 + .9 * v, c.currentTime, .06);
     },
-    mute(m) { muted = !!m; if (c) { master.gain.cancelScheduledValues(c.currentTime); master.gain.setTargetAtTime(muted ? 0 : .85, c.currentTime, .06); } },
+    mute(m) { muted = !!m; loud(); if (c) { master.gain.cancelScheduledValues(c.currentTime); master.gain.setTargetAtTime(muted ? 0 : .85, c.currentTime, .06); } },
     get muted() { return muted; }, get state() { return c ? c.state : 'off'; },
   };
   if (!given && AC) setTimeout(() => real.load(), 1500);       // while the game is getting ready, without it having to wait
