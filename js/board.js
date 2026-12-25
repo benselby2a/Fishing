@@ -3,7 +3,7 @@ import { cleanName } from './boardrules.js';
 import { dayOf } from './daily.js';
 import { HOME } from './scenarios.js';
 const API = 'https://menai-bass-scores.benselby2a.workers.dev', KEY = 'menai-board';
-const blank = () => ({ device: '', name: '', sent: {}, waiting: [] });
+const blank = () => ({ device: '', name: '', sent: {}, waiting: [], drop: null });
 // your best so far is kept for each day and each place. The all-time table takes the best of the places by itself
 const slot = e => e.day || e.scenario || HOME, isDay = k => /^\d/.test(k);
 
@@ -25,23 +25,31 @@ export function createBoard(api = API) {
     // a catch: kept only if it beats your best for the day or the place
     add({ w, lure, spot, day, scenario = HOME, fish = '' }) {
       const oz = Math.round(w * 16), waits = k => Math.max(me.sent[k] || 0, ...me.waiting.filter(e => slot(e) === k).map(e => e.oz));
-      for (const d of day ? [day, null] : [null]) { const k = d || scenario; if (oz > waits(k)) me.waiting = me.waiting.filter(e => slot(e) !== k).concat({ oz, lure, spot, day: d, scenario, fish }); }
+      for (const d of day ? [day, null] : [null]) { const k = d || scenario; if (oz > waits(k)) me.waiting = me.waiting.filter(e => slot(e) !== k).concat({ oz, lure, spot, day: d, scenario, fish, at: Date.now() }); }
       keep(); return me.waiting.length > 0;
     },
-    get waiting() { return me.waiting.length; },
+    // starting the day's swim again: that day's score goes, here and on the board. The all-time ones stay
+    restart(day) { me.waiting = me.waiting.filter(e => e.day !== day); delete me.sent[day]; me.drop = me.name ? day : null; keep(); },
+    get waiting() { return me.waiting.length + (me.drop ? 1 : 0); },
     // sends what is waiting. { ok, rank: { day, all } }, or { taken: a free name } or null
     async send() {
       if (sending || !me.name) return null;
       sending = true; const rank = {}; let ok = false;
       try {
+        if (me.drop) {           // before anything new goes up, or the old score would still be the best
+          const day = me.drop, r = await call('/scores', { drop: day, name: me.name, device: me.device });
+          if (!r || r.status === 429 || r.status >= 500) return null;
+          if (me.drop === day) me.drop = null; keep(); await board.load();
+        }
         for (const e of [...me.waiting]) {
+          if (me.drop && e.day === me.drop) continue;
           if (e.day && e.day < dayOf(Date.now() - 864e5)) { me.waiting = me.waiting.filter(x => x !== e); continue; }
           const r = await call('/scores', { ...e, name: me.name, device: me.device });
           if (r?.status === 409) { const taken = r.data.suggestion || ''; me.name = ''; keep(); return { taken }; }
           if (!r || r.status === 429 || r.status >= 500) break;
           me.waiting = me.waiting.filter(x => x !== e);
           if (r.status !== 200) continue;
-          const most = Math.max(0, ...Object.keys(me.sent).filter(k => !isDay(k)).map(k => me.sent[k])); ok = true; me.sent[slot(e)] = e.oz;
+          const most = Math.max(0, ...Object.keys(me.sent).filter(k => !isDay(k)).map(k => me.sent[k])); ok = true; if (!e.day || me.drop !== e.day) me.sent[slot(e)] = e.oz;
           if (e.day) rank.day = r.data.rank; else if (e.oz > most) rank.all = r.data.rank;       // best for a place, but not your best of all: nothing to say
         }
         for (const d in me.sent) if (isDay(d) && d < dayOf(Date.now() - 1728e5)) delete me.sent[d];

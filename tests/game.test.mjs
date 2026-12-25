@@ -52,6 +52,8 @@ for (let i = 0; i < 30 * 60 * 20 && !result; i++) {
   input.wind = g.mode === 'retrieve' ? 2.5 : 0; if (g.mode === 'retrieve' && g.water.lure?.caught) input.fire('twitch', g.water.lure.side); if (g.mode === 'catch') ui.fire('release'); step();
 }
 assert(result && casts === 8, `${casts} casts`); assert.equal(result.casts.length, 8); assert(result.casts.every(c => c.ft > 5 && ['none', 'missed', 'lost', 'snapped', 'caught'].includes(c.end) && (c.end === 'caught') === c.oz > 0)); assert.equal(g.mode, 'title'); assert.equal(shown.today.left, 0); assert.equal(g.daily, null);
+// starting it again: the day's score goes, the all-time one stays
+{ const best = g.log.best, all = JSON.stringify(g.log.places); g.log.daily.best = 9; ui.fire('again'); step(); assert.equal(g.mode, 'aim'); assert.deepEqual([g.daily.left, g.daily.best, g.daily.casts.length], [8, 0, 0]); assert.equal(g.log.best, best); assert.equal(JSON.stringify(g.log.places), all); ui.fire('again'); step(); assert.equal(g.mode, 'aim', 'only once the casts are used up'); }
 console.log(`game: ok (4 fish in ${(t / 60).toFixed(1)} minutes)`);
 // the line lies over a rock in its way, touches nothing it should not, and is left alone when the way is clear
 {

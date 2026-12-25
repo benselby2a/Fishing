@@ -5,7 +5,7 @@ import { ICONS, LURE_PICS } from './icons.js';
 import { SPOTS } from './strait.js';
 import { LURES } from './bass.js';
 import { COMMIT, TIME } from './version.js';
-import { SCENARIOS } from './scenarios.js';
+import { SCENARIOS } from './scenarios.js'; import { clock, date } from './dates.js';
 
 const M = T.menu, SHOWS = 5200;      // how long each line of the toast stays up, in ms
 export function createMenu({ root, layer, emit, open, close, esc, lbText, rankBar, setMode, byKeys }) {
@@ -22,8 +22,8 @@ export function createMenu({ root, layer, emit, open, close, esc, lbText, rankBa
     const show = () => { const l = all[line++ % all.length]; el.innerHTML = `${ICONS.cup}<span><small>${l.what}</small><b>${l.none || `${l.name ? esc(l.name) + ', ' : ''}${oz(l.oz)}`}</b></span>`; el.classList.remove('in'); void el.offsetWidth; el.classList.add('in'); };
     line = 0; show(); if (all.length > 1) turning = setInterval(() => ($('.title .toast') ? show() : clearInterval(turning)), SHOWS);
   }
-  const where = r => (r.fish ? r.fish + '. ' : '') + [T.lureNames[r.lure], T.spotNames[r.spot]].filter(Boolean).join(', '), date = ts => new Date(ts).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-  const table = (rows, me) => rows.length ? `<ol class="board">${rows.map((r, i) => `<li class="${r.name === me ? 'me' : ''} ${r.oz >= 128 ? 'big' : ''}"><i>${i + 1}</i><b>${esc(r.name)}</b><span>${oz(r.oz)}</span><small>${esc(where(r))}</small></li>`).join('')}</ol>` : `<p class="empty">${M.nobody}</p>`;
+  const where = r => (r.fish ? r.fish + '. ' : '') + [T.lureNames[r.lure], T.spotNames[r.spot]].filter(Boolean).join(', ');
+  const table = (rows, me, when) => rows.length ? `<ol class="board">${rows.map((r, i) => `<li class="${r.name === me ? 'me' : ''} ${r.oz >= 128 ? 'big' : ''}"><i>${i + 1}</i><b>${esc(r.name)}</b><span>${oz(r.oz)}</span><small>${esc([where(r), r.ts && when(r.ts)].filter(Boolean).join(', '))}</small></li>`).join('')}</ol>` : `<p class="empty">${M.nobody}</p>`;
   // the biggest from each place: the board's, or yours if it is bigger or there is no board to be had
   function places(top, own = {}, me) {
     return `<ul class="places">${SCENARIOS.map(s => {
@@ -79,7 +79,7 @@ export function createMenu({ root, layer, emit, open, close, esc, lbText, rankBa
       const draw = () => {
         const t = o.tables, tabs = ['day', 'all', ...(SCENARIOS.length > 1 ? ['place'] : [])], byPlace = tab === 'place', top = t?.places, got = byPlace ? top : t, mine = tab === 'day' ? o.today.best : o.best;
         open('scores', M.scores, `<div class="tabs" role="tablist">${tabs.map(k => `<button role="tab" aria-selected="${k === tab}" data-tab="${k}">${M.tabs[k]}</button>`).join('')}</div>
-          ${byPlace ? places(top, o.places, o.name) : `<p class="mine">${mine ? M.yours(lbText(mine)) : M.yoursNone}</p>`}${got ? (byPlace ? '' : table(t[tab], o.name)) : `<p class="empty">${o.waiting ? M.loading : M.offline}</p>`}
+          ${byPlace ? places(top, o.places, o.name) : `<p class="mine">${mine ? M.yours(lbText(mine)) : M.yoursNone}</p>`}${got ? (byPlace ? '' : table(t[tab], o.name, tab === 'day' ? clock : date)) : `<p class="empty">${o.waiting ? M.loading : M.offline}</p>`}
           ${t && !o.name && mine ? `<button class="main" data-join>${M.join}</button>` : ''}<p class="note">${byPlace ? M.placeRule : M.dayRule}</p>`);
         layer.querySelectorAll('[data-tab]').forEach(b => { b.onclick = () => { tab = b.dataset.tab; draw(); }; });
         const j = layer.querySelector('[data-join]'); if (j) j.onclick = () => menu.askName('');
@@ -94,11 +94,15 @@ export function createMenu({ root, layer, emit, open, close, esc, lbText, rankBa
       for (const n of ['keydown', 'keyup']) f.addEventListener(n, e => { if (e.key !== 'Escape') e.stopPropagation(); });
       if (byKeys()) f.n.focus();
     },
-    // the day's casts are used up. o: { best, casts, title, swim, day }
+    // the day's casts are used up. o: { best, casts, title, swim, day }. Starting again is asked about first, as it costs them the day's score
     result(o) {
       open('result', M.done, `<p class="swimname">${esc(o.swim.name)}. ${M.skies[o.swim.time][o.swim.weather]}</p><p class="weight">${o.best ? lbText(o.best) : M.blank}</p><p class="place" data-place>${o.best ? esc(o.title) : M.blankMore}</p>${summary(o.casts)}
-        <div class="acts">${o.best && o.join ? `<button class="main" data-join>${M.join}</button>` : ''}${o.best ? `<button class="${o.join ? 'how' : 'main'}" data-share>${M.share}</button>` : ''}<button class="${o.best ? 'how' : 'main'}" data-close>${M.back}</button></div><p class="note">${M.tomorrow}</p>`);
+        <div class="acts">${o.best && o.join ? `<button class="main" data-join>${M.join}</button>` : ''}${o.best ? `<button class="${o.join ? 'how' : 'main'}" data-share>${M.share}</button>` : ''}<button class="${o.best ? 'how' : 'main'}" data-again>${M.again}</button>${o.best && o.join ? '' : `<button class="how" data-close>${M.back}</button>`}</div><p class="note">${M.tomorrow}</p>`);
       const j = layer.querySelector('[data-join]'); if (j) j.onclick = () => menu.askName('');
+      layer.querySelector('[data-again]').onclick = () => {
+        open('again', M.againTitle, `<p>${o.best ? M.againLose(lbText(o.best)) : M.againBlank}</p><div class="acts"><button class="main" data-yes>${M.again}</button><button class="how" data-no>${o.best ? M.againKeep : M.back}</button></div>`);
+        layer.querySelector('[data-yes]').onclick = () => { close(); emit('again'); }; layer.querySelector('[data-no]').onclick = () => (o.best ? menu.result(o) : close());
+      };
       const b = layer.querySelector('[data-share]'), said = M.shareText(o);
       let file = null; if (b && o.picture) try { file = o.picture(); } catch { /* the words will do */ }
       if (b) b.onclick = async () => { try { if (file) { if (await sharePicture(file, said) === 'saved') b.textContent = T.post.saved; } else if (navigator.share) await navigator.share({ text: said, url: location.origin + location.pathname }); else { await navigator.clipboard.writeText(`${said} ${location.origin}${location.pathname}`); b.textContent = M.copied; } } catch { /* they thought better of it */ } };

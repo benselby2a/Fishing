@@ -1,7 +1,9 @@
 // The Christmas Bass Challenge high score board: one Durable Object holding a few small tables. Rules for what may go in are the game's own (js/boardrules.js).
-//   GET  /scores?day=2026-12-24  ->  { day: [{ name, oz, lure, spot, scenario, fish }], all: [...], places: { menai: { ..., ts } } }
+//   GET  /scores?day=2026-12-24  ->  { day: [{ name, oz, lure, spot, scenario, fish, ts }], all: [...], places: { menai: { ..., ts } } }
 //        day and all: the best of each name, heaviest first. places: the biggest ever at each place in js/scenarios.js that has had one
-//   POST /scores { name, device, oz, lure, spot, day|null, scenario }  ->  { ok, rank }, or 409 { suggestion } if the name is somebody else's
+//        ts: when it was caught, in ms
+//   POST /scores { name, device, oz, lure, spot, day|null, scenario, fish, at }  ->  { ok, rank }, or 409 { suggestion } if the name is somebody else's
+//   POST /scores { name, device, drop: '2026-12-24' }  ->  { ok }: takes your own score off that day, to start its swim again. The all-time ones stay
 //   DELETE /scores?name=Someone  with the header Authorization: Bearer <the ADMIN secret>, to take somebody off
 import { DurableObject } from 'cloudflare:workers';
 import { NAME_MAX, cleanName, validEntry } from '../js/boardrules.js';
@@ -22,17 +24,26 @@ export class Board extends DurableObject {
       this.sql.exec('INSERT OR IGNORE INTO places (scenario, key, name, oz, lure, spot, ts) SELECT scenario, key, name, oz, lure, spot, ts FROM best ORDER BY oz DESC, ts');
     }
   }
-  table(day) { return this.sql.exec('SELECT name, oz, lure, spot, scenario, fish FROM best WHERE day = ? ORDER BY oz DESC, ts LIMIT ?', day, TOP).toArray(); }
+  table(day) { return this.sql.exec('SELECT name, oz, lure, spot, scenario, fish, ts FROM best WHERE day = ? ORDER BY oz DESC, ts LIMIT ?', day, TOP).toArray(); }
   tables(day) { return { day: day ? this.table(day) : [], all: this.table(''), places: this.places() }; }
   places() {
     const top = id => this.sql.exec('SELECT name, oz, lure, spot, ts, fish FROM places WHERE scenario = ? ORDER BY oz DESC, ts LIMIT 1', id).toArray()[0];
     return Object.fromEntries(SCENARIOS.map(s => [s.id, top(s.id)]).filter(p => p[1]));
   }
   owner(key) { return this.sql.exec('SELECT owner FROM names WHERE key = ?', key).toArray()[0]?.owner; }
-  add(e, device, ip, now) {
+  busy(ip, now) {
     const seen = (this.last.get(ip) || []).filter(t => now - t < 36e5);         // at most 8 in ten seconds and 120 an hour from one place
-    if (seen.length >= 120 || seen.filter(t => now - t < 1e4).length >= 8) return { status: 429, error: 'slow down' };
+    if (seen.length >= 120 || seen.filter(t => now - t < 1e4).length >= 8) return true;
     seen.push(now); this.last.set(ip, seen); if (this.last.size > 5000) this.last.clear();
+    return false;
+  }
+  drop(name, day, device, ip, now) {
+    if (this.busy(ip, now)) return { status: 429, error: 'slow down' };
+    const key = name.toLowerCase(); if (this.owner(key) === device) this.sql.exec('DELETE FROM best WHERE key = ? AND day = ?', key, day);
+    return { status: 200, ok: true };
+  }
+  add(e, device, ip, now) {
+    if (this.busy(ip, now)) return { status: 429, error: 'slow down' };
     const key = e.name.toLowerCase(), own = this.owner(key);
     if (own && own !== device) {
       const base = e.name.replace(/\d+$/, '').slice(0, NAME_MAX - 2).trim() || 'Angler'; let i = 2; while (i < 99 && this.owner(`${base}${i}`.toLowerCase())) i++;
@@ -40,9 +51,9 @@ export class Board extends DurableObject {
     }
     if (!own) this.sql.exec('INSERT INTO names (key, owner) VALUES (?, ?)', key, device);
     const day = e.day || '', old = this.sql.exec('SELECT oz FROM best WHERE key = ? AND day = ?', key, day).toArray()[0]?.oz || 0;
-    if (e.oz > old) this.sql.exec('INSERT OR REPLACE INTO best (key, day, name, oz, lure, spot, ts, scenario, fish) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', key, day, e.name, e.oz, e.lure, e.spot, now, e.scenario, e.fish);
+    if (e.oz > old) this.sql.exec('INSERT OR REPLACE INTO best (key, day, name, oz, lure, spot, ts, scenario, fish) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', key, day, e.name, e.oz, e.lure, e.spot, e.at, e.scenario, e.fish);
     const here = this.sql.exec('SELECT oz FROM places WHERE scenario = ? AND key = ?', e.scenario, key).toArray()[0]?.oz || 0;      // everybody's best at each place, so that if one is taken off the next is there
-    if (e.oz > here) this.sql.exec('INSERT OR REPLACE INTO places (scenario, key, name, oz, lure, spot, ts, fish) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', e.scenario, key, e.name, e.oz, e.lure, e.spot, now, e.fish);
+    if (e.oz > here) this.sql.exec('INSERT OR REPLACE INTO places (scenario, key, name, oz, lure, spot, ts, fish) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', e.scenario, key, e.name, e.oz, e.lure, e.spot, e.at, e.fish);
     this.sql.exec("DELETE FROM best WHERE day != '' AND ts < ?", now - 60 * 864e5);
     const oz = Math.max(old, e.oz);
     return { status: 200, ok: true, rank: 1 + this.sql.exec('SELECT COUNT(*) AS n FROM best WHERE day = ? AND oz > ?', day, oz).one().n };
@@ -68,8 +79,9 @@ export default {
     if (!allowed) return json({ error: 'origin not allowed' }, 403, cors);
     const body = await request.text(); let data; if (body.length > 600) return json({ error: 'too big' }, 413, cors);
     try { data = JSON.parse(body); } catch { return json({ error: 'bad json' }, 400, cors); }
-    const e = validEntry(data); if (!e || !/^[0-9a-f]{32}$/.test(data.device || '')) return json({ error: 'rejected' }, 422, cors);
-    const { status, ...out } = await board.add(e, await hex('menai|' + data.device), await hex('ip|' + (request.headers.get('CF-Connecting-IP') || '')), Date.now());
+    const drop = data?.drop !== undefined, e = drop ? /^\d{4}-\d\d-\d\d$/.test(data.drop) && cleanName(data.name) : validEntry(data); if (!e || !/^[0-9a-f]{32}$/.test(data.device || '')) return json({ error: 'rejected' }, 422, cors);
+    const who = [await hex('menai|' + data.device), await hex('ip|' + (request.headers.get('CF-Connecting-IP') || '')), Date.now()];
+    const { status, ...out } = await (drop ? board.drop(e, data.drop, ...who) : board.add(e, ...who));
     return json(out, status, cors);
   },
 };

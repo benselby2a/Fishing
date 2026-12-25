@@ -45,4 +45,12 @@ const mine = createBoard('https://x'), fish = { w: 5, lure: 'soft', spot: 'bridg
 assert.equal(mine.add(fish), false, 'less than the old best'); mine.add({ ...fish, scenario: 'loch' }); mine.add({ ...fish, w: 4, scenario: 'loch' }); assert.equal(mine.waiting, 1);
 assert.deepEqual((await mine.send()).rank, {}, 'a best for the place, not of all time'); assert.deepEqual([sent[0].scenario, sent[0].oz], ['loch', 80]);
 mine.add({ ...fish, w: 9, day: dayOf() }); assert.equal(mine.waiting, 2); assert.deepEqual((await mine.send()).rank, { day: 3, all: 3 }); assert(sent.slice(1).every(e => e.scenario === 'menai')); assert.equal(mine.waiting, 0);
+// starting the day again: the old score comes off before the new one goes up; the all-time one stays
+sent.length = 0; mine.restart(dayOf()); assert.equal(mine.waiting, 1); mine.add({ ...fish, w: 3, day: dayOf() }); await mine.send(); assert.equal(sent[0].drop, dayOf()); assert.deepEqual(sent.slice(1).map(e => [e.day, e.oz]), [[dayOf(), 48]]); assert.equal(mine.waiting, 0);
+{ const f = open(new DatabaseSync(':memory:')), e = { ...env, BOARD: { idFromName: () => 0, get: () => f } }, go = async b => (await worker.fetch(new Request('https://x/scores', { method: 'POST', body: JSON.stringify(b), headers: { Origin: env.ORIGINS } }), e)).status;
+  await go({ ...good, device: A }); await go({ ...good, day: null, device: A }); assert.equal(await go({ name: 'Sian', device: B, drop: good.day }), 200); assert.equal(f.tables(good.day).day.length, 1, 'nobody else can take it off');
+  assert.equal(await go({ name: 'Sian', device: A, drop: '' }), 422); assert.equal(await go({ name: 'sian', device: A, drop: good.day }), 200); assert.deepEqual([f.tables(good.day).day.length, f.tables('').all.length], [0, 1]); await go({ ...good, oz: 40, device: A }); assert.equal(f.tables(good.day).day[0].oz, 40); }
+// each score carries when the fish was caught, not when it was sent
+{ const then = now - 5 * 36e5; assert.deepEqual([then, now + 9e5, now - 90 * 864e5, 'x', undefined].map(at => validEntry({ ...good, at }, now).at), [then, now, now, now, now]); const f = open(new DatabaseSync(':memory:')); f.add(validEntry({ ...good, at: then }, now), A, A, now);
+  assert.equal(f.tables(good.day).day[0].ts, then); assert.equal(f.tables('').places.menai.ts, then); assert(Math.abs(sent.at(-1).at - Date.now()) < 6e4); }
 console.log('board: ok');

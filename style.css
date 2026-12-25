@@ -295,3 +295,5 @@ kbd { display: none; font: 600 11px/1 ui-monospace, Menlo, monospace; opacity: .
 @media (max-height: 520px) and (min-width: 600px) { .tips .acts .how, .tips .acts .full, .tips:has(.who) .acts .full { grid-column: auto; min-height: 42px; } }
 .tips .acts .how, .tips:has(.who) .acts .how { grid-column: auto; font-size: 15px; line-height: 1.2; padding: 4px 8px; } .tips .acts .full:nth-child(2), .tips:has(.who) .acts .main:not(:only-child) { grid-column: 1 / -1; }
 @media (max-height: 520px) and (min-width: 600px) { .tips .acts .main, .tips:has(.who) .acts .main:not(:only-child), .tips .acts .full:nth-child(2) { grid-column: auto; } }
+.result .acts .how:last-child:nth-child(even) { grid-column: 1 / -1; } @media (max-height: 520px) and (min-width: 600px) { .result .acts .how:last-child:nth-child(even) { grid-column: auto; } }
+.again .scroll { padding: 4px 20px 20px; } .again p { font-size: 16px; line-height: 1.45; } .again .acts { margin-top: 16px; } .again .acts .how { grid-column: 1 / -1; margin-top: 8px; }

@@ -174,7 +174,7 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
     ui.menu.place(r.rank.day); ui.menu.fresh(board.tables, board.name); ui.menu.redraw({ tables: board.tables, name: board.name });
     if (mode === 'aim') { const k = r.rank.day ? 'day' : 'all'; if (r.rank[k] <= 25) say(T.menu.onBoard[k](r.rank[k]), ''); }
   }
-  ui.on('start', ({ mode: what, time, place, lure }) => {
+  const begin = ({ mode: what, time, place, lure }) => {
     sound.start(); input.askMotion(); if (mode !== 'title') return; next = null; if (place) log.spot = place; if (lure) pick(lure);
     fade(() => {
       ui.menu.hide(); const day = what === 'daily', when = day ? swim.time : time || 'dawn', sky = day ? swim.weather : what === 'teach' ? 'fair' : SKIES[when][Math.floor(rand() * SKIES[when].length)]; daily = null;
@@ -185,7 +185,8 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
       ui.casts(daily);
       if (what === 'teach') teachMe(); else { stand(SPOTS.find(s => s.id === (day ? swim.spot : log.spot)) || SPOTS[0], true, day); ready(); advise(); }
     });
-  });
+  };
+  ui.on('start', begin);
   // what a local would tell you, before the first cast. The water is stepped once so that it knows where you stand
   function advise(again) {
     const had = daily ? daily.casts.map(c => c.name) : [], on = next || lureId, t = (mode === 'aim' || again && mode === 'retrieve') && !lesson.on && tipFor(water, { yaw: spot.yaw }, view.from(), had);
@@ -201,6 +202,8 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
     const day = d.day, w = d.best, oz = Math.round(w * 16); return { picture: w ? () => dayCard(`${day}:${oz}`, { lb: Math.floor(oz / 16), oz: oz % 16, kg: (w * .45359).toFixed(2), cm: '', spot: spot.name, daily: true }) : null, best: w, casts: d.casts, title: GAME.title(w), swim: named(), day, join: board?.online && !board.name };
   }
   function finish() { const o = dayOut(daily); go('lost'); fade(() => { menu(); ui.menu.result(o); }); }
+  // again: today's score is given up for eight new casts
+  ui.on('again', () => { if (mode !== 'title' || today(log).left) return; const day = today(log).day; delete log.daily; store(log); board?.restart(day); post(); begin({ mode: 'daily' }); });
   ui.on('dayout', () => { if (mode === 'title') ui.menu.result(dayOut(today(log))); });
   const tellScores = () => { const o = { tables: board?.tables, name: board?.name, today: today(log), best: log.best, places: log.places, waiting: true, tab: 'day' }; ui.menu.scores(o); (board?.load() || Promise.resolve(null)).then(t => ui.menu.redraw({ tables: t, name: board?.name })); };
   ui.on('scores', tellScores);

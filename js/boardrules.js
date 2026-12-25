@@ -11,11 +11,13 @@ export function isRude(name) {
 }
 // one of the famous fish, if it is really that heavy; '' for any other
 export const famous = (fish, oz) => FAMOUS.some(f => f.name === fish && Math.abs(oz / 16 - f.w) <= (f.by || .35) + .1) ? fish : '';
-// { name, oz, lure, spot, day: 'YYYY-MM-DD' or null, scenario, fish } or null if it can't be right. now: the server's clock
+// { name, oz, lure, spot, day: 'YYYY-MM-DD' or null, scenario, fish, at } or null if it can't be right. now: the server's clock
 export function validEntry(e, now = Date.now()) {
   if (!e || typeof e !== 'object') return null;
   const name = cleanName(e.name), day = e.day ?? null, scenario = e.scenario ?? HOME;
   if (!name || isRude(name) || !Number.isInteger(e.oz) || e.oz < 12 || e.oz > MOST || !LURES.includes(e.lure) || !SPOTS.includes(e.spot) || !SCENARIOS.some(s => s.id === scenario)) return null;
   if (day !== null && !(/^\d{4}-\d\d-\d\d$/.test(day) && Math.abs(Date.parse(day) + 432e5 - now) < 1296e5)) return null;     // today, give or take a clock
-  return { name, oz: e.oz, lure: e.lure, spot: e.spot, day, scenario, fish: famous(e.fish, e.oz) };
+  // when it was caught: the phone's word for it, as it may have waited to be sent, unless that is ahead of now or over two months old
+  const at = Number.isInteger(e.at) && e.at <= now && e.at > now - 60 * 864e5 ? e.at : now;
+  return { name, oz: e.oz, lure: e.lure, spot: e.spot, day, scenario, fish: famous(e.fish, e.oz), at };
 }
