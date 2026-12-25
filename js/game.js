@@ -155,7 +155,7 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
     if (id === lureId) return; pick(id); water.lift(); ready();
   });
   ui.on('spot', id => { ui.closePanel(); if (daily || mode !== 'aim' && mode !== 'retrieve') return; sound.play('click', .5); fade(() => { if (!water || mode === 'title') return; water.lift(); view.forget(); stand(SPOTS.find(s => s.id === id)); water.invite(spot.x, spot.z); if (mode !== 'aim') ready(); }); });
-  ui.on('panel', open => { paused = open;
+  ui.on('panel', open => { paused = open; sound.hush(open && mode !== 'title');        // the main menu keeps its water and birds
     if (!open && mode === 'title' && board?.waiting) setTimeout(() => { if (!paused && mode === 'title') askOnce(); }, 700);      // the first fish came on the last cast of the day
     if (open) { sound.reel(0); sound.drag(0); } });
   // ---- the main menu, and starting from it

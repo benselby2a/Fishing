@@ -13,7 +13,7 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 
 export function createSound(given) {      // given: an audio context to use instead (the tests render to a file)
   const real = createRecordings(), kept = {};
-  let c = null, out, master, room, beds = {}, noise, hiss, time = 'dawn', muted = false, turns = 0, nextClick = 0, tooth = 0, pull = 0, dragOn = null, purr = null, clicker = null, live = {}, birdAt = 0, askAt = 60, timer = 0, ticks = 0, quiet = 0, cures = 0, ear = null; const heard = new Float32Array(1024);
+  let c = null, out, master, room, beds = {}, noise, hiss, time = 'dawn', muted = false, hushed = false, turns = 0, nextClick = 0, tooth = 0, pull = 0, dragOn = null, purr = null, clicker = null, live = {}, birdAt = 0, askAt = 60, timer = 0, ticks = 0, quiet = 0, cures = 0, ear = null; const heard = new Float32Array(1024);
 
   // ---- building blocks ----
   const once = (name, make) => kept[name] ||= make();      // these take a moment to make, and serve a new context as well as the old
@@ -121,7 +121,7 @@ export function createSound(given) {      // given: an audio context to use inst
   // ---- the background ----
   function build() {
     out = c.createDynamicsCompressor(); out.threshold.value = -14; out.knee.value = 12; out.ratio.value = 8; out.attack.value = .004; out.release.value = .22;
-    master = c.createGain(); master.gain.value = given && !muted ? .85 : 0; live = {}; quiet = 0; ear = !given && c.createAnalyser?.() || null; if (ear) { ear.fftSize = 1024; out.connect(ear); if (!ear.getFloatTimeDomainData) ear = null; } out.connect(master); master.connect(c.destination); master.gain.linearRampToValueAtTime(muted ? 0 : .85, c.currentTime + (birdAt ? .3 : 1.2));
+    master = c.createGain(); master.gain.value = given && !muted && !hushed ? .85 : 0; live = {}; quiet = 0; ear = !given && c.createAnalyser?.() || null; if (ear) { ear.fftSize = 1024; out.connect(ear); if (!ear.getFloatTimeDomainData) ear = null; } out.connect(master); master.connect(c.destination); master.gain.linearRampToValueAtTime(muted || hushed ? 0 : .85, c.currentTime + (birdAt ? .3 : 1.2));
     noise = once('noise', () => buffer(5, pink, 2)); hiss = once('hiss', () => buffer(3, d => { for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }));
     const far = c.createConvolver(); far.buffer = once('far', () => buffer(1.8, (d, sr) => { for (let i = 0; i < d.length; i++) { const t = i / sr; d[i] = (Math.random() * 2 - 1) * Math.exp(-3.4 * t) * (t < .03 ? .2 : 1); } }, 2));
     room = c.createGain(); room.gain.value = .5; room.connect(filter('lowpass', 2600, .3, far)); far.connect(out);
@@ -182,6 +182,7 @@ export function createSound(given) {      // given: an audio context to use inst
   const loud = () => { try { if (!given && navigator.audioSession) navigator.audioSession.type = muted ? 'ambient' : 'playback'; } catch { /* an older phone */ } };
   const awake = given || !AC ? null : createAwake({ make: () => { loud(); return new AC({ latencyHint: 'interactive' }); }, use: n => { c = n; build(); real.load(c, plug); }, fresh: 'GestureEvent' in globalThis });      // only Safari has that
 
+  const level = () => { if (c) { master.gain.cancelScheduledValues(c.currentTime); master.gain.setTargetAtTime(muted || hushed ? 0 : .85, c.currentTime, .06); } };
   const api = {
     names: NAMES, load: () => real.load(c, plug),
     start() {
@@ -202,7 +203,8 @@ export function createSound(given) {      // given: an audio context to use inst
       pull = v = Math.max(0, Math.min(1, +v || 0)); if (!dragOn || Math.abs(v - dragOn.was) < .01) return; dragOn.was = v;
       dragOn.gain.setTargetAtTime(v ? .1 + .16 * v : 0, c.currentTime, v ? .03 : .07); if (v && live.drag) live.drag.playbackRate.setTargetAtTime(.8 + .45 * v, c.currentTime, .06); else if (v) live.ratchet?.playbackRate.setTargetAtTime(.75 + .9 * v, c.currentTime, .06);
     },
-    mute(m) { muted = !!m; loud(); if (c) { master.gain.cancelScheduledValues(c.currentTime); master.gain.setTargetAtTime(muted ? 0 : .85, c.currentTime, .06); } },
+    mute(m) { muted = !!m; loud(); level(); },
+    hush(h) { if (hushed !== !!h) { hushed = !!h; level(); } },        // while the game is paused, whatever the sound button says
     get muted() { return muted; }, get state() { return c ? c.state : 'off'; },
   };
   if (!given && AC) setTimeout(() => real.load(), 1500);       // while the game is getting ready, without it having to wait
