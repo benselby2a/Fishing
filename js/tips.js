@@ -19,9 +19,16 @@ export function tipFor(water, spot, from, had = []) {
 }
 
 // up to three good places to aim for, to mark on the water: the one in the tip first, then the best in front of you, looking along facing, then the best cover in reach, well apart. They say where bass lie, not where one is now
+// the patch shown on the water: x, z, its radius r, and the place itself (at) anywhere inside, so the middle is no better than the rest. Always the same for the
+// same place, so that looking again gives nothing away
+function patch(o, me) {
+  const r = .95 + Math.hypot(o.x - me.x, o.z - me.z) * .042, h = n => { const v = Math.sin(o.x * 12.9898 + o.z * 78.233 + n) * 43758.5453; return v - Math.floor(v); }, a = h(1) * 2 * Math.PI, k = r * .68 * Math.sqrt(h(2));
+  for (let i = 0; i < 8; i++) { const x = o.x + Math.cos(a + i * Math.PI / 4) * k, z = o.z + Math.sin(a + i * Math.PI / 4) * k; if (!landing(x, z)) return { x, z, r, at: { x: o.x, z: o.z } }; }
+  return { x: o.x, z: o.z, r, at: { x: o.x, z: o.z } };
+}
 export function goodSpots(water, spot, from, reach, had = [], facing = spot.yaw) {
   const ahead = o => Math.abs(wrap(Math.atan2(-(o.x - spot.x), -(o.z - spot.z)) - facing)) < .26 ? 1 : 0, tip = tipFor(water, spot, from, had), seen = o => { const d = Math.hypot(o.x - spot.x, o.z - spot.z), turn = Math.abs(wrap(Math.atan2(-(o.x - spot.x), -(o.z - spot.z)) - spot.yaw)); return d > 7 && d < reach - 1 && turn < 1 && !landing(o.x, o.z); };
   const all = water.lies.filter(seen).sort((a, b) => ahead(b) - ahead(a) || b.q - a.q); if (tip && seen(tip)) all.unshift(tip);
-  const out = []; for (const o of all) if (out.length < 3 && out.every(p => Math.hypot(p.x - o.x, p.z - o.z) > 4.5)) out.push({ x: o.x, z: o.z });
+  const out = []; for (const o of all) { const p = patch(o, spot); if (out.length < 3 && out.every(q => Math.hypot(p.x - q.x, p.z - q.z) > p.r + q.r)) out.push(p); }
   return out;
 }

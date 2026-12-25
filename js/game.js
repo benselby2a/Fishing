@@ -263,7 +263,7 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
       aim.yaw = clampYaw(aim.yaw - input.aim.x * TURN * dt * (14 / (aim.dist + 6))); aim.dist = clamp(aim.dist + input.aim.y * REEL_OUT * dt, NEAR, REACH[lureId]);
       const p = point(aim.yaw, aim.dist), bad = landing(p.x, p.z), c = cover(p.x, p.z);
       if (!lesson.on && (!cues || cuesFor !== lureId)) { cuesFor = lureId; cues = goodSpots(water, { x: view.me.x, z: view.me.z, yaw: spot.yaw }, from, REACH[lureId], daily ? daily.casts.map(c => c.name) : [], aim.yaw); }
-      if (!lesson.on) { s.cues = cues; s.on = !bad && cues.find(o => Math.hypot(o.x - p.x, o.z - p.z) < 1.9); }
+      if (!lesson.on) { s.cues = cues; s.on = !bad && cues.find(o => Math.hypot(o.x - p.x, o.z - p.z) < o.r); }
       s.ring = { ...p, ok: !bad }; s.follow = { x: p.x, y: 0, z: p.z }; s.zoom = .35;
       back = drawn ? Math.max(.45, clamp((input.tilt || 0) / 50)) : 0; if (input.power !== null) back = Math.max(back, .4 + input.power * .5); s.swing = back; ui.power(input.power); s.lift = .15;
       ui.ringLabel(`${feet(aim.dist)} ft · ${bad ? GAME.on_[bad] : s.on ? GAME.goodSpot : c.d < 2.2 ? GAME.beside[c.kind] : shore(p.x, p.z) < 3 ? GAME.margin : GAME.openWater}`, ...view.screen(p.x, 0, p.z));

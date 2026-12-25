@@ -71,7 +71,8 @@ sent.length = 0; mine.restart(dayOf()); assert.equal(mine.waiting, 1); mine.add(
 { delete store['menai-board']; const a = createBoard('https://x'), d = dayOf(); assert.equal(a.standing(d).is, ''); a.add({ ...fish, w: 5, day: d }); assert.equal(a.standing(d).is, 'name'); a.setName('Mair'); assert.equal(a.standing(d).is, 'waiting'); await a.send(); assert.equal(a.standing(d).is, 'up'); }
 // go fishing: wherever you stand there is a famous fish within a cast, and the locals say where it is
 // the green circles: always some, in reach, clear of the rocks and apart
-for (const s of SPOTS) for (let i = 0; i < 12; i++) { const w = new Water(mulberry(i + 3), 'dawn'), g = goodSpots(w, s, s, 30); assert(g.length >= 2 && g.length < 4, `${s.id}: ${g.length}`); assert(g.every(o => Math.hypot(o.x - s.x, o.z - s.z) < 30 && !landing(o.x, o.z))); }
+for (const s of SPOTS) for (let i = 0; i < 12; i++) { const w = new Water(mulberry(i + 3), 'dawn'), g = goodSpots(w, s, s, 30); assert(g.length >= 2 && g.length < 4, `${s.id}: ${g.length}`); assert(g.every(o => Math.hypot(o.x - s.x, o.z - s.z) < 30 + o.r && !landing(o.x, o.z)));
+  for (const o of g) { const off = Math.hypot(o.at.x - o.x, o.at.z - o.z); assert(off < o.r * .7, 'the place is inside its patch'); } }
 for (const s of SPOTS) for (let i = 0; i < 40; i++) { const w = new Water(mulberry(i * 31 + 7), ['dawn', 'midday', 'evening'][i % 3]); w.invite(s.x, s.z); const f = w.fish.filter(f => f.haunt); assert.equal(f.length, 1); assert(Math.hypot(f[0].lie.x - s.x, f[0].lie.z - s.z) < 24, s.id); assert(tipFor(w, { yaw: s.yaw }, s)?.named, s.id + ' has nobody famous'); }
 // the name is asked for once, whatever the answer, and is still there next time
 { delete store['menai-board']; const a = createBoard('https://x'); assert.deepEqual([a.askNow(), a.askNow(), createBoard('https://x').askNow()], [true, false, false]); a.setName('Mair'); assert.equal(createBoard('https://x').name, 'Mair'); }
