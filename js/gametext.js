@@ -29,7 +29,7 @@ export const GAME = {
     'Cheeky Charlie': 'Follows a paddletail shad right in, then thinks better of it.', 'Jumping Jojo': 'Hits a minnow on the pause, then spends the fight in the air.', 'Tall Paul': 'Long, lean and quick. Chases a metal spoon.',
     'Mighty Jude': 'Sits tight to cover and won’t be hurried. Fond of a soft sandeel, slowly.', 'Terrible Trevor': 'Goes straight for the rocks. Has a weakness for metal spoons.', 'Fierce Louise': 'Smashes surface lures, and usually the line as well.',
     'Aunty Soup': 'Won’t be rushed. Offer a soft sandeel, slowly.', 'Galloping Katie': 'Off at a gallop once hooked. Comes up for a surface lure.', 'Viking Sofie': 'Polite, until hooked. Partial to a minnow.',
-    'Bearded Matt': 'Look for the beard. Follows a paddletail shad.', 'Unstoppable Keena': 'Pulls like a tractor. Takes a metal spoon.', 'Big John': 'Second only to Big Ben. Likes a paddletail shad, and never swims alone.',
+    'Bearded Matt': 'Look for the goatee. Follows a paddletail shad.', 'Unstoppable Keena': 'Pulls like a tractor. Takes a metal spoon.', 'Big John': 'Second only to Big Ben. Likes a paddletail shad, and never swims alone.',
     'Big Ben': 'The biggest on the Strait. Low light, a surface lure and a steady nerve.',
   },
   on: 'Fish on', famous: 'Easy does it. Everyone wants this one.', slipped: 'Didn’t take hold', slippedMore: 'Keep winding. It may come again.', early: 'Too soon', earlyMore: 'Wait for the thump',

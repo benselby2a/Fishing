@@ -22,7 +22,7 @@ export const MUSEUM = {
     'Aunty Soup': 'Keeps to the warm shallows by the island and disapproves of rushing. Will come up for a sandeel, provided it’s served slowly. Has never once been caught without a bowl on the go.',
     'Galloping Katie': 'Goes off at a gallop and takes the island in one circuit. Clears low rocks without touching them. The horse is shown smaller than life, for reasons of space.',
     'Viking Sofie': 'Came over from Denmark on a spring tide and saw no reason to leave. Polite, punctual and extremely strong. Regards the Menai Strait as a bit sheltered.',
-    'Bearded Matt': 'The only bearded bass on record. Science says it’s weed. Matt says it’s a beard. Took up baseball, the Strait being short of opponents. Hangs about behind the pinnacles, looking thoughtful.',
+    'Bearded Matt': 'The only bearded bass on record. Science says it’s weed. Matt says it’s a goatee. Took up baseball, the Strait being short of opponents. Hangs about behind the pinnacles, looking thoughtful.',
     'Unstoppable Keena': 'Not the quickest, but nothing on the Strait pulls harder. Lowers the head, finds a gear and keeps going. Has towed two dinghies and, once, a marshal.',
     'Big John': 'Second only to Big Ben, and tired of hearing about it. Never swims alone. Best left in peace on match days, particularly after a draw.',
     'Big Ben': 'The biggest on the Strait: pale, broad and seldom seen, though generally about at opening time. Bass this size are nearly always female, but the name had stuck by then.',
