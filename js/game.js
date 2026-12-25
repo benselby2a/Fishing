@@ -29,7 +29,7 @@ const PULL = .15;        // seconds between the rod's twitch and the lure's
 export function createGame({ view, input, ui, sound, scenery, board, photo, depths, settings }) {
   const log = load(), rand = mulberry(Date.now() | 0);
   let mode = 'title', water = null, spot = SPOTS.find(s => s.id === log.spot) || SPOTS[0], lureId = log.lure in REACH ? log.lure : 'shad';
-  let aim = { yaw: 0, dist: 18 }, since = 0, back = 0, flight = null, twitch = 0, jerked = 9, due = null, dart = 0, twitchNow = false, next = null, sideways = 0, strikeNow = false, struck = 0, caught = null, paused = false, drawn = false, neat = .5, wake = 0, told = 0, shown = 0, hud = 0;
+  let aim = { yaw: 0, dist: 18 }, since = 0, back = 0, flight = null, twitch = 0, jerked = 9, due = null, dart = 0, twitchNow = false, sideways = 0, strikeNow = false, struck = 0, caught = null, paused = false, drawn = false, neat = .5, wake = 0, told = 0, shown = 0, hud = 0;
   const say = ui.message, pan = x => clamp((x - view.me.x) / 25, -1, 1);
 
   const lesson = createTutorial({ ui, onEnd(done) { if (done) { log.tutored = true; store(log); } } });
@@ -38,8 +38,9 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
     spot = s; if (!visiting) { log.spot = s.id; store(log); } view.stand(s); scenery.refreshShadows?.(); aim = { yaw: s.yaw, dist: 18 };
     if (!quiet) say(s.name, s.about);
   }
-  function pick(id) { lureId = id; log.lure = id; store(log); view.setLure(id); const l = LURES.find(l => l.id === id); ui.setLure(l); aim.dist = Math.min(aim.dist, REACH[id]); }
-  function ready() { due = null; if (next) { pick(next); next = null; } back = 0; drawn = false; if (daily && daily.left <= 0) return finish(); go('aim'); }
+  // lent: only for this swim, so your own choice is kept for next time
+  function pick(id, lent) { lureId = id; if (!lent) { log.lure = id; store(log); } view.setLure(id); const l = LURES.find(l => l.id === id); ui.setLure(l); aim.dist = Math.min(aim.dist, REACH[id]); }
+  function ready() { due = null; back = 0; drawn = false; if (daily && daily.left <= 0) return finish(); go('aim'); }
 
   const point = (yaw, d) => ({ x: view.me.x - Math.sin(yaw) * d, z: view.me.z - Math.cos(yaw) * d });
   // the furthest open water along a line, no further than d
@@ -140,18 +141,18 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
   input.on('twitch', jerk);
   const press = name => {
     if (name === 'release') putBack();
-    else if (name === 'lures') { if (mode === 'aim' || mode === 'retrieve') ui.showLures(LURES, next || lureId); }
+    else if (name === 'lures') { if ((mode === 'aim' || mode === 'retrieve') && !daily) ui.showLures(LURES, lureId); }
     else if (name === 'spots') { if ((mode === 'aim' || mode === 'retrieve') && !daily) ui.showSpots(SPOTS, spot.id); }
     else if (name === 'menu') pause();
     else if (name === 'log') ui.showLog({ ...log, angler: board?.name || '', rank: rankWords(), goals: Object.entries(GAME.goals).map(([id, [name, how]]) => ({ name, how, done: !!log.goals[id] })) });
     else if (name === 'sound') { sound.mute(!sound.muted); ui.setSound(!sound.muted); }
   };
   input.on('button', press); ui.on('log', () => press('log')); ui.on('release', putBack);
-  // with a line out it is reeled in first; but in the swim of the day, where casts are counted, the new lure waits for the next one
+  // with a line out it is reeled in first. In the swim of the day the lure is set, the same for everybody
   ui.on('lure', id => {
-    if (mode !== 'aim' && mode !== 'retrieve') return ui.closePanel();
+    if (daily || mode !== 'aim' && mode !== 'retrieve') return ui.closePanel();
     ui.closePanel(); sound.play('click', .5); if (mode === 'aim') return pick(id);
-    next = id === lureId ? null : id; if (!next) return; if (daily) say(GAME.nextCast, LURES.find(l => l.id === id).name); else { water.lift(); ready(); }
+    if (id === lureId) return; pick(id); water.lift(); ready();
   });
   ui.on('spot', id => { ui.closePanel(); if (daily || mode !== 'aim' && mode !== 'retrieve') return; sound.play('click', .5); fade(() => { if (!water || mode === 'title') return; water.lift(); view.forget(); stand(SPOTS.find(s => s.id === id)); water.invite(spot.x, spot.z); if (mode !== 'aim') ready(); }); });
   ui.on('panel', open => { paused = open;
@@ -174,6 +175,7 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
     if (d?.best && !d.left) board.add({ ...(d.top || entry(d.best, find(d.best))), scenario: HOME, day: d.day, n: got.length, total: got.reduce((a, c) => a + c.oz, 0) });
   }
   function menu() {
+    if (lureId !== log.lure) pick(log.lure);
     if (lesson.on) lesson.end();
     water?.lift(); water = null; daily = null; flight = null; ui.casts(null); view.forget(); view.clearMat(); ui.message(''); swim = swimOf();
     scenery.setTime(swim.time, swim.weather); sound.setTime(swim.time); stand(SPOTS.find(s => s.id === swim.spot), true, true); view.shade?.(); go('title');
@@ -201,11 +203,11 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
     if (mode === 'aim') { const k = r.rank.day ? 'day' : 'all'; if (r.rank[k] <= 25) say(T.menu.onBoard[k](r.rank[k]), ''); }
   }
   const begin = ({ mode: what, time, place, lure }) => {
-    sound.start(); input.askMotion(); if (mode !== 'title') return; next = null; if (place) log.spot = place; if (lure) pick(lure);
+    sound.start(); input.askMotion(); if (mode !== 'title') return; if (place) log.spot = place; if (lure) pick(lure);
     fade(() => {
       ui.menu.hide(); const day = what === 'daily', when = day ? swim.time : time || 'dawn', sky = day ? swim.weather : what === 'teach' ? 'fair' : SKIES[when][Math.floor(rand() * SKIES[when].length)]; daily = null;
       scenery.setTime(when, sky, day ? (swim.seed % 97) / 97 : rand()); sound.setTime(when);
-      if (day) { daily = { ...today(log) }; if (daily.day !== swim.day) swim = swimOf(daily.day); }
+      if (day) { daily = { ...today(log) }; if (daily.day !== swim.day) swim = swimOf(daily.day); pick(swim.lure, true); }
       const at = SPOTS.find(s => s.id === swim.spot); water = day ? new Water(mulberry(swim.seed + daily.left), when, { ...ANGLER, meet: swim.named.filter(n => !daily.casts.some(c => c.name === n)), x: at.x, z: at.z }) : new Water(rand, when, angler(log));
       for (let i = 0; i < 60; i++) water.update(.1, { wind: 0, twitch: false, from: view.from() }); water.events.length = 0; view.forget(); water.sky = sky;
       ui.casts(daily);
@@ -215,9 +217,9 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
   ui.on('start', begin);
   // what a local would tell you, before the first cast. The water is stepped once so that it knows where you stand
   function advise(again) {
-    const had = daily ? daily.casts.map(c => c.name) : [], on = next || lureId, t = (mode === 'aim' || again && mode === 'retrieve') && !lesson.on && tipFor(water, { yaw: spot.yaw }, view.from(), had);
+    const had = daily ? daily.casts.map(c => c.name) : [], on = lureId, t = (mode === 'aim' || again && mode === 'retrieve') && !lesson.on && tipFor(water, { yaw: spot.yaw }, view.from(), had);
     if (!t) { if (!again) say(spot.name, spot.about); return false; }
-    const lure = LURES.find(l => l.id === t.lure);
+    const lure = LURES.find(l => l.id === (daily ? lureId : t.lure));
     const about = daily ? swim.named : water.fish.filter(f => f.name && (f.haunt || f.name === t.named)).map(f => f.name);
     ui.showTips({ again, place: spot.name, when: T.menu.skies[water.time][water.sky], lure, using: on === lure.id, where: GAME.lies(t.kind, t.side, Math.round(t.away * 3.281 / 10) * 10, Math.round(t.depth * 3.281)), named: t.named, how: lure.how, keep: LURES.find(l => l.id === on).name,
       swim: daily && { casts: daily.left, place: GAME.swims[spot.id], sky: GAME.weather[water.sky] }, fish: about.map(n => { const f = FAMOUS.find(f => f.name === n); return { name: n, lb: Math.round(f.w), about: GAME.famousFish[n], had: had.includes(n) }; }) });

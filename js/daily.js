@@ -1,6 +1,6 @@
-// The swim of the day: one spot, time, weather and set of fish, the same for everybody, new at midnight (UTC). No page or three.js here.
+// The swim of the day: one spot, time, weather, lure and set of fish, the same for everybody, new at midnight (UTC). No page or three.js here.
 import { SPOTS, mulberry } from './strait.js';
-import { FAMOUS } from './bass.js';
+import { FAMOUS, SKY, WORK } from './bass.js';
 export const CASTS = 8;
 export const dayOf = (ms = Date.now()) => new Date(ms).toISOString().slice(0, 10);
 export function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; }
@@ -13,8 +13,10 @@ export function swimOf(day = dayOf()) {
   // spots and times take turns, out of step with each other, so that two days running never look the same
   const spot = SPOTS[n % SPOTS.length].id, time = times[(n + Math.floor(n / 3)) % 3], skies = SKIES[time];
   // two of the famous fish are about: a very big one, and a big one. Big Ben himself, now and then, in low light
-  const weather = skies[Math.floor(r() * skies.length)], top = time !== 'midday' && r() < .2 ? 6 : 3 + Math.floor(r() * 3), named = [FAMOUS[top].name, FAMOUS[Math.floor(r() * 3)].name];
-  return { day, seed, spot, time, weather, casts: CASTS, named };
+  const weather = skies[Math.floor(r() * skies.length)], top = time !== 'midday' && r() < .2 ? 6 : 3 + Math.floor(r() * 3), two = [FAMOUS[top], FAMOUS[Math.floor(r() * 3)]];
+  // and everybody fishes with the same lure: one that one of those two likes, whichever does better in this light and weather
+  const suits = id => WORK[id].time[time] * (SKY[weather]?.[id] ?? 1), lure = two.map(f => f.likes).reduce((a, b) => (suits(b) > suits(a) ? b : a));
+  return { day, seed, spot, time, weather, casts: CASTS, named: two.map(f => f.name), lure };
 }
 // where you are in today's: { day, left, best (lb), count, casts: [{ ft, oz, name, end }] }, one for each cast made: end is 'none', 'missed', 'lost', 'snapped' or 'caught'.
 // Yesterday's is dropped

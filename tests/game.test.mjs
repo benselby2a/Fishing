@@ -47,11 +47,12 @@ const card = calls.find(c => c.weight); assert(card.length > .2 && card.title); 
 // the swim of the day: eight casts, then the result, then no more until tomorrow
 ui.fire('leave'); if (g.mode === 'release') { for (let i = 0; i < 120; i++) step(); ui.fire('leave'); } step(); assert.equal(g.mode, 'title'); assert.equal(shown.today.left, 8);
 ui.fire('start', { mode: 'daily' }); step(); assert.equal(g.mode, 'aim'); assert.equal(g.daily.left, 8); let casts = 0;
+const { swimOf } = await import('../js/daily.js'), used = new Set(), own = g.log.lure, set = swimOf(g.daily.day).lure; { const other = own === 'metal' ? 'soft' : 'metal'; ui.fire('lure', other === set ? 'minnow' : other); g.aim({ dist: 8 }); }      // no changing it
 for (let i = 0; i < 30 * 60 * 20 && !result; i++) {
-  if (g.mode === 'aim' && i % 20 === 0) { g.aim({ dist: 8 }); input.fire('flick', { power: .5 }); casts++; }
+  if (g.mode === 'aim' && i % 20 === 0) { g.aim({ dist: 8 }); input.fire('flick', { power: .5 }); casts++; } if (g.water?.lure && g.mode === 'retrieve') used.add(g.water.lure.id);
   input.wind = g.mode === 'retrieve' ? 2.5 : 0; if (g.mode === 'retrieve' && g.water.lure?.caught) input.fire('twitch', g.water.lure.side); if (g.mode === 'catch') ui.fire('release'); step();
 }
-assert(result && casts === 8, `${casts} casts`); assert.equal(result.casts.length, 8); assert(result.casts.every(c => c.ft > 5 && ['none', 'missed', 'lost', 'snapped', 'caught'].includes(c.end) && (c.end === 'caught') === c.oz > 0)); assert.equal(g.mode, 'title'); assert.equal(shown.today.left, 0); assert.equal(g.daily, null);
+assert(result && casts === 8, `${casts} casts`); assert.deepEqual([...used], [set]); assert.equal(g.log.lure, own, 'your own lure is kept'); assert.equal(result.casts.length, 8); assert(result.casts.every(c => c.ft > 5 && ['none', 'missed', 'lost', 'snapped', 'caught'].includes(c.end) && (c.end === 'caught') === c.oz > 0)); assert.equal(g.mode, 'title'); assert.equal(shown.today.left, 0); assert.equal(g.daily, null);
 // starting it again: the day's score goes, the all-time one stays
 { const best = g.log.best, all = JSON.stringify(g.log.places); g.log.daily.best = 9; ui.fire('again'); step(); assert.equal(g.mode, 'aim'); assert.deepEqual([g.daily.left, g.daily.best, g.daily.casts.length], [8, 0, 0]); assert.equal(g.log.best, best); assert.equal(JSON.stringify(g.log.places), all); ui.fire('again'); step(); assert.equal(g.mode, 'aim', 'only once the casts are used up'); }
 console.log(`game: ok (4 fish in ${(t / 60).toFixed(1)} minutes)`);

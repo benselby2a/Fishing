@@ -7,10 +7,11 @@ const { SCENARIOS } = await import('../js/scenarios.js'), { createBoard } = awai
 const { Water } = await import('../js/bass.js'), { SPOTS, mulberry } = await import('../js/strait.js');
 const { tipFor } = await import('../js/tips.js');
 const kinds = new Set(), who = new Set(); let was, reach = 0;
-for (let i = 0; i < 200; i++) { const d = dayOf(Date.UTC(2026, 0, 1 + i)), s = swimOf(d); assert.deepEqual(s, swimOf(d)); assert(SKIES[s.time].includes(s.weather)); assert(!was || was.spot !== s.spot); kinds.add(s.spot + s.time); was = s; assert.equal(new Set(s.named).size, 2); s.named.forEach(n => who.add(n));
+const { FAMOUS } = await import('../js/bass.js'), lures = new Set();
+for (let i = 0; i < 200; i++) { const d = dayOf(Date.UTC(2026, 0, 1 + i)), s = swimOf(d); assert.deepEqual(s, swimOf(d)); assert(FAMOUS.some(f => s.named.includes(f.name) && f.likes === s.lure)); lures.add(s.lure); assert(SKIES[s.time].includes(s.weather)); assert(!was || was.spot !== s.spot); kinds.add(s.spot + s.time); was = s; assert.equal(new Set(s.named).size, 2); s.named.forEach(n => who.add(n));
   const at = SPOTS.find(p => p.id === s.spot), w = new Water(mulberry(s.seed + 8), s.time, { meet: s.named, x: at.x, z: at.z }); assert.deepEqual(w.fish.filter(f => f.name).map(f => f.name), s.named); reach += w.fish.filter(f => f.name && Math.hypot(f.x - at.x, f.z - at.z) < 30).length; }
 assert.equal(who.size, 7); assert(reach === 400, `only ${reach} of 400 famous fish within a cast`);
-assert.equal(DAY_CASTS, CASTS); assert.equal(kinds.size, 9); assert.equal(today({ daily: { day: '2020-01-01', left: 0 } }).left, 8); assert.equal(today({ daily: { day: dayOf(), left: 11 } }).left, 8);
+assert.equal(DAY_CASTS, CASTS); assert(lures.size >= 4, [...lures].join()); assert.equal(kinds.size, 9); assert.equal(today({ daily: { day: '2020-01-01', left: 0 } }).left, 8); assert.equal(today({ daily: { day: dayOf(), left: 11 } }).left, 8);
 const now = Date.now(), good = { name: ' Sian ', oz: 148, lure: 'soft', spot: 'bridge', day: dayOf(now) };
 assert.equal(validEntry(good).name, 'Sian'); assert.equal(cleanName('<b>Siân  O\'Neill!'), "bSiân O'Neill"); assert(isRude('sh1t') && !isRude('Penny'));
 for (const bad of [null, {}, { ...good, oz: 400 }, { ...good, oz: 40.5 }, { ...good, name: '' }, { ...good, lure: 'maggot' }, { ...good, day: '2020-01-01' }, { ...good, day: 'x' }, { ...good, scenario: 'loch' }, { ...good, scenario: '' }]) assert.equal(validEntry(bad), null);

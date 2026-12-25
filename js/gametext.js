@@ -19,13 +19,12 @@ export const GAME = {
   beside: { weed: 'Beside the weed', rock: 'Tight to a rock', pier: 'Tight to the pier' },
   on_: { rock: 'on the rock', pier: 'on the pier', bank: 'on dry land' }, margin: 'close to the bank', openWater: 'open water',
   blocked: { rock: 'Off the rock and in', pier: 'Off the pier and in', bank: 'Just short of the bank' },
-  nextCast: 'On your next cast',
   // the swim of the day's introduction: the place, the weather, and the two famous fish that are about
   swims: { church: 'A weedy channel beside the island, shallow enough to keep you honest.', swellies: 'Rocks, boils and awkward currents. Bass wait behind the pinnacles for dinner to wash past.', bridge: 'Deep water, squeezed hard past Telford’s great pier.' },
   weather: { fair: 'It’s a fair day for it.', mist: 'Mist on the water, so a noisy lure on top may do well.', snow: 'There’s snow in the air, and the fish have gone deeper.', still: 'It’s flat calm. They’ll hear everything.' },
   famousFish: {
     'Cheeky Charlie': 'Follows a paddletail shad right in, then thinks better of it.', 'Jumping Jojo': 'Hits a minnow on the pause, then spends the fight in the air.', 'Tall Paul': 'Long, lean and quick. Chases a metal spoon.',
-    'Mighty Jude': 'Sits tight to cover and won’t be hurried. Try a soft sandeel, slowly.', 'Terrible Trevor': 'Goes straight for the rocks. Has a weakness for metal spoons.', 'Fierce Louise': 'Smashes surface lures, and usually the line as well.',
+    'Mighty Jude': 'Sits tight to cover and won’t be hurried. Fond of a soft sandeel, slowly.', 'Terrible Trevor': 'Goes straight for the rocks. Has a weakness for metal spoons.', 'Fierce Louise': 'Smashes surface lures, and usually the line as well.',
     'Big Ben': 'The biggest on the Strait. Low light, a surface lure and a steady nerve.',
   },
   showing: 'That splash was a bass. Cast just past it, not on its head.',
