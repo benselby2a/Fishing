@@ -7,11 +7,11 @@ Object.defineProperty(globalThis, 'navigator', { value: {}, configurable: true }
 const { createGame } = await import('../js/game.js');
 const noop = () => {}, calls = [], bag = () => { const m = {}; return { on: (n, f) => { m[n] = f; }, fire: (n, a) => m[n]?.(a) }; };
 const me = { x: 0, z: 0, yaw: 0 };
-const view = { surface: (f, broke) => broke(f.x, f.z, true), me, tip: { x: 0, y: 3, z: 0 }, stand(s) { Object.assign(me, { x: s.x, z: s.z, yaw: s.yaw }); }, setLure: noop, screen: () => [0, 0], kick: noop, putOnMat: f => calls.push('mat'), clearMat: noop, forget: noop, update: noop,
+const view = { surface: (f, broke) => broke(f.x, f.z, true), me, tip: { x: 0, y: 3, z: 0 }, rod: { x: 0, y: 2, z: 0 }, stand(s) { Object.assign(me, { x: s.x, z: s.z, yaw: s.yaw }); }, setLure: noop, screen: () => [0, 0], kick: noop, putOnMat: f => calls.push('mat'), clearMat: noop, forget: noop, update: noop,
   from: () => ({ x: me.x - Math.sin(me.yaw) * 2.4, z: me.z - Math.cos(me.yaw) * 2.4 }) };
 let shown, result; const input = { ...bag(), aim: { x: 0, y: 0 }, wind: 0, crank: 0, lean: 0, tilt: 0, power: null, setMode: noop, askMotion: noop };
 const ui = { ...bag(), menu: { show: o => { shown = o; }, hide() {}, result: o => { result = o; }, fresh() {}, place() {}, redraw() {}, askName() {}, scores() {} }, showCatch: c => calls.push(c) };
-for (const k of ['coach', 'teach', 'teachLine', 'teachTwitch', 'lean', 'here', 'message', 'setMode', 'tension', 'interest', 'power', 'ringLabel', 'setLure', 'showLures', 'showTips', 'showSpots', 'showLog', 'setSound', 'closePanel', 'casts', 'snag', 'far', 'fishOut', 'showPause']) ui[k] = noop;
+for (const k of ['coach', 'teach', 'teachLine', 'teachTwitch', 'lean', 'here', 'throwTo', 'message', 'setMode', 'tension', 'interest', 'power', 'ringLabel', 'setLure', 'showLures', 'showTips', 'showSpots', 'showLog', 'setSound', 'closePanel', 'casts', 'snag', 'far', 'fishOut', 'showPause']) ui[k] = noop;
 let hushed = null; const sound = { start: noop, setTime: noop, play: noop, reel: noop, drag: noop, mute: noop, hush: h => { hushed = h; } }, scenery = { setTime: noop, ripple: noop, splash: noop };
 const g = createGame({ view, input, ui, sound, scenery, camera: {} });
 let t = 0; const step = () => { g.update(1 / 30, t += 1 / 30); while (later.length) later.shift()(); };
@@ -47,17 +47,17 @@ for (let i = 0; i < 30 * 60 * 40 && caught < 4; i++) {
 }
 assert(caught >= 4, `caught ${caught}`); for (const m of ['aim', 'cast', 'retrieve', 'strike', 'fight', 'land']) assert(seen.has(m), m);
 const card = calls.find(c => c.weight); assert(card.length > .2 && card.title); assert.equal(g.log.count, 4); assert(g.log.last[0].weight);
-// the swim of the day: eight casts, then the result, then no more until tomorrow
-ui.fire('leave'); if (g.mode === 'release') { for (let i = 0; i < 120; i++) step(); ui.fire('leave'); } step(); assert.equal(g.mode, 'title'); assert.equal(shown.today.left, 8);
-ui.fire('start', { mode: 'daily' }); step(); assert.equal(g.mode, 'aim'); assert.equal(g.daily.left, 8); let casts = 0;
+// the swim of the day: six casts, then the result, then no more until tomorrow
+ui.fire('leave'); if (g.mode === 'release') { for (let i = 0; i < 120; i++) step(); ui.fire('leave'); } step(); assert.equal(g.mode, 'title'); assert.equal(shown.today.left, 6);
+ui.fire('start', { mode: 'daily' }); step(); assert.equal(g.mode, 'aim'); assert.equal(g.daily.left, 6); let casts = 0;
 const { swimOf } = await import('../js/daily.js'), used = new Set(), own = g.log.lure, set = swimOf(g.daily.day).lure; { const other = own === 'metal' ? 'soft' : 'metal'; ui.fire('lure', other === set ? 'minnow' : other); g.aim({ dist: 8 }); }      // no changing it
 for (let i = 0; i < 30 * 60 * 20 && !result; i++) {
   if (g.mode === 'aim' && i % 20 === 0) { g.aim({ dist: 8 }); input.fire('flick', { power: .5 }); casts++; } if (g.water?.lure && g.mode === 'retrieve') used.add(g.water.lure.id);
   input.wind = g.mode === 'retrieve' ? 2.5 : 0; if (g.mode === 'retrieve' && g.water.lure?.caught) input.fire('twitch', g.water.lure.side); if (g.mode === 'catch') ui.fire('release'); step();
 }
-assert(result && casts === 8, `${casts} casts`); { const { kind } = await import('../js/daily.js'), bites = result.casts.filter(c => c.bit).length; assert(!kind(shown.swim.day) || bites >= 2, `only ${bites} bites, wound in flat out`); let n = 0; for (let i = 0; i < 1000; i++) n += kind(new Date(Date.UTC(2027, 0, 1 + i)).toISOString().slice(0, 10)); assert(n > 870 && n < 930, `${n} kind days in 1000`); } assert.deepEqual([...used], [set]); assert.equal(g.log.lure, own, 'your own lure is kept'); assert.equal(result.casts.length, 8); assert(result.casts.every(c => c.ft > 5 && ['none', 'missed', 'lost', 'snapped', 'caught'].includes(c.end) && (c.end === 'caught') === c.oz > 0)); assert.equal(g.mode, 'title'); assert.equal(shown.today.left, 0); assert.equal(g.daily, null);
+assert(result && casts === 6, `${casts} casts`); { const { kind } = await import('../js/daily.js'), bites = result.casts.filter(c => c.bit).length; assert(!kind(shown.swim.day) || bites >= 2, `only ${bites} bites, wound in flat out`); let n = 0; for (let i = 0; i < 1000; i++) n += kind(new Date(Date.UTC(2027, 0, 1 + i)).toISOString().slice(0, 10)); assert(n > 870 && n < 930, `${n} kind days in 1000`); } assert.deepEqual([...used], [set]); assert.equal(g.log.lure, own, 'your own lure is kept'); assert.equal(result.casts.length, 6); assert(result.casts.every(c => c.ft > 5 && ['none', 'missed', 'lost', 'snapped', 'caught'].includes(c.end) && (c.end === 'caught') === c.oz > 0)); assert.equal(g.mode, 'title'); assert.equal(shown.today.left, 0); assert.equal(g.daily, null);
 // starting it again: the day's score goes, the all-time one stays
-{ const best = g.log.best, all = JSON.stringify(g.log.places); g.log.daily.best = 9; ui.fire('again'); step(); assert.equal(g.mode, 'aim'); assert.deepEqual([g.daily.left, g.daily.best, g.daily.casts.length], [8, 0, 0]); assert.equal(g.log.best, best); assert.equal(JSON.stringify(g.log.places), all); ui.fire('again'); step(); assert.equal(g.mode, 'aim', 'only once the casts are used up'); }
+{ const best = g.log.best, all = JSON.stringify(g.log.places); g.log.daily.best = 9; ui.fire('again'); step(); assert.equal(g.mode, 'aim'); assert.deepEqual([g.daily.left, g.daily.best, g.daily.casts.length], [6, 0, 0]); assert.equal(g.log.best, best); assert.equal(JSON.stringify(g.log.places), all); ui.fire('again'); step(); assert.equal(g.mode, 'aim', 'only once the casts are used up'); }
 console.log(`game: ok (4 fish in ${(t / 60).toFixed(1)} minutes)`);
 // the line lies over a rock in its way, touches nothing it should not, and is left alone when the way is clear
 {

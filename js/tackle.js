@@ -110,7 +110,7 @@ export function createTackle({ scene, camera }) {
   let now = 0, load = 0, shake = 0, spun = 0, rest = V();
   let swing = 0, lift = 0, lean = 0, bend = 0, fresh = true, leftAway = 0, twist = 0;
   return {
-    tip,
+    tip, get middle() { return line.points[2]; },
     update(dt, s) {
       dt = Math.min(dt, .1); const ease = k => fresh ? 1 : 1 - Math.exp(-dt * k), f = s.fovScale || 1, aspect = s.aspect || camera.aspect, base = Math.tan(camera.fov * Math.PI / 360) / f;
       swing += (clamp(s.swing || 0) - swing) * ease(26); lift += (clamp(s.lift || 0, -1, 1) - lift) * ease(12 + 25 * (s.snap || 0)); lean += (clamp((s.lean || 0) * mirror, -1, 1) - lean) * ease(9 + 28 * (s.snap || 0)); bend += (clamp(s.bend || 0) - bend) * ease(14);

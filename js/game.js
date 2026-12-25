@@ -167,7 +167,7 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
     if (mode === 'title' || mode === 'catch' || mode === 'land') return;
     if (daily && !daily.left) finish(); else fade(menu);
   }
-  // everything in the logbook that belongs on the board: your best ever, and the day's best once its eight casts are made. What is there already is not sent again
+  // everything in the logbook that belongs on the board: your best ever, and the day's best once its six casts are made. What is there already is not sent again
   function gather() {
     const find = w => log.last.find(c => c.weight === w && !c.lesson), entry = (w, c = {}) => ({ w, lure: c.lure || log.lure, spot: SPOTS.find(s => s.name === c.spot)?.id || log.spot, fish: c.name || '', at: c.when || Date.now(), since: c.when || 0, scenario: HOME });
     const d = log.daily, top = log.top.find(c => !c.lesson), got = d?.casts?.filter(c => c.oz) || []; if (!board) return;
@@ -231,7 +231,7 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
     const w = d.best; return { best: w, casts: d.casts, title: GAME.title(w), swim: named(), standing: () => board?.standing(d.day) || {} };
   }
   function finish() { const o = dayOut(daily); go('lost'); fade(() => { menu(); ui.menu.result(o); }); }
-  // again: today's score is given up for eight new casts
+  // again: today's score is given up for six new casts
   ui.on('again', () => { if (mode !== 'title' || today(log).left) return; const day = today(log).day; delete log.daily; store(log); board?.restart(day); post(); begin({ mode: 'daily' }); });
   ui.on('dayout', () => { if (mode === 'title') ui.menu.result(dayOut(today(log))); });
   const tellScores = () => { const o = { tables: board?.tables, name: board?.name, today: board?.removed(today(log).day) ? { ...today(log), best: 0, casts: [] } : today(log), best: board?.removed('all') ? 0 : log.best, places: log.places, waiting: true, tab: 'day', past: d => board.past(d) }; ui.menu.scores(o); (board?.load() || Promise.resolve(null)).then(t => ui.menu.redraw({ tables: t, name: board?.name })); };
@@ -270,7 +270,7 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
       if (lesson.on) {
         const m = lesson.mark, dx = m.x - view.me.x, dz = m.z - view.me.z;
         if (lesson.aim(p, dt)) aim = { yaw: Math.atan2(-dx, -dz), dist: Math.hypot(dx, dz) };
-        ui.here(lesson.step === 'aim' ? view.screen(m.x, .3, m.z) : null);
+        ui.here(lesson.step === 'aim' ? view.screen(m.x, .3, m.z) : null); ui.throwTo(lesson.step === 'aim' || lesson.step === 'cast' ? [view.rod, view.tip, { x: m.x, y: 0, z: m.z }].map(p => view.screen(p.x, p.y, p.z)) : null);
       }
       water.update(dt, { wind: 0, twitch: false, from });
     } else if (mode === 'cast') {

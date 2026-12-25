@@ -67,6 +67,7 @@ export function createUI(root) {
       <span class="thumb"><b class="idle">${T.cast}</b><b class="flick">${T.castHeld}</b><kbd>${K.cast}</kbd></span><i class="down">${ICONS.down}</i></button>
     <button class="reel" data-part="reel" data-ctl="reel" aria-label="${T.reelName}">${REEL}<span>${T.hold}</span><kbd>${K.reel}</kbd></button>
   </div>
+  <svg class="throwto" aria-hidden="true" hidden><path class="under"/><path class="line"/><path class="under"/><path class="head"/></svg>
   <div class="here" aria-hidden="true" hidden>${ICONS.down}</div>
   <div class="upper">
     <section class="teach" role="status" hidden><header><h2></h2><small></small><button data-skip></button></header><div class="say"><i class="phone" aria-hidden="true"></i><p></p></div><button class="main" data-skip>${T.teach.start}</button></section>
@@ -146,7 +147,7 @@ export function createUI(root) {
     },
     // the tutorial's card. step: a key of T.teach.steps, or null to put it away
     teach(step, n) {
-      const el = $('.teach'); el.hidden = !step; ui.here(null);
+      const el = $('.teach'); el.hidden = !step; ui.here(null); ui.throwTo(null);
       if (!step) { delete root.dataset.teach; return; }
       root.dataset.teach = step; root.dataset.next = ''; hint.hidden = true; ui.message('');
       const s = T.teach.steps[step], last = step === 'done';
@@ -164,6 +165,13 @@ export function createUI(root) {
     teachDepth(where) { if (root.dataset.depth === where && $('.teach h2').textContent === T.teach.depths[where][0]) return; root.dataset.depth = where; text($('.teach h2'), T.teach.depths[where][0]); text($('.teach p'), T.teach.depths[where][1]); },
     // n: twitches done so far; way: the last one, so that the other arrow is asked for next
     teachTwitch(n, way) { const s = T.teach.twitches, el = $('.teach'); root.dataset.next = n > 2 ? '' : way < 0 ? 'right' : way > 0 ? 'left' : ''; text(el.querySelector('h2'), s.title[n]); text(el.querySelector('p'), s.more[n]); },
+    // an arrow from the rod to where the cast should go, bowed away from the tip. at: [a point on the rod, its tip, the place], on the screen
+    throwTo(at) {
+      const el = $('.throwto'); el.toggleAttribute('hidden', !at); if (!at) return;
+      const [a, tip, to] = at, w = root.clientWidth, b = [Math.min(w - 24, Math.max(24, to[0])), to[1]], dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1, side = (tip[0] - a[0]) * dy - (tip[1] - a[1]) * dx > 0 ? 1 : -1;
+      const c = [(a[0] + b[0]) / 2 - dy / d * side * -d * .28, (a[1] + b[1]) / 2 + dx / d * side * -d * .28], h = Math.atan2(b[1] - c[1], b[0] - c[0]), e = [b[0] - Math.cos(h) * 10, b[1] - Math.sin(h) * 10], n = v => v.map(Math.round).join(' '), wing = k => n([e[0] - Math.cos(h + k) * 17, e[1] - Math.sin(h + k) * 17]);
+      const line = `M${n(a)}Q${n(c)} ${n(e)}`, head = `M${wing(.62)}L${n(e)}L${wing(-.62)}`; [line, line, head, head].forEach((p, i) => el.children[i].setAttribute('d', p));
+    },
     here(at) { const el = $('.here'); el.hidden = !at; if (at) el.style.transform = `translate(${Math.round(Math.min(root.clientWidth - 26, Math.max(26, at[0])))}px,${Math.round(at[1])}px)`; },
     // a running word of advice in a fight, with nothing to dismiss
     coach(s) { if (root.dataset.coach !== s) { root.dataset.coach = s; clearTimeout(coachTimer); hint.hidden = !s; text(hint, s || ''); if (s) coachTimer = setTimeout(() => { hint.hidden = true; }, 7000); } },
