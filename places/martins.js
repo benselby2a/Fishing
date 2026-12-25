@@ -38,7 +38,7 @@ export class Mackerel {
   among(x, y, z) { let best = null, much = 0; for (const s of this.shoals) { const k = (1 - smooth(.55, 1, Math.hypot(x - s.x, z - s.z) / s.r)) * (1 - smooth(.5, 1, Math.abs(y - (s.up ? .9 : s.y)) / RULES.reach)) * s.thick * (s.up ? 1.6 : 1); if (k > much) { much = k; best = s; } } return [best, much]; }
   // how near the feathers are to a shoal, for the bar: 0..1, and which way it lies: up, down, or nowhere near
   get sounding() { const g = this.rig; if (!g || g.state !== 'work') return null; const y = g.y - GAP * 3.5; let out = { k: 0, way: '' };
-    for (const s of this.shoals) { const flat = Math.hypot(g.x - s.x, g.z - s.z); if (flat > s.r * 1.1) continue; const dy = (s.up ? .9 : s.y) - y, k = clamp(1.15 - Math.abs(dy) / 4) * (1 - .5 * smooth(.5, 1.1, flat / s.r)); if (k > out.k) out = { k, way: Math.abs(dy) < 1.5 ? 'here' : dy > 0 ? 'deeper' : 'higher' }; } return out; }
+    for (const s of this.shoals) { const flat = Math.hypot(g.x - s.x, g.z - s.z); if (flat > s.r * 1.1) continue; const dy = (s.up ? .9 : s.y) - y, k = clamp(1.15 - Math.abs(dy) / 4) * (1 - .5 * smooth(.5, 1.1, flat / s.r)); const mid = (s.up ? .9 : s.y) + GAP * 3.5; if (k > out.k) out = { k, best: [Math.max(.3, mid - 1.2), mid + 1.2], way: Math.abs(dy) < 1.5 ? 'here' : dy > 0 ? 'deeper' : 'higher' }; } return out; }
   // wind 0..1; lift: true on the frame the rod is swept up
   update(dt, { wind = 0, lift = false } = {}) {
     dt = Math.min(dt, .1); if (!(dt > 0) || this.over) return; const r = this.rand; this.t += dt;
@@ -62,7 +62,7 @@ export class Mackerel {
     g.shake = Math.max(0, g.shake - dt * .8);
     // a slack line lets them off; so does hauling a heavy string flat out, and hurrying it over the rocks
     g.slack = wind > .1 || since < 1.4 ? 0 : g.slack + dt; g.near = g.d < 8;
-    const risk = (g.slack > RULES.slackAfter ? RULES.slack : 0) + (wind > .85 && n >= 4 ? RULES.rip : 0) + (g.near && wind > .6 ? RULES.rocks : 0);
+    const risk = (g.slack > RULES.slackAfter ? RULES.slack : 0) + (wind > .85 && n >= 4 ? RULES.rip : 0) + (g.near && wind > .75 ? RULES.rocks : 0);
     if (n && r() < risk * dt * Math.sqrt(n)) { const on = g.fish.map((w, i) => w ? i : -1).filter(i => i >= 0), i = on[Math.floor(r() * on.length)]; const w = g.fish[i]; g.fish[i] = 0; this.say('off', { w, why: g.near ? 'rocks' : g.slack ? 'slack' : 'rip' }); }
     if (g.d <= 2.6) this.landed();
   }

@@ -7,15 +7,16 @@ function arrow() {
   for (const [w, col] of [[17, 'rgba(6,22,28,.55)'], [9, '#a4f5b3']]) { g.lineWidth = w; g.strokeStyle = col; g.beginPath(); g.moveTo(14, 24); g.lineTo(32, 42); g.lineTo(50, 24); g.stroke(); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
-export function createCues(scene) {
+// y, through: as in marks.js
+export function createCues(scene, y = .055, through = false) {
   const map = arrow();
   const flat = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), cues = [0, 1, 2].map(i => {
-    const m = new THREE.Mesh(flat, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: { value: 0 }, a: { value: 0 } },
+    const m = new THREE.Mesh(flat, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: !through, uniforms: { t: { value: 0 }, a: { value: 0 } },
       vertexShader: 'varying vec2 p; void main() { p = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
       fragmentShader: `varying vec2 p; uniform float t, a; void main() { float r = length(p), w = fwidth(r) * 1.3, k = fract(t * .4 + ${(i / 3).toFixed(2)});
         float on = .2 * (1. - smoothstep(.7, .8, r)) + .95 * (1. - smoothstep(0., w, abs(r - .8) - .022)) + .7 * (1. - k) * (1. - smoothstep(0., w, abs(r - .8 * k) - .02));
         gl_FragColor = vec4(.56, .93, .63, min(on, 1.) * a); }` }));
-    m.position.y = .055; m.renderOrder = 18; m.layers.set(1); m.visible = false; scene.add(m);
+    m.position.y = y; m.renderOrder = 18; m.layers.set(1); m.visible = false; scene.add(m);
     const s = m.userData.arrow = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthTest: false, depthWrite: false, sizeAttenuation: false, toneMapped: false, fog: false })); s.scale.setScalar(.055); s.renderOrder = 21; s.layers.set(1); s.visible = false; scene.add(s); return m;
   });
   // spots: [{ x, z, r, plain }] or null, r its radius, plain: without the arrow; me: where you stand; on: the one the ring is over, which steps back so that the ring can be seen

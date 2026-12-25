@@ -86,7 +86,8 @@ To go fishing: `?place=martins|broads|falmouth`. Also `&time=dawn|midday|evening
 Nothing in `js/` knows about it, and it only imports from `js/`, so work here never sets off the update message.
 - Rules, no three.js, tested in Node: `martins.js` (mackerel off St Martin's Point, Guernsey: three minutes, six hooks), `broads.js` and `pikefight.js` (pike), `falmouth.js` (bluefin tuna).
 - Scenery: `martinsview.js`, `broadsview.js`, `falmouthview.js`; `cornwall.js` draws distant coast, lighthouse, castle and cottages for more than one place; `chesilview.js` is spare. `stage.js` is sky, sun, sea and spray for any of them; `sea.js` is the live water with real swell.
-- `fishes.js` (mackerel, pike, tuna), `birds.js` (gannets, gulls). Playing: `play.js`, `panel.js`, one `...play.js` each, all words in `words.js`.
+- `fishes.js` (mackerel, pike, tuna), `birds.js` (gannets, gulls). Playing: `play.js`, one `...play.js` each, all words in `words.js`.
+- The controls are the main game's own: `panel.js` puts `js/ui.js` and `js/input.js` on the page (reel, cast pad, arrows, twitches, strike, line gauge, pause card) and adds the few buttons they lack (Lift, Brake, Follow). `aim.js` is the ring, the green circles (`js/cues.js`) and the lure's mark (`js/marks.js`): over the shoals in Guernsey, by reeds and posts on the Broads. Off Falmouth nothing is cast, so the circle marks the fish to steer for. A new place should use these, not make its own.
 - +x is east and +z is out to sea; you face +z, so right on the screen is -x. Off Falmouth the rules are in the boat's own frame, +z astern.
 - `run(seconds, held, each)` in the page's console plays on without drawing; `tests/placespage.test.mjs` plays all three to the end that way.
 

@@ -27,6 +27,12 @@ const LIES = (() => { const r = mulberry(40), out = []; for (let i = 0; i < 64; 
   for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283, [x, z] = push(ISLE.x + Math.cos(a) * ISLE.r, ISLE.z + Math.sin(a) * ISLE.r, .8); out.push({ x, z, q: 1.3 }); }
   for (const [x, z] of [POSTS[0], POSTS[2], POSTS[3]]) out.push({ x: x + .7, z, q: 1.4 }); for (const w of WEED) for (const a of [0, 2.1, 4.2]) out.push({ x: w.x + Math.cos(a) * w.r, z: w.z + Math.sin(a) * w.r, q: 1 }); return out; })();
 export const lies = () => LIES;
+// up to three places to aim for, to mark on the water, well apart and clear of the reeds: where pike like to lie, and rather more likely where one is. As in js/tips.js, they don't say which
+export function goodSpots(g) {
+  const at = LIES.map(l => { const d = Math.hypot(l.x - YOU.x, l.z - YOU.z), a = Math.abs(Math.atan2(-(l.x - YOU.x), l.z - YOU.z)); return { l, d, ok: d > 7 && d < 37 && a < 1.05, q: l.q + (g.fish.some(f => f.state === 'hold' && f.lie === l && !f.wary) ? .5 : 0) - a * .2 }; }).filter(o => o.ok).sort((a, b) => b.q - a.q), out = [];
+  for (const { l, d } of at) { if (out.length > 2) break; const r = .95 + d * .042, [x, z] = push(l.x, l.z, r * .85); if (out.every(o => Math.hypot(o.x - x, o.z - z) > 6 + r)) out.push({ x, z, r }); }
+  return out;
+}
 
 export class Broads {
   constructor(seed = 1, { time = 'dawn', casts = CASTS, near = LURE.notice } = {}) {

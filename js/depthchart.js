@@ -1,10 +1,11 @@
 // The little chart in the panel while you wind: the sea bed along your line, any weed on it, and how deep the lure is.
-import { depth, cover } from './strait.js';
+import * as strait from './strait.js';
 
 const FT = 3.281, W = 280, H = 40, N = 44, STEP = .1, EDGE = .45, GREEN = 'rgba(104,196,120,', AMBER = 'rgba(236,178,84,';       // EDGE: metres of nearly right either side
 const feet = m => Math.round(m * FT);
 // bed: metres of water at N points from `from` out to (x, z) and a little beyond; weed: whether it grows there. In Node too
-export function profile(from, x, z, reach) {
+// sea: { depth(x, z), cover(x, z) }, the Menai Strait's unless you say
+export function profile(from, x, z, reach, { depth, cover } = strait) {
   const dx = x - from.x, dz = z - from.z, d = Math.hypot(dx, dz) || .01, far = Math.max(reach, d) + 1, bed = [], weed = [];
   for (let i = 0; i < N; i++) { const k = i / (N - 1) * far / d, px = from.x + dx * k, pz = from.z + dz * k, c = cover(px, pz); bed.push(Math.max(.05, depth(px, pz))); weed.push(c.kind === 'weed' && c.d < 0); }
   return { bed, weed, far, d };
@@ -14,12 +15,12 @@ export const words = (y, bed, T) => (y < .06 ? T.top : T.down(Math.max(1, feet(y
 // how far outside the best depths, in metres: 0 within them
 export const off = (y, [a, z]) => Math.max(0, a - y, y - z);
 
-export function createDepthChart(root, T) {
+export function createDepthChart(root, T, bay = strait) {
   const box = document.createElement('div'), c = document.createElement('canvas'), p = document.createElement('p'), g = c.getContext('2d'), dpr = Math.min(3, devicePixelRatio || 1);
   box.className = 'depthchart'; box.setAttribute('role', 'img'); c.width = W * dpr; c.height = H * dpr; box.append(c, p); root.append(box);
   let due = 0, trail = [], said = '';
   function draw(o) {
-    const { bed, weed, far, d } = profile(o.from, o.x, o.z, o.cast), here = Math.max(.05, depth(o.x, o.z)), deep = Math.max(2, ...bed) * 1.12, X = m => 6 + m / far * (W - 12), Y = m => 9 + m / deep * (H - 13);
+    const { bed, weed, far, d } = profile(o.from, o.x, o.z, o.cast, bay), here = Math.max(.05, bay.depth(o.x, o.z)), deep = Math.max(2, ...bed) * 1.12, X = m => 6 + m / far * (W - 12), Y = m => 9 + m / deep * (H - 13);
     trail.push([d, o.y]); if (trail.length > 60) trail.shift();
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
     const sea = g.createLinearGradient(0, 9, 0, H); sea.addColorStop(0, 'rgba(120,170,190,.34)'); sea.addColorStop(1, 'rgba(20,52,70,.42)'); g.fillStyle = sea; g.fillRect(0, 9, W, H - 9);

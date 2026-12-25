@@ -3,7 +3,7 @@ import * as THREE from '../lib/three.module.min.js';
 import { LEDGE_Y, EYE, TIP, clamp, lerp, smooth, wrap } from './strait.js';
 import { LEAP } from './fight.js';
 import { createBass } from './bassmodel.js';
-import { createCues } from './cues.js'; import { wear } from './hat.js';
+import { createCues } from './cues.js'; import { createMarks } from './marks.js'; import { wear } from './hat.js';
 import { createLure } from './lures.js';
 import { createLedge } from './ledge.js';
 import { createTackle } from './tackle.js';
@@ -19,24 +19,7 @@ export function createView({ scene, camera }) {
   let lure = null, matFish = null, base = 60, aspect = 1, swing = 0, bend = 0, lean = 0, lift = 0, slack = .5, pose = 0, crouch = 0, knelt = false, facing = null;
   const tint = new THREE.Color(0xffa63d), low = new THREE.Vector3(), gone = new THREE.Vector3();
 
-  const ring = new THREE.Mesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, depthTest: false, uniforms: { col: { value: new THREE.Color() }, t: { value: 0 } },
-    vertexShader: 'varying vec2 p; void main(){ p = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-    fragmentShader: `varying vec2 p; uniform vec3 col; uniform float t; void main(){ float r = length(p), w = fwidth(r) * 1.3;
-      float a = (1. - smoothstep(.0, w, abs(r - .8) - .035)) * .95 + (1. - smoothstep(0., w, r - .09)) + .13 * step(r, .8);
-      float tick = min(abs(p.x), abs(p.y)); a += (1. - smoothstep(0., w, tick - .025)) * step(.5, r) * step(r, .98);
-      float q = fract(t * .5); a += .35 * (1. - q) * (1. - smoothstep(0., w, abs(r - .8 * q) - .015));
-      gl_FragColor = vec4(col, min(a, 1.)); }` }));
-  ring.position.y = .06; ring.renderOrder = 20; ring.layers.set(1); scene.add(ring);
-
-  const cues = createCues(scene);
-  // where the lure, or a hooked fish, is: a faint circle on the surface above it that spreads and fades, warmer as a fish takes interest
-  const mark = new THREE.Mesh(ring.geometry, new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, uniforms: { col: { value: new THREE.Color() }, t: { value: 0 }, a: { value: 1 } }, vertexShader: ring.material.vertexShader,
-    fragmentShader: `varying vec2 p; uniform vec3 col; uniform float t, a; void main() { float r = length(p), w = fwidth(r) * 1.4, k = fract(t * .55);
-      float on = (1. - smoothstep(0., w, abs(r - .42) - .03)) * .8 + (1. - smoothstep(0., w, abs(r - .42 - .55 * k) - .012)) * .7 * (1. - k) + (1. - smoothstep(0., w, r - .07)) * .9; gl_FragColor = vec4(col, min(on, 1.) * a); }` }));
-  mark.position.y = .05; mark.renderOrder = 19; mark.layers.set(1); mark.visible = false; scene.add(mark);
-
+  const { ring, mark } = createMarks(scene), cues = createCues(scene);
   function setLure(id) {
     if (lure) lure.group.visible = false;
     lure = lures[id] ||= (() => { const l = createLure(id); scene.add(l.group); return l; })(); lure.group.visible = true;

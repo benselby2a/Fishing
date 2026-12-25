@@ -26,7 +26,7 @@ const HOOK = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="cu
 const DIAL = '<svg class="dial" viewBox="0 0 168 168" aria-hidden="true"><circle class="knurl" cx="84" cy="84" r="77"/><rect class="groove" x="57" y="10" width="54" height="148" rx="27"/></svg>';
 
 const SHOW = {      // which parts are out in which mode
-  hud: 'aim cast retrieve fight land', bag: 'aim retrieve', arrows: 'aim', pad: 'aim', ring: 'aim',
+  hud: 'aim cast retrieve strike fight land steer', bag: 'aim retrieve', arrows: 'aim steer', pad: 'aim', ring: 'aim steer',      // steer: a boat (places/falmouthplay.js)
   reel: 'retrieve strike fight', twitch: 'retrieve', strike: 'retrieve strike', cue: 'strike',
   interest: 'retrieve', tension: 'fight land', lean: 'fight', power: 'aim',
 };
@@ -126,7 +126,7 @@ export function createUI(root) {
   const rankBar = r => !r ? '' : `<div class="rank"><p><b>${esc(r.name)}</b>${r.at ? `<span>${T.next(r.next, r.at < 1 ? 0 : r.at)}</span>` : ''}</p><i><em style="width:${Math.round(r.part * 100)}%"></em></i></div>`;
   const ui = {
     on(n, fn) { (ears[n] ||= []).push(fn); return ui; },
-    get mode() { return mode; },
+    root, get mode() { return mode; },
     get open() { return !!panel; },
     setMode(m) {
       if (m === 'bite') m = 'strike';
@@ -199,10 +199,11 @@ export function createUI(root) {
       set('tens', Math.round(v * 20) * 5, n => el.setAttribute('aria-valuenow', n));
       set('stam', Math.round(clamp01(stamina) * 100), n => { el.querySelector('.stamina i').style.transform = `scaleX(${n / 100})`; });
     },
-    interest(v, advice) {
+    // words: in place of the advice, for fish that want something else
+    interest(v, advice, words) {
       const el = $('.interest'), n = Math.round(clamp01(v) * 50) / 50;
       set('int', n, () => { el.style.setProperty('--keen', n); el.classList.toggle('hot', n > .7); });
-      set('adv', advice && advice !== 'good' ? T.advice[advice] : n > .7 ? T.keen : n > .08 ? T.interested : T.advice.good, s => text(el.querySelector('p'), s));
+      set('adv', words ?? (advice && advice !== 'good' ? T.advice[advice] : n > .7 ? T.keen : n > .08 ? T.interested : T.advice.good), s => text(el.querySelector('p'), s));
     },
     // feet: how far the cast went, and what is left to wind
     far(left) { set('left', left, n => text($('.far'), T.toGo(n))); },
@@ -234,12 +235,12 @@ export function createUI(root) {
         <div class="acts"><button class="main" data-lure="${o.using ? '' : o.lure.id}">${o.using ? (o.begun ? M.goOn : M.go) : M.use(o.lure.name)}</button>${o.using ? '' : `<button class="how" data-lure="">${M.keep(o.keep)}</button>`}${o.again ? `<button class="how full" data-full-help>${M.full}</button>` : ''}</div>`);
       layer.querySelectorAll('.tips [data-lure]').forEach(b => { b.onclick = () => { const id = b.dataset.lure; if (id) emit('lure', id); else close(); }; });
     },
-    // now: { hand, graphics, CHOICES }, from settings.js. fish: there is one on. from the main menu, main: { name, gone }: whose scores can be taken off, and whether they just have been
+    // now: { hand, graphics, CHOICES }, from settings.js. fish: there is one on, or what else would be lost by leaving. from the main menu, main: { name, gone }: whose scores can be taken off, and whether they just have been
     showPause(now, fish, main) {
       const P = T.pause;
       open('pause', main ? P.settings : P.title, `${['hand', 'graphics'].map(k => `<h3 id="set-${k}">${P[k].name}</h3><div class="tabs" role="radiogroup" aria-labelledby="set-${k}">${now.CHOICES[k].map(v => `<button role="radio" aria-checked="${v === now[k]}" data-set="${k}" value="${v}">${P[k][v]}</button>`).join('')}</div><p class="note" data-about="${k}">${P[k].about[now[k]]}</p>`).join('')}
         ${main?.name ? `<h3>${P.scores}</h3>${main.gone ? `<p class="note" role="status">${P.forgotten}</p>` : `<button class="how" data-forget>${P.forget}</button>`}` : ''}
-        <div class="acts"><button class="main" data-close>${main ? P.done : P.on}</button>${main ? '' : `<button class="how" data-leave>${P.leave}</button>`}</div>${fish ? `<p class="note">${P.fish}</p>` : ''}`);
+        <div class="acts"><button class="main" data-close>${main ? P.done : P.on}</button>${main ? '' : `<button class="how" data-leave>${P.leave}</button>`}</div>${fish ? `<p class="note">${fish === true ? P.fish : fish}</p>` : ''}`);
       layer.querySelectorAll('[data-set]').forEach(b => { b.onclick = () => {
         const k = b.dataset.set; emit('set', k, b.value); layer.querySelectorAll(`[data-set=${k}]`).forEach(o => o.setAttribute('aria-checked', o === b)); layer.querySelector(`[data-about=${k}]`).textContent = P[k].about[b.value]; }; });
       const at = q => layer.querySelector(q) || {}; at('[data-leave]').onclick = () => { close(); emit('leave'); }; at('[data-forget]').onclick = () => emit('forget');

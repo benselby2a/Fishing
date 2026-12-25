@@ -15,7 +15,7 @@ export class Falmouth {
   pod(p, i) { const r = this.rand, a = (i - 1) * .75 + (r() - .5) * .5, d = 70 + r() * 80; return Object.assign(p, { x: Math.sin(a) * d, z: -Math.cos(a) * d, r: 11 + r() * 5, up: 1, next: 14 + r() * 20, way: r() * 6.28, big: r() }); }
   // the bearing of the best pod from where the boat points: + is to the right, looking forward
   get birds() { const p = this.pods.filter(p => p.up && p.z < -4).sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z))[0]; return p ? { a: Math.atan2(p.x, -p.z), d: Math.hypot(p.x, p.z), p } : null; }
-  // helm: -1..1. For the fight: lift, wind (true while held), drag (lb), chase (true on the frame you call for it)
+  // helm: -1..1. For the fight: lift, wind (true while held), drag (lb), chase (true on the frame you call for it). wind may also be a number: 1 is a steady turn
   update(dt, o = {}) {
     dt = Math.min(dt, .1); if (!(dt > 0) || this.result) return; this.t += dt; const r = this.rand;
     if (this.state === 'look') {
@@ -53,7 +53,7 @@ export class TunaFight {
     const strong = .35 + .65 * smooth(0, .35, this.you), heave = lift ? 16 * strong : 0; this.rod = clamp(this.rod + (lift ? (hold > pull * .9 ? .62 * strong : .12) : -.85) * dt); const lifting = lift && this.rod < 1;
     let load = pull + (lifting ? heave : lift ? heave * .5 : 0); if (load > hold) { gone = Math.min(13, (load - hold) * (this.mood === 'run' ? .42 : .2)); load = hold + Math.min(9, (load - hold) * .22); }
     if (this.mood === 'toward') { gone = -3.2; load = 4; }
-    const dropping = !lift && this.rod > .02, crank = wind ? (this.mood === 'toward' ? 4.4 : dropping ? (5.4 - this.w * .0018) * (.55 + .45 * strong) : pull < hold * .8 ? .5 + 2.2 * smooth(.3, .05, f) : 0) : 0, chased = this.chasing ? 2.4 : 0;
+    const dropping = !lift && this.rod > .02, crank = wind ? Math.min(1.25, +wind) * (this.mood === 'toward' ? 4.4 : dropping ? (5.4 - this.w * .0018) * (.55 + .45 * strong) : pull < hold * .8 ? .5 + 2.2 * smooth(.3, .05, f) : 0) : 0, chased = this.chasing ? 2.4 : 0;
     if (this.mood === 'toward') { this.loose = clamp((this.loose || 0) + (3.2 + chased - crank) * dt, 0, 14); if (this.loose < .3) load = 14; this.out += (gone - chased) * dt; }
     else { this.loose = Math.max(0, (this.loose || 0) - 6 * dt); this.out += (gone - chased - crank * (gone ? .4 : 1)) * dt; }
     this.giving = Math.max(0, gone); this.crank = crank; this.out = Math.max(this.out, 3); this.tension += (load - this.tension) * Math.min(1, dt * 6);
