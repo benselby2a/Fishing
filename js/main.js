@@ -9,7 +9,7 @@ import { createDepthChart } from './depthchart.js';
 import { createSound } from './sound.js';
 import { createBoard } from './board.js';
 import { createGame } from './game.js';
-import { createUpdates, CHECK } from './update.js';
+import { createUpdates, CHECK } from './update.js'; import { createOffer } from './offer.js';
 import { createSettings } from './settings.js'; import { T } from './text.js';
 
 const canvas = document.getElementById('view'), root = document.getElementById('ui');
@@ -77,12 +77,14 @@ going = true; requestAnimationFrame(t => { last = t; frame(t); window.loading?.d
 canvas.addEventListener('webglcontextrestored', () => { scenery.repaint(); redraw = 3; });
 const check = () => { if (document.hidden) return; if (renderer.getContext().isContextLost()) return location.reload(); if (scenery.lost) { scenery.repaint(); redraw = 3; } };
 setTimeout(check, 2500);
-// a new version: at once from the menu, never out of sight, when a phone may refuse to paint, and between casts if you have been fishing for a while. Never in the lesson,
+// a new version is offered on the main menu and between casts. If nobody answers for a while it restarts there by itself, but never out of sight, when a phone may refuse to paint, in the lesson,
 // with a panel open (you may be typing your name) or with a fish on. Casts used and fish caught are already saved
+const quiet = () => (!root.dataset.modal && !game.lesson.on && ['title', 'aim'].includes(game.mode) ? game.mode : null);
 const updates = createUpdates({
-  free: late => !document.hidden && !root.dataset.modal && !game.lesson.on && (game.mode === 'title' || (game.mode === 'aim' && late)),
+  free: late => late && !document.hidden && !!quiet(),
   go() { if (game.mode !== 'title') ui.message(T.updating); setTimeout(() => location.reload(), game.mode === 'title' ? 0 : 1400); },
 });
 setTimeout(updates.look, CHECK.first); setInterval(() => { if (!document.hidden) updates.look(); }, CHECK.every); setInterval(updates.step, 1000);
+const offer = createOffer(root, updates); setInterval(() => offer(updates.offered ? quiet() : null), 250);
 document.addEventListener('visibilitychange', () => { if (document.hidden) game.pause(); else { redraw = 3; resume(); setTimeout(check, 1500); updates.look(); } });
 if (query.has('debug')) Object.assign(window, { sound, game, view, renderer, scenery, scene, camera, input, THREE, menuOf: ui.menu, updates });

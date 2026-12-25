@@ -71,7 +71,7 @@ export const T = {
   depth: { top: 'On top', down: n => `${n} ft down`, on: ', on the bottom', off: n => `, ${n} ft off the bottom` },
   tips: { title: 'Word from the locals', full: 'Full help', who: 'Who’s about today', about: lb => `about ${lb} lb`, had: 'You’ve had this one', casts: n => n < 1 ? 'This is your last cast.' : n === 1 ? 'One cast left, so make it count.' : `You have ${n} casts${n < 8 ? ' left' : ''}, and the biggest bass counts.`, where: 'Where', lure: 'Hot lure', set: 'Today’s lure', how: 'How', big: 'For a big one', lean: 'When it runs one way, lean the other. Stop winding when yellow and red slide left.', named: n => `${n} has been seen there.`, use: n => `Fish with the ${n.toLowerCase()}`, keep: n => `Keep the ${n.toLowerCase()}`, go: 'Start fishing', goOn: 'Continue Fishing' },
   strengths: { draw: 'Attracts', set: 'Hooks', keep: 'Holds' }, outOf: (n, w) => `${w}: ${n} out of 5`,
-  updating: 'New version. Back in a moment',
+  updating: 'New version. Back in a moment', offer: { ready: 'Update ready', restart: 'Restart', dismiss: 'Not now' },
   pause: {
     title: 'Paused', settings: 'Settings', done: 'Done', scores: 'High scores', forget: 'Remove my high scores', forgotten: 'Your scores are off the board.', on: 'Carry on', leave: 'Main menu', fish: 'You’ve a fish on. It gets away if you go to the main menu.',
     hand: { name: 'Hands', right: 'Right-handed', left: 'Left-handed', about: { right: 'Rod, Cast and reel on the right.', left: 'Rod, Cast and reel on the left.' } },

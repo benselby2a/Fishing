@@ -1,5 +1,5 @@
 // Picks up a new version by itself: looks now and then, fetches every file of it past the browser's own stale copies, makes sure
-// each is the right one, and restarts when nothing would be lost. No page or three.js here, so it can be tested in Node.
+// each is the right one, and offers a restart. Unanswered for a while, it restarts when nothing would be lost; turned down, it leaves that version be. No page or three.js here, so it can be tested in Node.
 import { BUILD, FILES } from './version.js';
 export const CHECK = { first: 4e3, every: 3 * 60e3, soonest: 20e3, patience: 3 * 60e3, again: 10 * 60e3 };
 const KEY = 'menai-updated';
@@ -11,7 +11,7 @@ const print = async buf => [...new Uint8Array(await crypto.subtle.digest('SHA-25
 
 // free(late) says whether a restart would lose nothing; late once it has waited a while. go() restarts
 export function createUpdates({ free, go, get = (...a) => fetch(...a), now = Date.now, store = globalThis.sessionStorage, mine = { build: BUILD, files: FILES } }) {
-  let asked = -Infinity, busy = false, ready = null, since = 0, gone = false, last = null;
+  let asked = -Infinity, busy = false, ready = null, since = 0, gone = false, last = null, no = null;
   try { last = JSON.parse(store.getItem(KEY)); } catch { /* private browsing */ }
   // has the browser swap its copies for the new ones. false if any is not the one it should be: the site is still changing over
   async function bring(next) {
@@ -21,6 +21,7 @@ export function createUpdates({ free, go, get = (...a) => fetch(...a), now = Dat
     const r = await get('js/version.js', { cache: 'reload' }); if (!r.ok || parse(await r.text())?.build !== next.build) return false;
     return (await get('./', { cache: 'reload' })).ok;           // the page is kept under this address too
   }
+  const leave = () => { gone = true; let kept = true; try { store.setItem(KEY, JSON.stringify({ build: ready, at: now() })); } catch { kept = false; } return kept; };
   const up = {
     async look() {
       if (busy || gone || now() - asked < CHECK.soonest) return;
@@ -28,16 +29,18 @@ export function createUpdates({ free, go, get = (...a) => fetch(...a), now = Dat
       try {
         const r = await get(`js/version.js?check=${asked}`, { cache: 'no-store' }), next = r.ok && parse(await r.text());
         // if it has just restarted for this one and is still the old one, leave it a while rather than go round and round
-        if (next && next.build !== mine.build && next.build !== ready && !(last?.build === next.build && now() - last.at < CHECK.again) && await bring(next)) { since ||= now(); ready = next.build; }
+        if (next && next.build !== mine.build && next.build !== ready && !(last?.build === next.build && now() - last.at < CHECK.again) && await bring(next)) { since = now(); ready = next.build; }
       } catch { /* no signal: ask another time */ } finally { busy = false; }
       up.step();
     },
     // call often
     step() {
-      if (!ready || gone || !free(now() - since > CHECK.patience)) return;
-      gone = true; try { store.setItem(KEY, JSON.stringify({ build: ready, at: now() })); } catch { return; }      // without a memory of it, it might never stop
-      go();
+      if (!up.offered || !free(now() - since > CHECK.patience)) return;
+      if (leave()) go();      // without a memory of it, it might never stop
     },
+    restart() { if (up.offered) { leave(); go(); } },        // asked for, so whatever else is going on
+    dismiss() { no = ready; },
+    get offered() { return !!ready && !gone && ready !== no; },
     get ready() { return ready; },
   };
   return up;
