@@ -1,6 +1,6 @@
 // The Christmas Bass Challenge high score board: one Durable Object holding a few small tables. Rules for what may go in are the game's own (js/boardrules.js).
-//   GET  /scores?day=2026-12-24  ->  { day: [{ name, oz, lure, spot, scenario, fish, ts }], all: [...], places: { menai: { ..., ts } } }
-//        day and all: the best of each name, heaviest first. places: the biggest ever at each place in js/scenarios.js that has had one
+//   GET  /scores?day=2026-12-24  ->  { day: [{ name, oz, lure, spot, scenario, fish, ts }], all: [...], places: { menai: { ..., ts } }, days: ['2026-12-24', ...] }
+//        days: every day with a score on it, oldest first. day and all: the best of each name, heaviest first. places: the biggest ever at each place in js/scenarios.js that has had one
 //        ts: when it was caught, in ms
 //   POST /scores { name, device, oz, lure, spot, day|null, scenario, fish, at }  ->  { ok, rank }, or 409 { suggestion } if the name is somebody else's
 //   POST /scores { name, device, drop: '2026-12-24' }  ->  { ok }: takes your own score off that day, to start its swim again. The all-time ones stay
@@ -25,7 +25,7 @@ export class Board extends DurableObject {
     }
   }
   table(day) { return this.sql.exec('SELECT name, oz, lure, spot, scenario, fish, ts FROM best WHERE day = ? ORDER BY oz DESC, ts LIMIT ?', day, TOP).toArray(); }
-  tables(day) { return { day: day ? this.table(day) : [], all: this.table(''), places: this.places() }; }
+  tables(day) { return { day: day ? this.table(day) : [], all: this.table(''), places: this.places(), days: this.sql.exec("SELECT DISTINCT day FROM best WHERE day != '' ORDER BY day").toArray().map(r => r.day) }; }
   places() {
     const top = id => this.sql.exec('SELECT name, oz, lure, spot, ts, fish FROM places WHERE scenario = ? ORDER BY oz DESC, ts LIMIT 1', id).toArray()[0];
     return Object.fromEntries(SCENARIOS.map(s => [s.id, top(s.id)]).filter(p => p[1]));

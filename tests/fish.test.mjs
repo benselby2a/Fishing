@@ -72,7 +72,7 @@ for (const w of [8, 11, 14]) between(B[w + 'mad'].landed, 0, .5, w + ' lb landed
 // ---- shape and odd use
 for (const time of TIMES) {
   const W = new Water(mulberry(5), time), w = W.fish.map(f => f.w);
-  assert.equal(w.length, 14); assert(w.filter(x => x >= 10).length === 2 && Math.max(...w) < 15.6 && w.filter(x => x < 5.9).length === 9);
+  assert.equal(w.length, 14); assert(w.filter(x => x >= 10).length === 2 && Math.max(...w) < 15.6 && w.filter(x => x >= 4 && x < 8).length >= 5 && w.some(x => x < 2.5));
   for (const f of W.fish) { assert.equal(f.len, lengthOf(f.w)); for (const k of ['id', 'w', 'len', 'x', 'z', 'y', 'h', 'speed', 'turn']) assert(Number.isFinite(f[k]), k); }
   assert.equal(W.strike(), 'nothing'); W.lift(); W.update(.1); W.update(0, {}); assert.equal(W.interest, 0); assert.equal(W.land(), null); W.release(null);
 }

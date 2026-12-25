@@ -246,13 +246,14 @@ export function createUI(root) {
     },
     // { count, best, lunkers, last: [{ weight, length, name, lure, spot, when }] }; best is a catch or a weight
     showLog(log = {}) {
-      const best = log.best?.weight ?? log.best, lastOnes = log.last || log.catches || [];
+      const best = log.best?.weight ?? log.best, SHOWN = 6, lastOnes = (log.last || log.catches || []).slice(0, SHOWN);
       const stat = (v, s) => `<div><b>${v}</b><span>${s}</span></div>`;
-      open('log', T.log, `<div class="stats">${stat(log.count || 0, T.caught)}${stat(best ? lbText(best) : T.none, T.bestFish)}${stat(log.lunkers || 0, T.lunkers)}</div>${rankBar(log.rank)}${log.away ? `<p class="away">${T.away(lbText(log.away))}</p>` : ''}
+      open('log', T.log, `<div class="stats">${stat(log.count || 0, T.caught)}${stat(best ? lbText(best) : T.none, T.bestFish)}${stat(log.lunkers || 0, T.lunkers)}</div>${rankBar(log.rank)}<div class="angler">${log.angler ? `<p>${esc(T.menu.nameAs(log.angler))}</p>` : `<p>${T.menu.nameNone}</p><button class="how" data-naming>${T.menu.nameAdd}</button>`}</div>${log.away ? `<p class="away">${T.away(lbText(log.away))}</p>` : ''}
         ${log.goals ? `<h3>${T.goals(log.goals.filter(g => g.done).length, log.goals.length)}</h3><ul class="goals">${log.goals.map(g => `<li class="${g.done ? 'done' : ''}"><i aria-label="${g.done ? T.done : T.todo}">${g.done ? '✓' : ''}</i><span><b>${esc(g.name)}</b><small>${esc(g.how)}</small></span></li>`).join('')}</ul>` : ''}
-        ${log.top?.length > 1 ? `<h3>${T.top}</h3><ol class="top">${log.top.map((c, i) => `<li class="${c.weight >= LUNKER ? 'big' : ''}"><span>${i + 1}</span><b>${lbText(c.weight)}</b><small>${esc([c.name, c.when && both(c.when)].filter(Boolean).join('. '))}</small></li>`).join('')}</ol>` : ''}
+        ${log.top?.length > 1 ? `<h3>${T.top}</h3><ol class="top">${log.top.slice(0, SHOWN).map((c, i) => `<li class="${c.weight >= LUNKER ? 'big' : ''}"><span>${i + 1}</span><b>${lbText(c.weight)}</b><small>${esc([c.name, c.when && both(c.when)].filter(Boolean).join('. '))}</small></li>`).join('')}</ol>` : ''}
         ${lastOnes.length ? `<h3>${T.last}</h3><ol>${lastOnes.map(c => `<li class="${c.weight >= LUNKER ? 'big' : ''}"><b>${lbText(c.weight)}</b><span>${c.length ? cm(c.length) + ' cm' : ''}</span>
           <small>${[c.name, T.lureNames[c.lure] || c.lure, T.spotNames[c.spot] || c.spot].filter(Boolean).map(esc).join(', ')}</small>${c.when ? `<small class="on">${both(c.when)}</small>` : ''}</li>`).join('')}</ol>` : `<p class="empty">${T.empty}</p>`}`);
+      const add = $('[data-naming]'); if (add) add.onclick = () => emit('naming');
     },
     closePanel: () => close(),
     // the picture of it is ready to send

@@ -3,7 +3,7 @@ import { cleanName } from './boardrules.js';
 import { dayOf } from './daily.js';
 import { HOME } from './scenarios.js';
 const API = 'https://menai-bass-scores.benselby2a.workers.dev', KEY = 'menai-board';
-const blank = () => ({ device: '', name: '', sent: {}, waiting: [], drop: null });
+const blank = () => ({ device: '', name: '', sent: {}, waiting: [], drop: null, asked: false });
 // your best so far is kept for each day and each place. The all-time table takes the best of the places by itself
 const slot = e => e.day || e.scenario || HOME, isDay = k => /^\d/.test(k);
 
@@ -22,10 +22,12 @@ export function createBoard(api = API) {
     get name() { return me.name; }, get online() { return !!tables; }, get tables() { return tables; },
     // fetches the tables: { day: [{ name, oz, lure, spot, scenario }], all: [...], places: { menai: { ..., ts } } }, best first. null if there is no getting through
     async load() { const r = await call(`/scores?day=${dayOf()}`); if (r?.status === 200 && Array.isArray(r.data.all) && Array.isArray(r.data.day)) tables = r.data; return tables; },
+    // the table of a day gone by, or null
+    async past(day) { const r = await call(`/scores?day=${day}`); return r?.status === 200 && Array.isArray(r.data.day) ? r.data.day : null; },
     // a catch: kept only if it beats your best for the day or the place
-    add({ w, lure, spot, day, scenario = HOME, fish = '' }) {
+    add({ w, lure, spot, day, scenario = HOME, fish = '', at = Date.now() }) {
       const oz = Math.round(w * 16), waits = k => Math.max(me.sent[k] || 0, ...me.waiting.filter(e => slot(e) === k).map(e => e.oz));
-      for (const d of day ? [day, null] : [null]) { const k = d || scenario; if (oz > waits(k)) me.waiting = me.waiting.filter(e => slot(e) !== k).concat({ oz, lure, spot, day: d, scenario, fish, at: Date.now() }); }
+      for (const d of day ? [day, null] : [null]) { const k = d || scenario; if (oz > waits(k)) me.waiting = me.waiting.filter(e => slot(e) !== k).concat({ oz, lure, spot, day: d, scenario, fish, at }); }
       keep(); return me.waiting.length > 0;
     },
     // starting the day's swim again: that day's score goes, here and on the board. The all-time ones stay
@@ -56,6 +58,8 @@ export function createBoard(api = API) {
         keep(); if (ok) await board.load(); return ok ? { ok, rank } : null;
       } finally { sending = false; }
     },
+    // whether to ask for a name now. Only ever once, whatever they answer: it is kept on this device, and the logbook has a button for it. Until there is a name nothing is sent; it all waits here
+    askNow() { if (me.name || me.asked) return false; me.asked = true; keep(); return true; },
     setName(s) { me.name = cleanName(s); keep(); return me.name; },
   };
   return board;

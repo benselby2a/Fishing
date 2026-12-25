@@ -306,3 +306,7 @@ kbd { display: none; font: 600 11px/1 ui-monospace, Menlo, monospace; opacity: .
 }
 @media (max-width: 350px) { .daily .hud, .daily .icons { gap: 4px; } .daily .hud .icon { width: 38px; } .daily .hud .icon.home { width: 42px; } .daily .lurechip { width: 66px; } .casts { padding-inline: 5px; } .casts b { font-size: 13px; } .casts i { width: 7px; } }
 @media (min-width: 521px) { .casts { position: absolute; left: 50%; transform: translateX(-50%); } }
+[data-modal=name] .teach { visibility: hidden; }
+.angler { margin: 10px 0; } .angler p { margin: 0 0 8px; }
+.days { display: flex; align-items: center; justify-content: space-between; margin: 8px 0 2px; } .days b { font-size: 17px; }
+.days button { width: 48px; height: 44px; padding: 0; border-radius: 12px; } .days button:disabled { opacity: .28; } .days svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }

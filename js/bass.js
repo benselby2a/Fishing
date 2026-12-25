@@ -34,9 +34,10 @@ export const FAMOUS = [
   { w: 18, name: 'Big Ben', area: 1, likes: 'surface', by: 1.5 },
 ].map((f, i) => ({ ...f, face: 101 + i * 13 }));
 const FISH = [ null, null,        // two of the famous; then the good ones. The rest are ordinary
-  { w: 9, area: 2, by: 1.2 }, { w: 7.8, area: 1, by: 1.8 }, { w: 6.8, area: 0, by: 1.6 },      // by: how far either way it may be
+  { w: 9, area: 2, by: 1.2 }, { w: 7.8, area: 1, by: 1.8 }, { w: 6.8, area: 0, by: 1.6 },
+  { w: 5.4, area: 2, by: 1.3 }, { w: 5.8, area: 1, by: 1.4 }, { w: 5.2, area: 0, by: 1.2 },      // by: how far either way it may be
 ];
-const COUNT = 14, AREAS = [0, 0, 0, 1, 1, 1, 2, 2, 2];       // areas: 0 Church Island, 1 the Swellies, 2 the bridge
+const COUNT = 14, AREAS = [0, 0, 1, 1, 2, 2];       // areas: 0 Church Island, 1 the Swellies, 2 the bridge
 const areaOf = x => x < -20 ? 0 : x < 23 ? 1 : 2;
 
 const SEEN = 1.35, TIP = 1.9;       // a rock as you see it is this much wider than its waterline; metres from the water to the rod's tip

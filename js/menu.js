@@ -75,21 +75,31 @@ export function createMenu({ root, layer, emit, open, close, esc, lbText, rankBa
       layer.querySelector('[data-start]').onclick = () => { chosen.time = now.time; close(); emit('start', { mode: 'free', ...now }); };
     },
     // o: { tables, name, today, best, places (your best at each, lb), waiting }
+    // past(day): fetches the table of a day gone by
     scores(o) {
-      const draw = () => {
-        const t = o.tables, tabs = ['day', 'all', ...(SCENARIOS.length > 1 ? ['place'] : [])], byPlace = tab === 'place', top = t?.places, got = byPlace ? top : t, mine = tab === 'day' ? o.today.best : o.best;
+      let shown = null, seq = 0; const old = {};       // shown: the day gone by being looked at, or null for today
+      const now = () => o.today.day, days = () => [...new Set([...(o.tables?.days || []).filter(d => d < now()), now()])].sort();
+      const go = async by => {
+        const all = days(), to = all[all.indexOf(shown || now()) + by]; if (!to) return;
+        shown = to === now() ? null : to; draw(); if (!shown || old[to]) return;
+        const n = ++seq, t = await o.past(to); if (t) old[to] = t; if (shown === to && n === seq && root.dataset.modal === 'scores') draw(!t);
+      };
+      const draw = failed => {
+        const t = o.tables, tabs = ['day', 'all', ...(SCENARIOS.length > 1 ? ['place'] : [])], byPlace = tab === 'place', top = t?.places, got = byPlace ? top : t, all = days(), at = all.indexOf(shown || now()), then = tab === 'day' && shown;
+        const mine = tab === 'day' ? o.today.best : o.best, rows = then ? old[shown] : t?.[tab], arrow = (by, name) => `<button data-by="${by}" aria-label="${name}" ${all[at + by] ? '' : 'disabled'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${by < 0 ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'}"/></svg></button>`;
         open('scores', M.scores, `<div class="tabs" role="tablist">${tabs.map(k => `<button role="tab" aria-selected="${k === tab}" data-tab="${k}">${M.tabs[k]}</button>`).join('')}</div>
-          ${byPlace ? places(top, o.places, o.name) : `<p class="mine">${mine ? M.yours(lbText(mine)) : M.yoursNone}</p>`}${got ? (byPlace ? '' : table(t[tab], o.name, tab === 'day' ? clock : date)) : `<p class="empty">${o.waiting ? M.loading : M.offline}</p>`}
-          ${t && !o.name && mine ? `<button class="main" data-join>${M.join}</button>` : ''}<p class="note">${byPlace ? M.placeRule : M.dayRule}</p>`);
+          ${tab === 'day' ? `<div class="days">${arrow(-1, M.dayBefore)}<b aria-live="polite">${then ? date(Date.parse(shown + 'T12:00')) : M.today}</b>${arrow(1, M.dayAfter)}</div>` : ''}
+          ${byPlace ? places(top, o.places, o.name) : then ? '' : `<p class="mine">${mine ? M.yours(lbText(mine)) : M.yoursNone}</p>`}${byPlace && got ? '' : rows ? table(rows, o.name, tab === 'day' ? clock : date) : `<p class="empty">${then ? !failed : o.waiting ? M.loading : M.offline}</p>`}
+          <p class="note">${byPlace ? M.placeRule : M.dayRule}</p>`);
         layer.querySelectorAll('[data-tab]').forEach(b => { b.onclick = () => { tab = b.dataset.tab; draw(); }; });
-        const j = layer.querySelector('[data-join]'); if (j) j.onclick = () => menu.askName('');
+        layer.querySelectorAll('[data-by]').forEach(b => { b.onclick = () => go(+b.dataset.by); });
       };
       if (o.tab) tab = o.tab; draw(); menu.redraw = x => { if (root.dataset.modal === 'scores') { Object.assign(o, x, { waiting: false }); draw(); } };
     },
     redraw() {},
-    // taken: a free name to suggest because theirs has gone
-    askName(taken) {
-      open('name', M.nameTitle, `<form><p>${taken ? M.taken : M.nameWhy}</p><input name="n" maxlength="14" autocomplete="nickname" autocapitalize="words" spellcheck="false" aria-label="${M.nameTitle}" value="${esc(taken)}"><p class="wrong" role="alert"></p><button class="main">${M.join}</button><button type="button" class="how" data-close>${M.later}</button></form>`);
+    // first: asked by the game itself, after the first fish, so it says what the name is for
+    askName(taken, first, later) {
+      open('name', first && !later ? M.nameFirst : M.nameTitle, `<form><p>${later ? M.nameLate : first ? M.nameUpload : M.nameWhy}</p><input name="n" maxlength="14" autocomplete="nickname" autocapitalize="words" spellcheck="false" aria-label="${M.nameTitle}" value="${esc(taken)}"><p class="wrong" role="alert"></p><button class="main">${M.nameSave}</button><button type="button" class="how" data-close>${M.later}</button></form>`);
       const f = layer.querySelector('form'); f.onsubmit = e => { e.preventDefault(); emit('name', f.n.value, s => { f.querySelector('.wrong').textContent = s; }); };
       for (const n of ['keydown', 'keyup']) f.addEventListener(n, e => { if (e.key !== 'Escape') e.stopPropagation(); });
       if (byKeys()) f.n.focus();
@@ -97,8 +107,7 @@ export function createMenu({ root, layer, emit, open, close, esc, lbText, rankBa
     // the day's casts are used up. o: { best, casts, title, swim, day }. Starting again is asked about first, as it costs them the day's score
     result(o) {
       open('result', M.done, `<p class="swimname">${esc(o.swim.name)}. ${M.skies[o.swim.time][o.swim.weather]}</p><p class="weight">${o.best ? lbText(o.best) : M.blank}</p><p class="place" data-place>${o.best ? esc(o.title) : M.blankMore}</p>${summary(o.casts)}
-        <div class="acts">${o.best && o.join ? `<button class="main" data-join>${M.join}</button>` : ''}${o.best ? `<button class="${o.join ? 'how' : 'main'}" data-share>${M.share}</button>` : ''}<button class="${o.best ? 'how' : 'main'}" data-again>${M.again}</button>${o.best && o.join ? '' : `<button class="how" data-close>${M.back}</button>`}</div><p class="note">${M.tomorrow}</p>`);
-      const j = layer.querySelector('[data-join]'); if (j) j.onclick = () => menu.askName('');
+        <div class="acts">${o.best ? `<button class="main" data-share>${M.share}</button>` : ''}<button class="${o.best ? 'how' : 'main'}" data-again>${M.again}</button><button class="how" data-close>${M.back}</button></div><p class="note">${M.tomorrow}</p>`);
       layer.querySelector('[data-again]').onclick = () => {
         open('again', M.againTitle, `<p>${o.best ? M.againLose(lbText(o.best)) : M.againBlank}</p><div class="acts"><button class="main" data-yes>${M.again}</button><button class="how" data-no>${o.best ? M.againKeep : M.back}</button></div>`);
         layer.querySelector('[data-yes]').onclick = () => { close(); emit('again'); }; layer.querySelector('[data-no]').onclick = () => (o.best ? menu.result(o) : close());

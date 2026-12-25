@@ -18,8 +18,9 @@ try {
     else if (st === 'wind' || st === 'fight') { const [x, y] = await mid('.reel'); await p.mouse.move(x, y); await p.mouse.down(); await p.waitForTimeout(700); console.log(st, 'wind', await p.evaluate('input.wind.toFixed(2)')); await p.evaluate(`(() => { const now = game.lesson.step; for (let i = 0; i < 600 && game.lesson.step === now && document.getElementById('ui').dataset.fight !== 'stop'; i++) run(1); })()`); await p.mouse.up(); await p.evaluate('run(20)'); }
     else if (st === 'twitch' || st === 'strike') { await p.evaluate('run(25)'); const [x, y] = await mid(st === 'twitch' ? (i % 2 ? '.twitch.to-left' : '.twitch.to-right') : '.strike.round'); await p.mouse.click(x, y); await p.evaluate('run(30)'); }
     else if (st === 'catch') { await p.getByRole('button', { name: /put it back/i }).click(); await p.evaluate('run(110)'); }
+    else if (st === 'done' && await p.locator('.panel.name').count()) { seen.push('name'); await p.waitForTimeout(450); await p.evaluate('draw()'); await p.screenshot({ path: `${dir}/lesson-${w}-name.png` }); await p.locator('.panel.name .how').click(); }      // asked once, after the first fish
     else if (st === 'done') await p.locator('.teach .main').click();
   }
-  console.log('lesson', seen.join(' > ')); if (seen.at(-1) !== 'done') bad++;
+  console.log('lesson', seen.join(' > ')); if (seen.at(-1) !== 'done' || !seen.includes('name')) bad++;
 } finally { clearTimeout(kill); await b.close(); s.close(); }
 process.exit(bad ? 1 : 0);
