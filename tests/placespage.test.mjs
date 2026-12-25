@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'; import { createRequire } from 'node:module'; import { serve, ARGS } from '../tools/shot.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright'), s = await serve(), b = await chromium.launch({ args: ARGS });
 const PLAY = {
-  martins: `run(1); run(.8, ['cast']); let most = 0; for (let k = 0; k < 90 && run(.2); k++) most = Math.max(most, game.rules.strings); let n = 0; while (n++ < 400 && run(1, game.rules.rig ? (n % 12 < 5 ? [] : ['wind']) : n % 2 ? ['cast'] : [])); return [game.over, most]`,
+  martins: `let wound = false; const fish = secs => run(secs, [], (g, panel) => { if (g.over) return; const q = g.rig, s = g.sounding; panel.drive.wind = 0; if (!q) { wound = false; if (g.ready) panel.press(s.s ? 'drop' : 'move'); return; } if (g.on.length > 3 || !s.s) wound = true; if (wound) panel.drive.wind = 1.3; else if (q.run ? s.way !== 'deeper' : g.phase === null || g.phase > .95) panel.press('lift'); }); fish(260); return [game.over, game.rules.bag.length]`,
   broads: `let n = 0, casts = 0; while (n++ < 700 && run(.5, game.rules.fight ? (game.rules.fight.canNet ? ['net'] : ['wind']) : game.rules.bite ? ['strike'] : game.rules.ready ? (n % 2 ? ['cast'] : []) : ['wind', n % 4 < 2 ? 'left' : 'right'])) casts = game.rules.casts; return [game.over, casts]`,
   falmouth: `run(1); game.rules.hookup(game.rules.pods[0]); let n = 0; while (n++ < 1500 && run(.5, game.rules.fight?.canLead ? ['lead'] : game.rules.fight?.mood === 'run' ? [] : [n % 6 < 3 ? 'lift' : 'wind'])); return [game.over, game.rules.fight.t]`,
 };

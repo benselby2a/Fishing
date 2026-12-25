@@ -205,8 +205,8 @@ export function createUI(root) {
       set('int', n, () => { el.style.setProperty('--keen', n); el.classList.toggle('hot', n > .7); });
       set('adv', words ?? (advice && advice !== 'good' ? T.advice[advice] : n > .7 ? T.keen : n > .08 ? T.interested : T.advice.good), s => text(el.querySelector('p'), s));
     },
-    // feet: how far the cast went, and what is left to wind
-    far(left) { set('left', left, n => text($('.far'), T.toGo(n))); },
+    // feet: what is left to wind; or words, where that isn't what matters
+    far(left, words) { set('left', words ?? left, n => text($('.far'), words ?? T.toGo(n))); },
     // the arrows over the gauge. way: -1 lean left, 1 right, 0 no need; held: you are doing it
     lean(way, held) {
       set('lean', way ? (way < 0 ? 'left' : 'right') + (held ? ' held' : '') : '', s => { const [to = '', on] = s.split(' '); root.dataset.lean = to; root.classList.toggle('leaning', !!on); text($('.lean b'), to ? (on ? T.leanTo.held : T.leanTo[to]) : ''); });

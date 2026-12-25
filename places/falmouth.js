@@ -2,6 +2,7 @@
 // +z astern. First find them: steer for the birds. Then the fight: your strength against its, with the brake on the reel between you.
 import { clamp, lerp, mulberry, smooth, wrap } from '../js/strait.js';
 
+export const LOOK = [0, -.13, [0, 3.95, -5]];          // from the wheelhouse roof, looking ahead
 export const TIMES = ['dawn', 'midday', 'evening'], EYE = 1.68, DECK = .85, YOU = { x: 0, z: 0, yaw: Math.PI };
 export const TUNA = { limit: 82, spool: 620, drag: [6, 52], start: 24, late: 540, reach: 5, tired: .1 };        // lb, metres, seconds
 export const lengthOf = w => .305 * Math.cbrt(w);           // metres: 400 lb is about 2.25

@@ -47,7 +47,7 @@ else {
     standing(); board.load().then(() => board.send()).then(() => standing(true));
   };
   const redo = () => { const had = kept(today)?.points; panel.card({ title: D.redoTitle, sub: D.redoWhy(had && pointsText(name, had)), button: D.redo, more: [[D.keep, result]] }, () => { forget(); board.restart(today.day); board.send(); begin(); }); };
-  game.start(1); stand(...(boat ? [0, -.13, [0, 3.95, -5]] : [R.YOU.yaw, -.12])); tackle.setVisible(false); if (today?.place === 'menai') panel.card({ title: D.title, sub: D.menaiSub, rows: [D.menai], button: WORDS.menu }, menu); else if (board && kept(today)) result(); else intro(); for (let i = 0; i < 3; i++) step(.016); renderer.shadowMap.needsUpdate = true; draw();
+  game.start(1); stand(...(R.LOOK || [R.YOU.yaw, -.12])); tackle.setVisible(false); if (today?.place === 'menai') panel.card({ title: D.title, sub: D.menaiSub, rows: [D.menai], button: WORDS.menu }, menu); else if (board && kept(today)) result(); else intro(); for (let i = 0; i < 3; i++) step(.016); renderer.shadowMap.needsUpdate = true; draw();
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); sound.hush(document.hidden || held); }); let hold = false; const frame = now => { requestAnimationFrame(frame); if (hold || held || document.hidden) { last = now; return; } const dt = Math.min(.05, (now - last) / 1000 || .016); last = now; step(dt); if (!window.blind) draw(); }; requestAnimationFrame(frame);        // blind: set by tests that need no picture
  
   // for pictures and tests: begin(seed) starts; run(seconds, what is done, what is pressed each time) goes on without drawing; shoot() draws.

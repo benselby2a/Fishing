@@ -27,7 +27,7 @@ export function createDepthChart(root, T, bay = strait) {
     const along = i => X(i / (N - 1) * far), wide = (W - 12) / (N - 1), snap = x => Math.round(x * dpr) / dpr;        // to whole dots, or the joins show
     // where this lure does best just now: green, shading to amber either side
     if (o.best) bed.forEach((b, i) => {
-      const [a, z] = o.best(b), top = Y(Math.max(0, a - EDGE)), foot = Y(Math.min(b, z + EDGE)), high = foot - top; if (high <= 0) return;
+      const band = o.best(b, i / (N - 1) * far); if (!band) return; const [a, z] = band, top = Y(Math.max(0, a - EDGE)), foot = Y(Math.min(b, z + EDGE)), high = foot - top; if (high <= 0) return;
       const at = m => Math.max(0, Math.min(1, (Y(m) - top) / high)), v = g.createLinearGradient(0, top, 0, foot);
       v.addColorStop(0, a > EDGE ? AMBER + '0)' : AMBER + '.5)'); v.addColorStop(at(a) * .7, AMBER + '.55)'); v.addColorStop(at(a), GREEN + '.72)'); v.addColorStop(at(z), GREEN + '.72)'); v.addColorStop(at(z) + (1 - at(z)) * .3, AMBER + '.55)'); v.addColorStop(1, AMBER + '0)');
       g.fillStyle = v; const from = i ? snap(along(i) - wide / 2) : 0; g.fillRect(from, top, (i < N - 1 ? snap(along(i + 1) - wide / 2) : W) - from, high);
@@ -39,11 +39,11 @@ export function createDepthChart(root, T, bay = strait) {
     g.strokeStyle = 'rgba(245,241,232,.4)'; g.beginPath(); trail.forEach(([m, y], i) => g[i ? 'lineTo' : 'moveTo'](X(m), Y(y))); g.stroke();
     const x = X(d), y = Math.min(Y(o.y), Y(here) - 2.5); g.setLineDash([2, 3]); g.strokeStyle = 'rgba(245,241,232,.6)'; g.beginPath(); g.moveTo(x, 9); g.lineTo(x, Y(here)); g.stroke(); g.setLineDash([]);
     g.fillStyle = '#f2b35e'; g.strokeStyle = 'rgba(12,22,28,.9)'; g.lineWidth = 1.5; g.beginPath(); g.ellipse(x, y, 4, 4, 0, 0, 7); g.fill(); g.stroke();
-    const near = o.best ? off(o.y, o.best(here)) : 9, fit = near === 0 ? 'good' : near < EDGE ? 'near' : ''; if (box.dataset.fit !== fit) box.dataset.fit = fit;
+    const band = o.best?.(here, d), near = band ? off(o.y, band) : 9, fit = near === 0 ? 'good' : near < EDGE ? 'near' : ''; if (box.dataset.fit !== fit) box.dataset.fit = fit;
     const s = words(o.y, here, T); if (s !== said) { said = s; p.textContent = s; box.setAttribute('aria-label', s); }
   }
   return {
-    // o: { from, x, z, y (metres down), cast (metres), best(bed): [from, to], the best depths over a bed that deep }, or null when nothing is out
+    // o: { from, x, z, y (metres down), cast (metres), best(bed): [from, to], the best depths over a bed that deep, or null; its second argument is how far along the chart }, or null when nothing is out
     show(o, dt) { if (!o) { if (trail.length) trail = []; due = 0; return; } if ((due -= dt) <= 0) { due = STEP; draw(o); } },
   };
 }

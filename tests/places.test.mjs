@@ -1,21 +1,21 @@
 // node tests/places.test.mjs : the rules of the places that are not in the game yet. Somebody new does all right; somebody good does a lot better
 import assert from 'node:assert/strict';
-import { Mackerel, YOU as C, depth, HOOKS, FAR, NEAR } from '../places/martins.js';
+import { Mackerel, depth, HOOKS } from '../places/martins.js';
 import { Broads, EIGHT, YOU as B, TIP, CASTS, lies, shore } from '../places/broads.js';
 import { Falmouth, TUNA } from '../places/falmouth.js';
 const N = +process.env.N || 60, DT = .05, mean = a => a.reduce((x, y) => x + y, 0) / (a.length || 1), show = process.env.SHOW, say = (...a) => show && console.log(a.map(x => JSON.stringify(x, (k, v) => typeof v === 'number' ? +v.toFixed(2) : v)).join(' '));
 
 // ---- St Martin's Point: how good, 0..1
 function mackerel(seed, good) {
-  const g = new Mackerel(seed); let r = 0, lift = 0, held = 0; const rnd = () => ((r = (r * 16807 + seed * 7 + 11) % 2147483647) / 2147483647);
+  const g = new Mackerel(seed); let lift = 0, held = 0, wait = 0; const pro = good > .5;
   for (let i = 0; i < 9000 && !g.over; i++) {
-    let wind = 0, up = false; const q = g.rig;
-    if (g.ready && g.left > 0) { const s = [...g.shoals].filter(s => Math.abs(s.x) < 45).sort((a, b) => b.up - a.up || a.z - b.z)[0] || g.shoals[0], a = Math.atan2(-(s.x + s.way * s.speed * 4), s.z - C.z), d = Math.hypot(s.x, s.z - C.z), off = 1 - good; g.cast(a + (rnd() - .5) * .5 * off, (d - NEAR) / (FAR - NEAR) + (rnd() - .5) * .6 * off); held = 0; }
-    else if (q?.state === 'work') { const s = g.sounding, n = g.on.length; held += DT;
-      const enough = n >= HOOKS || held > (good > .5 ? 26 : 9) || good > .5 && held > 9 && !s?.k && !n || good < .5 && n >= 2;
-      if (enough || q.d < 14) { wind = good > .5 ? n >= 4 ? .8 : 1 : 1; if (q.d < 8.5 && good > .5 && n) wind = .55; }
-      else { lift -= DT; if (lift < 0 && (good > .5 ? s?.way !== 'deeper' : held > 3)) { up = true; lift = good > .5 ? 1.5 : 2.6; } if (good > .5 && s?.way === 'higher') wind = .6; } }
-    g.update(DT, { wind, lift: up }); g.events.length = 0;
+    let wind = 0, up = false, drop = false; const s = g.sounding, q = g.rig;
+    if (g.ready && g.left > 0) { if ((wait += DT) > (pro ? .7 : 2.5)) { wait = 0; held = 0; if (s.s && g.away(s.s) < s.s.r * (pro ? .75 : 1)) g.drop(); else g.move(); } }
+    else if (q) { const n = g.on.length; held += DT; const done = n >= (pro ? HOOKS : 2) || held > (pro ? 20 : 13) || !s.s && !q.run || q.up;
+      if (done) { q.up = true; wind = q.y < 3 ? .68 : pro && n < 4 ? 1 : .68; }
+      else if (q.run) { if (s.way !== 'deeper' && (pro || s.way === 'higher')) up = true; }
+      else if (pro && s.way === 'deeper' && s.k < .6) drop = true; else if (pro ? g.phase === null || g.phase > .9 + .15 * ((i * 37 % 100) / 100) : (lift -= DT) < 0) { lift = .7 + 1.9 * ((i * 53 % 100) / 100); up = true; } else if (s.way === 'higher') wind = .4; }
+    g.update(DT, { wind, lift: up, drop }); g.events.length = 0;
   }
   assert(g.over, 'the time runs out'); assert(g.bag.every(w => w > .2 && w < 4)); return g;
 }
