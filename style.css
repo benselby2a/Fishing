@@ -334,6 +334,5 @@ kbd { display: none; font: 600 11px/1 ui-monospace, Menlo, monospace; opacity: .
 [data-teach=depth] :is(.strike, .twitch) { opacity: .22 !important; pointer-events: none !important; } [data-teach=depth] .interest { box-shadow: 0 0 0 2.5px var(--warm), 0 0 18px rgba(242,179,94,.5); }
 /* nothing pops up over a pause, or behind any other panel */
 [data-modal]:not([data-modal='']) :is(.teach, .here, .hint, .message, .lean) { visibility: hidden; }
-/* the bin on your own line of the high scores, at the end of its second row */
-.board .me { position: relative; } .board .me small { padding-right: 40px; } .bin { position: absolute; right: 0; bottom: 0; width: 44px; height: 36px; padding: 9px 13px !important; border: 0; background: none; color: var(--soft); cursor: pointer; } .bin svg { display: block; width: 18px; height: 18px; } .bin:hover, .bin:focus-visible { color: var(--ink); }
+.icon.cog { background: var(--deep); } .cog { position: absolute; top: var(--t); left: var(--l); } .cog svg { width: 24px; height: 24px; } [data-modal] .cog { visibility: hidden; } .pause [data-forget] { width: 100%; margin: 0; }
 .failed:empty { display: none; } .failed { color: #ff8b75; font-weight: 600; }

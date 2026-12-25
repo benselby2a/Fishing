@@ -227,14 +227,15 @@ export function createUI(root) {
       open('spots', T.spots, choices(list, idOf(current), s => `<span class="words"><b>${esc(s.name)}</b><small>${esc(s.about)}</small>${s.id === idOf(current) ? `<em>${T.here}</em>` : ''}</span>`));
       choose('spot');
     },
-    // now: { hand, graphics, CHOICES }, from settings.js. fish: there is one on
-    showPause(now, fish) {
+    // now: { hand, graphics, CHOICES }, from settings.js. fish: there is one on. from the main menu, main: { name, gone }: whose scores can be taken off, and whether they just have been
+    showPause(now, fish, main) {
       const P = T.pause;
-      open('pause', P.title, `${['hand', 'graphics'].map(k => `<h3 id="set-${k}">${P[k].name}</h3><div class="tabs" role="radiogroup" aria-labelledby="set-${k}">${now.CHOICES[k].map(v => `<button role="radio" aria-checked="${v === now[k]}" data-set="${k}" value="${v}">${P[k][v]}</button>`).join('')}</div><p class="note" data-about="${k}">${P[k].about[now[k]]}</p>`).join('')}
-        <div class="acts"><button class="main" data-close>${P.on}</button><button class="how" data-leave>${P.leave}</button></div>${fish ? `<p class="note">${P.fish}</p>` : ''}`);
+      open('pause', main ? P.settings : P.title, `${['hand', 'graphics'].map(k => `<h3 id="set-${k}">${P[k].name}</h3><div class="tabs" role="radiogroup" aria-labelledby="set-${k}">${now.CHOICES[k].map(v => `<button role="radio" aria-checked="${v === now[k]}" data-set="${k}" value="${v}">${P[k][v]}</button>`).join('')}</div><p class="note" data-about="${k}">${P[k].about[now[k]]}</p>`).join('')}
+        ${main?.name ? `<h3>${P.scores}</h3>${main.gone ? `<p class="note" role="status">${P.forgotten}</p>` : `<button class="how" data-forget>${P.forget}</button>`}` : ''}
+        <div class="acts"><button class="main" data-close>${main ? P.done : P.on}</button>${main ? '' : `<button class="how" data-leave>${P.leave}</button>`}</div>${fish ? `<p class="note">${P.fish}</p>` : ''}`);
       layer.querySelectorAll('[data-set]').forEach(b => { b.onclick = () => {
         const k = b.dataset.set; emit('set', k, b.value); layer.querySelectorAll(`[data-set=${k}]`).forEach(o => o.setAttribute('aria-checked', o === b)); layer.querySelector(`[data-about=${k}]`).textContent = P[k].about[b.value]; }; });
-      layer.querySelector('[data-leave]').onclick = () => { close(); emit('leave'); };
+      const at = q => layer.querySelector(q) || {}; at('[data-leave]').onclick = () => { close(); emit('leave'); }; at('[data-forget]').onclick = () => emit('forget');
     },
     // { count, best, lunkers, last: [{ weight, length, name, lure, spot, when }] }; best is a catch or a weight
     showLog(log = {}) {

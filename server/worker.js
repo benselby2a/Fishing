@@ -4,7 +4,7 @@
 //        ts: when it was caught, in ms. n, total: how many bass the day's casts brought, and their weight together in oz (0: not known)
 //   POST /scores { name, device, oz, lure, spot, day|null, scenario, fish, at, n, total }  ->  { ok, rank }, or 409 { suggestion } if the name is somebody else's (not while SHARED).
 //        All time keeps a name's biggest; a day keeps its latest swim, whatever it weighed
-//   POST /scores { name, device, drop: '2026-12-24' }  ->  { ok }: takes your own score off that day; 'all' in place of the day takes it off all time and the places. The others stay
+//   POST /scores { name, device, drop: '2026-12-24' }  ->  { ok }: takes your own score off that day; 'every' in place of the day takes off all of them, every day's and the all-time ones
 //   DELETE /scores?name=Someone  with the header Authorization: Bearer <the ADMIN secret>, to take somebody off
 import { DurableObject } from 'cloudflare:workers';
 import { NAME_MAX, cleanName, validEntry } from '../js/boardrules.js';
@@ -48,7 +48,7 @@ export class Board extends DurableObject {
   drop(name, day, device, ip, now) {
     if (this.busy(ip, now)) return { status: 429, error: 'slow down' };
     const key = name.toLowerCase(); if (SHARED || this.owner(key) === device) {
-      this.sql.exec('DELETE FROM best WHERE key = ? AND day = ?', key, day === 'all' ? '' : day); if (day === 'all') this.sql.exec('DELETE FROM places WHERE key = ?', key);
+      if (day === 'every') this.remove(name); else this.sql.exec('DELETE FROM best WHERE key = ? AND day = ?', key, day);
     }
     return { status: 200, ok: true };
   }
@@ -90,7 +90,7 @@ export default {
     if (!allowed) return json({ error: 'origin not allowed' }, 403, cors);
     const body = await request.text(); let data; if (body.length > 600) return json({ error: 'too big' }, 413, cors);
     try { data = JSON.parse(body); } catch { return json({ error: 'bad json' }, 400, cors); }
-    const drop = data?.drop !== undefined, e = drop ? /^(\d{4}-\d\d-\d\d|all)$/.test(data.drop) && cleanName(data.name) : validEntry(data); if (!e || !/^[0-9a-f]{32}$/.test(data.device || '')) return json({ error: 'rejected' }, 422, cors);
+    const drop = data?.drop !== undefined, e = drop ? /^(\d{4}-\d\d-\d\d|every)$/.test(data.drop) && cleanName(data.name) : validEntry(data); if (!e || !/^[0-9a-f]{32}$/.test(data.device || '')) return json({ error: 'rejected' }, 422, cors);
     const who = [await hex('menai|' + data.device), await hex('ip|' + (request.headers.get('CF-Connecting-IP') || '')), Date.now()];
     const { status, ...out } = await (drop ? board.drop(e, data.drop, ...who) : board.add(e, ...who));
     return json(out, status, cors);

@@ -28,7 +28,7 @@ export function createMenu({ root, layer, emit, open, close, esc, lbText, setMod
   // a day's scores by the biggest fish ('oz') or everything caught ('total')
   const ranked = (rows, by) => [...rows].sort((a, b) => b[by] - a[by] || b.oz - a.oz || a.ts - b.ts).slice(0, 25);
   // haul: with columns for how many bass the day brought and their weight together. set: the lure everybody had, which is only named if it wasn't that (before 26 December 2026 you chose)
-  const table = (rows, me, when, haul, set) => rows.length ? `${haul ? `<div class="heads" aria-hidden="true">${M.heads.map((h, i) => `<span class="${i === (by === 'oz' ? 1 : 3) ? 'on' : ''}">${h}</span>`).join('')}</div>` : ''}<ol class="board ${haul ? 'haul by-' + by : ''}">${rows.map((r, i) => `<li class="${r.name === me ? 'me' : ''} ${r.oz >= 128 ? 'big' : ''}"><i>${i + 1}</i><b>${esc(r.name)}</b><span>${haul ? short(r.oz) : oz(r.oz)}</span>${haul ? `<em aria-label="${M.bassOf(r.n)}">${r.n || '–'}</em><em aria-label="${r.n ? M.inAll(oz(r.total)) : ''}">${r.n ? short(r.total) : '–'}</em>` : ''}<small>${esc([haul ? (r.fish ? r.fish + (r.lure === set ? '' : '.') : '') + (r.lure === set ? '' : ' ' + T.lureNames[r.lure]) : where(r), r.ts && when(r.ts)].filter(Boolean).join(', '))}</small>${r.name === me ? `<button class="bin" data-bin aria-label="${M.binName}">${ICONS.bin}</button>` : ''}</li>`).join('')}</ol>` : `<p class="empty">${M.nobody}</p>`;
+  const table = (rows, me, when, haul, set) => rows.length ? `${haul ? `<div class="heads" aria-hidden="true">${M.heads.map((h, i) => `<span class="${i === (by === 'oz' ? 1 : 3) ? 'on' : ''}">${h}</span>`).join('')}</div>` : ''}<ol class="board ${haul ? 'haul by-' + by : ''}">${rows.map((r, i) => `<li class="${r.name === me ? 'me' : ''} ${r.oz >= 128 ? 'big' : ''}"><i>${i + 1}</i><b>${esc(r.name)}</b><span>${haul ? short(r.oz) : oz(r.oz)}</span>${haul ? `<em aria-label="${M.bassOf(r.n)}">${r.n || '–'}</em><em aria-label="${r.n ? M.inAll(oz(r.total)) : ''}">${r.n ? short(r.total) : '–'}</em>` : ''}<small>${esc([haul ? (r.fish ? r.fish + (r.lure === set ? '' : '.') : '') + (r.lure === set ? '' : ' ' + T.lureNames[r.lure]) : where(r), r.ts && when(r.ts)].filter(Boolean).join(', '))}</small></li>`).join('')}</ol>` : `<p class="empty">${M.nobody}</p>`;
   // the biggest from each place: the board's, or yours if it is bigger or there is no board to be had
   function places(top, own = {}, me) {
     return `<ul class="places">${SCENARIOS.map(s => {
@@ -60,14 +60,14 @@ export function createMenu({ root, layer, emit, open, close, esc, lbText, setMod
       const big = (go, cls, icon, name, more) => `<button class="play ${cls}" data-go="${go}">${icon}<span><b>${name}</b><small>${more}</small></span></button>`;
       const learn = o.tutored ? `<button class="tile" data-go="teach">${ICONS.help}<span>${M.learnFirst}</span></button>` : big('teach', 'lit new', ICONS.help, M.learnFirst, M.learnMore);
       const sky = M.skies[o.swim.time][o.swim.weather], best = d.best ? lbText(d.best) : '', swim = big(over ? 'dayout' : 'daily', over || !o.tutored ? 'day' : 'day lit', ICONS[o.swim.time], M.swim, `${over ? M.over(best) : `${esc(o.swim.name)}. ${sky}<br>${begun ? M.left(d.left, best) : M.rule(o.swim.casts)}`}`);
-      layer.insertAdjacentHTML('beforeend', `<section class="title"><p class="version">${M.version(COMMIT)}, ${new Date(TIME).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</p><div class="name"><button class="toast" data-go="scores" hidden></button><h1>${T.name}</h1><p>${T.strap}</p></div>
+      layer.insertAdjacentHTML('beforeend', `<section class="title"><button class="icon cog" data-go="settings" aria-label="${T.pause.settings}" title="${T.pause.settings}">${ICONS.cog}</button><p class="version">${M.version(COMMIT)}, ${new Date(TIME).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</p><div class="name"><button class="toast" data-go="scores" hidden></button><h1>${T.name}</h1><p>${T.strap}</p></div>
         <nav class="setup" aria-label="${M.name}">${o.tutored ? '' : learn}
           ${swim}
           ${big('free', o.tutored && over ? 'lit' : '', ICONS.fish, T.go, M.freeMore)}
           <div class="tiles">${o.tutored ? learn : ''}<button class="tile" data-go="scores">${ICONS.cup}<span>${M.scores}</span></button><button class="tile" data-go="log">${ICONS.log}<span>${T.log}</span></button></div></nav></section>`);
       root.querySelectorAll('.title [data-go]').forEach(b => { b.onclick = () => {
         const go = b.dataset.go;       // these run inside the tap, so sound and motion can be asked for in them
-        if (go === 'free') menu.trip(o); else if (go === 'scores') emit('scores'); else if (go === 'log') emit('log'); else if (go === 'dayout') emit('dayout'); else emit('start', { mode: go });
+        if (go === 'free') menu.trip(o); else if (go === 'scores') emit('scores'); else if (go === 'log') emit('log'); else if (go === 'settings') emit('settings'); else if (go === 'dayout') emit('dayout'); else emit('start', { mode: go });
       }; });
       toast();
     },
@@ -105,22 +105,20 @@ export function createMenu({ root, layer, emit, open, close, esc, lbText, setMod
         if (!o.name) { const f = nameForm(); if (here) f.n.focus(); }
         layer.querySelectorAll('[data-tab]').forEach(b => { b.onclick = () => { tab = b.dataset.tab; draw(); }; });
         layer.querySelectorAll('[data-order]').forEach(b => { b.onclick = () => { by = b.dataset.order; draw(); }; });
-        const bin = layer.querySelector('[data-bin]'); if (bin) bin.onclick = () => ask(tab === 'day' ? shown || now() : 'all', rows.find(r => r.name === o.name));
         layer.querySelectorAll('[data-by]').forEach(b => { b.onclick = () => go(+b.dataset.by); });
-      };
-      // nothing is deleted until they say yes, and the board has answered
-      const ask = (day, r) => {
-        open('drop', M.binTitle, `<p>${day === 'all' ? M.binAll(oz(r.oz)) : M.binDay(oz(r.oz), day === now() ? M.onDay.today : date(Date.parse(day + 'T12:00')))}</p><p class="failed" role="alert"></p><div class="acts"><button class="main" data-yes>${M.binYes}</button><button class="how" data-no>${M.binNo}</button></div>`);
-        const yes = layer.querySelector('[data-yes]'), no = layer.querySelector('[data-no]'); no.onclick = () => draw();
-        yes.onclick = async () => {
-          yes.disabled = no.disabled = true; yes.textContent = M.binning; const ok = await o.remove(day); if (root.dataset.modal !== 'drop' || !yes.isConnected) return;
-          if (!ok) { yes.disabled = no.disabled = false; yes.textContent = M.binYes; layer.querySelector('.failed').textContent = M.binFailed; return; }
-          if (old[day]) old[day] = old[day].filter(x => x.name !== o.name); o.tables = o.board(); if (shown && !days().includes(shown)) shown = null; draw();
-        };
       };
       if (o.tab) tab = o.tab; draw(); menu.redraw = x => { if (root.dataset.modal === 'scores') { Object.assign(o, x, { waiting: false }); draw(); } };
     },
     redraw() {},
+    // asks before taking all of somebody's scores off. remove(): whether the board has done it; back(): to the settings again
+    forget(name, remove, back) {
+      open('drop', M.forgetTitle, `<p>${M.forgetWhy(esc(name))}</p><p class="failed" role="alert"></p><div class="acts"><button class="main" data-yes>${M.forgetYes}</button><button class="how" data-no>${M.forgetNo}</button></div>`);
+      const yes = layer.querySelector('[data-yes]'), no = layer.querySelector('[data-no]'); no.onclick = back;
+      yes.onclick = async () => {
+        yes.disabled = no.disabled = true; yes.textContent = M.forgetting; const ok = await remove(); if (root.dataset.modal !== 'drop' || !yes.isConnected) return;
+        if (ok) return back(true); yes.disabled = no.disabled = false; yes.textContent = M.forgetYes; layer.querySelector('.failed').textContent = M.forgetFailed;
+      };
+    },
     // first: asked by the game itself, after the first fish, so it says what the name is for
     askName(taken, first, later) {
       open('name', first && !later ? M.nameFirst : M.nameTitle, `<form><p>${later ? M.nameLate : first ? M.nameUpload : M.nameWhy}</p>${field(taken)}<button class="main">${M.nameSave}</button><button type="button" class="how" data-close>${M.later}</button></form>`);

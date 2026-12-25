@@ -234,8 +234,11 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
   // again: today's score is given up for eight new casts
   ui.on('again', () => { if (mode !== 'title' || today(log).left) return; const day = today(log).day; delete log.daily; store(log); board?.restart(day); post(); begin({ mode: 'daily' }); });
   ui.on('dayout', () => { if (mode === 'title') ui.menu.result(dayOut(today(log))); });
-  const tellScores = () => { const o = { tables: board?.tables, name: board?.name, today: today(log), best: log.best, places: log.places, waiting: true, tab: 'day', past: d => board.past(d), board: () => board.tables, remove: async d => { const ok = await board.remove(d); if (ok) ui.menu.fresh(board.tables, board.name); return ok; } }; ui.menu.scores(o); (board?.load() || Promise.resolve(null)).then(t => ui.menu.redraw({ tables: t, name: board?.name })); };
+  const tellScores = () => { const o = { tables: board?.tables, name: board?.name, today: board?.removed(today(log).day) ? { ...today(log), best: 0, casts: [] } : today(log), best: board?.removed('all') ? 0 : log.best, places: log.places, waiting: true, tab: 'day', past: d => board.past(d) }; ui.menu.scores(o); (board?.load() || Promise.resolve(null)).then(t => ui.menu.redraw({ tables: t, name: board?.name })); };
   ui.on('scores', tellScores);
+  const settingsOut = gone => ui.showPause(settings, false, { name: board?.name, gone: gone === true });
+  ui.on('settings', () => settingsOut());
+  ui.on('forget', () => ui.menu.forget(board.name, async () => { const d = log.daily, ok = await board.remove(d && !d.left ? d.day : null); if (ok) ui.menu.fresh(board.tables, board.name); return ok; }, settingsOut));
   ui.on('name', (s, wrong) => { const n = cleanName(s); if (!n || isRude(n)) return wrong(T.menu.badName); board.setName(n); gather(); ui.closePanel(); post().then(() => { if (mode === 'title' && board.name) tellScores(); }); });
   // the first cast is a lesson, always at the same place
   function teachMe() {

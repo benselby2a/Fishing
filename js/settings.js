@@ -1,4 +1,4 @@
-// What the pause menu changes, kept on this device: which hand holds the rod, and how much is drawn.
+// What the pause menu and the main menu's settings change, kept on this device: which hand holds the rod, and how much is drawn.
 const KEY = 'menai-settings', CHOICES = { hand: ['right', 'left'], graphics: ['high', 'low'] };      // the first of each is what you get unless you say
 export function createSettings() {
   let kept = {}; try { kept = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { /* private browsing */ }

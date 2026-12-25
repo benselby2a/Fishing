@@ -24,12 +24,14 @@ export function createBoard(api = API) {
     async load() { const r = await call(`/scores?day=${dayOf()}`); if (r?.status === 200 && Array.isArray(r.data.all) && Array.isArray(r.data.day)) tables = r.data; return tables; },
     // the table of a day gone by, or null
     async past(day) { const r = await call(`/scores?day=${day}`); return r?.status === 200 && Array.isArray(r.data.day) ? r.data.day : null; },
-    // takes your score off a day, or off 'all' time, for good: what was caught before now doesn't go back up. False if there is no getting through
-    async remove(day) {
-      const r = await call('/scores', { drop: day, name: me.name, device: me.device }); if (r?.status !== 200) return false;
-      const mine = k => day === 'all' ? !isDay(k) : k === day; me.gone[day] = Date.now(); for (const k in me.sent) if (mine(k)) delete me.sent[k];
-      me.waiting = me.waiting.filter(e => !mine(slot(e))); keep(); await board.load(); return true;
+    // takes all your scores off the board, for good: what was caught before now doesn't go back up. done: the day whose swim is finished, if there is one; a swim part way
+    // through can still go up when it ends. False if there is no getting through
+    async remove(done) {
+      const r = await call('/scores', { drop: 'every', name: me.name, device: me.device }); if (r?.status !== 200) return false;
+      me.gone.all = Date.now(); if (done) me.gone[done] = me.gone.all; me.sent = {}; me.waiting = []; me.drop = null; keep(); await board.load(); return true;
     },
+    // whether you took your score off that day, or off 'all' time
+    removed: k => !!me.gone[k],
     // a catch: kept only if it beats your best for the day or the place
     add({ w, lure, spot, day, scenario = HOME, fish = '', at = Date.now(), n = 0, total = 0, since = at }) {
       const oz = Math.round(w * 16), waits = k => Math.max(me.sent[k] || 0, ...me.waiting.filter(e => slot(e) === k).map(e => e.oz));
