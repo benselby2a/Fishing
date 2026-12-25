@@ -89,8 +89,7 @@ export function createMenu({ root, layer, emit, open, close, esc, lbText, rankBa
         const mine = tab === 'day' ? o.today.best : o.best, rows = then ? old[shown] : t?.[tab], arrow = (by, name) => `<button data-by="${by}" aria-label="${name}" ${all[at + by] ? '' : 'disabled'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${by < 0 ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'}"/></svg></button>`;
         open('scores', M.scores, `<div class="tabs" role="tablist">${tabs.map(k => `<button role="tab" aria-selected="${k === tab}" data-tab="${k}">${M.tabs[k]}</button>`).join('')}</div>
           ${tab === 'day' ? `<div class="days">${arrow(-1, M.dayBefore)}<b aria-live="polite">${then ? date(Date.parse(shown + 'T12:00')) : M.today}</b>${arrow(1, M.dayAfter)}</div>` : ''}
-          ${byPlace ? places(top, o.places, o.name) : then ? '' : `<p class="mine">${mine ? M.yours(lbText(mine)) : M.yoursNone}</p>`}${byPlace && got ? '' : rows ? table(rows, o.name, tab === 'day' ? clock : date) : `<p class="empty">${then ? !failed : o.waiting ? M.loading : M.offline}</p>`}
-          <p class="note">${byPlace ? M.placeRule : M.dayRule}</p>`);
+          ${byPlace ? places(top, o.places, o.name) : then ? '' : `<p class="mine">${mine ? M.yours(lbText(mine)) : M.yoursNone}</p>`}${byPlace && got ? '' : rows ? table(rows, o.name, tab === 'day' ? clock : date) : `<p class="empty">${then ? !failed : o.waiting ? M.loading : M.offline}</p>`}`);
         layer.querySelectorAll('[data-tab]').forEach(b => { b.onclick = () => { tab = b.dataset.tab; draw(); }; });
         layer.querySelectorAll('[data-by]').forEach(b => { b.onclick = () => go(+b.dataset.by); });
       };

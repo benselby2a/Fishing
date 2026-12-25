@@ -5,6 +5,7 @@ const { swimOf, dayOf, today, SKIES } = await import('../js/daily.js'), { validE
 const { default: worker, Board } = await import('../server/worker.js');
 const { SCENARIOS } = await import('../js/scenarios.js'), { createBoard } = await import('../js/board.js');
 const { Water } = await import('../js/bass.js'), { SPOTS, mulberry } = await import('../js/strait.js');
+const { tipFor } = await import('../js/tips.js');
 const kinds = new Set(), who = new Set(); let was, reach = 0;
 for (let i = 0; i < 200; i++) { const d = dayOf(Date.UTC(2026, 0, 1 + i)), s = swimOf(d); assert.deepEqual(s, swimOf(d)); assert(SKIES[s.time].includes(s.weather)); assert(!was || was.spot !== s.spot); kinds.add(s.spot + s.time); was = s; assert.equal(new Set(s.named).size, 2); s.named.forEach(n => who.add(n));
   const at = SPOTS.find(p => p.id === s.spot), w = new Water(mulberry(s.seed + 8), s.time, { meet: s.named, x: at.x, z: at.z }); assert.deepEqual(w.fish.filter(f => f.name).map(f => f.name), s.named); reach += w.fish.filter(f => f.name && Math.hypot(f.x - at.x, f.z - at.z) < 30).length; }
@@ -50,6 +51,8 @@ sent.length = 0; mine.restart(dayOf()); assert.equal(mine.waiting, 1); mine.add(
 { const f = open(new DatabaseSync(':memory:')), e = { ...env, BOARD: { idFromName: () => 0, get: () => f } }, go = async b => (await worker.fetch(new Request('https://x/scores', { method: 'POST', body: JSON.stringify(b), headers: { Origin: env.ORIGINS } }), e)).status;
   await go({ ...good, device: A }); await go({ ...good, day: null, device: A }); assert.equal(await go({ name: 'Sian', device: B, drop: good.day }), 200); assert.equal(f.tables(good.day).day.length, 1, 'nobody else can take it off');
   assert.equal(f.tables('').days.length, 1); assert.equal(await go({ name: 'Sian', device: A, drop: '' }), 422); assert.equal(await go({ name: 'sian', device: A, drop: good.day }), 200); assert.deepEqual([f.tables(good.day).day.length, f.tables('').all.length], [0, 1]); await go({ ...good, oz: 40, device: A }); assert.equal(f.tables(good.day).day[0].oz, 40); assert.deepEqual(f.tables('').days, [good.day], 'the days with scores on them'); }
+// go fishing: wherever you stand there is a famous fish within a cast, and the locals say where it is
+for (const s of SPOTS) for (let i = 0; i < 40; i++) { const w = new Water(mulberry(i * 31 + 7), ['dawn', 'midday', 'evening'][i % 3]); w.invite(s.x, s.z); const f = w.fish.filter(f => f.haunt); assert.equal(f.length, 1); assert(Math.hypot(f[0].lie.x - s.x, f[0].lie.z - s.z) < 24, s.id); assert(tipFor(w, { yaw: s.yaw }, s)?.named, s.id + ' has nobody famous'); }
 // the name is asked for once, whatever the answer, and is still there next time
 { delete store['menai-board']; const a = createBoard('https://x'); assert.deepEqual([a.askNow(), a.askNow(), createBoard('https://x').askNow()], [true, false, false]); a.setName('Mair'); assert.equal(createBoard('https://x').name, 'Mair'); }
 // each score carries when the fish was caught, not when it was sent

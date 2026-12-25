@@ -88,6 +88,12 @@ export class Water {
       this.fish.push(f); this.choose(f); f.x = f.tx; f.z = f.tz; f.y = f.ty; f.wait = 30;
     }
   }
+  // so there is always a famous fish to try for: one of those about comes to within a cast of the spot at (x, z). One that lives there if it can, or else the lightest
+  invite(x, z) {
+    const known = this.fish.filter(f => f.name && f.name !== 'Big Ben').sort((a, b) => a.w - b.w), f = known.find(f => f.area === areaOf(x)) || known[0]; if (!f) return;
+    for (const o of known) o.haunt = null;
+    f.haunt = { x, z }; this.choose(f); f.x = f.tx; f.z = f.tz; f.y = f.ty; f.state = 'hold';
+  }
   ordinary() { return lerp(1.1, 5.8, this.rand() ** lerp(2, 1.1, this.craft)); }
   say(type, o, w = 0) { this.events.push({ type, x: o.x, z: o.z, w, fish: o.w ? o : null }); if (this.events.length > 60) this.events.shift(); }
   upTide() { return this.tide >= 0 ? Math.PI : 0; }
