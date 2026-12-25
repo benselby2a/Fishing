@@ -115,7 +115,7 @@ export function createMenu({ root, layer, emit, open, close, esc, lbText, setMod
     result(o) {
       shown = o;
       open('result', M.done, `<p class="swimname">${esc(o.swim.name)}. ${M.skies[o.swim.time][o.swim.weather]}</p><p class="weight">${o.best ? lbText(o.best) : M.blank}</p><p class="place">${o.best ? esc(o.title) : M.blankMore}</p><div class="up" data-up role="status"></div>${summary(o.casts)}
-        <div class="acts"><button class="main" data-again>${M.again}</button><button class="how blue" data-board>${M.seeBoard}</button></div><p class="note">${M.tomorrow}</p>`);
+        <div class="acts"><button class="main" data-again>${M.again}</button><button class="how wide" data-board>${M.seeBoard}</button></div><p class="note">${M.tomorrow}</p>`);
       layer.querySelector('[data-board]').onclick = () => emit('scores');
       layer.querySelector('[data-again]').onclick = () => {
         open('again', M.againTitle, `<p>${o.best ? M.againLose(lbText(o.best)) + `</p><p>${M.againStays}` : M.againBlank}</p><div class="acts"><button class="main" data-yes>${M.again}</button><button class="how" data-no>${o.best ? M.againKeep : M.back}</button></div>`);

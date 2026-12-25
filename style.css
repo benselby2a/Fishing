@@ -323,4 +323,4 @@ kbd { display: none; font: 600 11px/1 ui-monospace, Menlo, monospace; opacity: .
 .heads span:not(:first-child), .haul :is(span, em) { text-align: right; } .haul em { font-style: normal; } .haul b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 370px) { .heads, .board.haul li { grid-template-columns: 18px minmax(0, 1fr) 54px 36px 54px; padding-left: 4px; padding-right: 4px; } .board.haul li { font-size: 14px; } }
 
-.ui .acts .how.blue { background: linear-gradient(#3f86ad, #24597c); color: #f3f9fc; box-shadow: inset 0 1px 0 rgba(196,228,245,.55), inset 0 -2px 0 rgba(6,30,48,.35), 0 4px 12px rgba(4,14,20,.26); } .ui .acts .how.blue:active { background: linear-gradient(#24597c, #2f7096); color: #f3f9fc; } .result .acts .blue { grid-column: 1 / -1; min-height: 50px; } @media (max-height: 520px) and (min-width: 600px) { .result .acts .blue { grid-column: auto; min-height: 44px; } }
+.result .acts .wide { grid-column: 1 / -1; min-height: 50px; } @media (max-height: 520px) and (min-width: 600px) { .result .acts .wide { grid-column: auto; min-height: 44px; } }
