@@ -20,16 +20,6 @@ export function drawCard(shot, c) {
   return el;
 }
 
-// the day's biggest is kept on the device, so that it is still there when the last cast has been made, even after a break
-const KEPT = 'menai-bass-day';
-const keep = (id, el) => { try { const s = document.createElement('canvas'); s.width = 720; s.height = 900; s.getContext('2d').drawImage(el, 0, 0, 720, 900); localStorage.setItem(KEPT, JSON.stringify({ id, pic: s.toDataURL('image/jpeg', .82) })); } catch { /* no room: the plain card will do */ } };
-const asFile = url => { const [head, b] = url.split(','), raw = atob(b), a = new Uint8Array(raw.length); for (let i = 0; i < a.length; i++) a[i] = raw.charCodeAt(i); return new File([a], 'my-bass.jpg', { type: head.slice(5, head.indexOf(';')) }); };
-// the picture for the end of the day: the fish itself, or if that was never taken, its weight on a plain card
-export function dayCard(id, c) {
-  try { const k = JSON.parse(localStorage.getItem(KEPT)); if (k?.id === id) return asFile(k.pic); } catch { /* make one */ }
-  const el = document.createElement('canvas'); el.width = W; el.height = H; const g = el.getContext('2d'), f = g.createLinearGradient(0, 0, 0, H); f.addColorStop(0, '#5d7f8c'); f.addColorStop(1, '#0b1a21'); g.fillStyle = f; g.fillRect(0, 0, W, H);
-  return asFile(drawCard(el, c).toDataURL('image/jpeg', .9));
-}
 // straight from a tap. 'shared', 'saved' (no share sheet here, so it is downloaded) or '' if they changed their mind.
 // An iPhone hands WhatsApp either the words or the picture, and tends to lose the picture: so there it is the picture alone, which has the weight and the address on it
 export async function sharePicture(file, words) {
@@ -45,7 +35,7 @@ export function createPostcard(photo) {
     get ready() { return !!file; },
     async make(c) {
       const mine = ++turn; file = null; words = T.post.words(c);
-      try { const el = drawCard(photo(W, H), c), blob = await new Promise(done => el.toBlob(done, 'image/jpeg', .9)); if (blob && mine === turn) { file = new File([blob], 'my-bass.jpg', { type: 'image/jpeg' }); if (c.dayBest) keep(c.dayBest, el); } } catch (e) { console.warn('no picture', e); }
+      try { const el = drawCard(photo(W, H), c), blob = await new Promise(done => el.toBlob(done, 'image/jpeg', .9)); if (blob && mine === turn) { file = new File([blob], 'my-bass.jpg', { type: 'image/jpeg' }); } } catch (e) { console.warn('no picture', e); }
       return mine === turn && !!file;
     },
     forget() { turn++; file = null; },

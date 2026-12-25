@@ -9,7 +9,7 @@ import { SKIES, today, swimOf, dayOf, ANGLER } from './daily.js';
 import { cleanName, isRude } from './boardrules.js';
 import { HOME } from './scenarios.js';
 import { T } from './text.js';
-import { createPostcard, dayCard } from './postcard.js';
+import { createPostcard } from './postcard.js';
 import { GAME } from './gametext.js';
 import { createTutorial, SPOT, LURE } from './tutorial.js';
 
@@ -103,7 +103,7 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
   const card = photo && createPostcard(photo);
   function snap(lunker, best) {
     if (!card) return; const f = caught, oz = Math.round(f.w * 16); card.forget();
-    setTimeout(async () => { if (mode === 'catch' && caught === f && await card.make({ lb: Math.floor(oz / 16), oz: oz % 16, kg: (f.w * .45359).toFixed(2), cm: Math.round(f.len * 100), name: f.name, lure: T.lureNames[lureId], spot: spot.name, tide: GAME.tide[water.time], best, lunker, daily: !!daily, dayBest: daily && caught.w >= daily.best ? `${daily.day}:${oz}` : '' })) ui.canPost(); }, lunker ? 3400 : 1500);
+    setTimeout(async () => { if (mode === 'catch' && caught === f && await card.make({ lb: Math.floor(oz / 16), oz: oz % 16, kg: (f.w * .45359).toFixed(2), cm: Math.round(f.len * 100), name: f.name, lure: T.lureNames[lureId], spot: spot.name, tide: GAME.tide[water.time], best, lunker, daily: !!daily })) ui.canPost(); }, lunker ? 3400 : 1500);
   }
   ui.on('post', b => card.post().then(r => { if (r === 'saved') b.lastElementChild.textContent = T.post.saved; }));
   const rankWords = () => { const p = progress(log.best); return { name: GAME.ranks[p.rank], next: GAME.ranks[p.rank + 1], at: p.next, part: p.part }; };
@@ -171,11 +171,11 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
     water?.lift(); water = null; daily = null; flight = null; ui.casts(null); view.forget(); view.clearMat(); ui.message(''); swim = swimOf();
     scenery.setTime(swim.time, swim.weather); sound.setTime(swim.time); stand(SPOTS.find(s => s.id === swim.spot), true, true); view.shade?.(); go('title');
     const d = log.daily; if (d?.top && !d.left) board?.add({ ...d.top, day: d.day, scenario: HOME });       // all eight casts made: the day's score goes up
-    ui.menu.show({ swim: named(), today: today(log), best: log.best, spot: log.spot, lure: lureId, rank: rankWords(), tutored: log.tutored, tables: board?.tables, name: board?.name });
+    ui.menu.show({ swim: named(), today: today(log), best: log.best, spot: log.spot, lure: lureId, tutored: log.tutored, tables: board?.tables, name: board?.name });
     if (board) winning(2);
   }
   // who is winning, for the toast. Starting up can hold the page so long that the first try gives up
-  function winning(tries) { board.load().then(t => { ui.menu.fresh(t, board.name); if (t) post(); else if (tries > 1 && mode === 'title') setTimeout(winning, 1500, tries - 1); }); }
+  function winning(tries) { board.load().then(t => { ui.menu.fresh(t, board.name); if (t) post(); else if (tries > 1 && mode === 'title') setTimeout(winning, 1500, tries - 1); else ui.menu.place(true); }); }
   const named = () => ({ ...swim, name: SPOTS.find(s => s.id === swim.spot).name });
   // sends whatever is waiting for the board, and says how you did
   function askOnce() { if (board?.askNow()) ui.menu.askName('', true); }
@@ -190,7 +190,7 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
       board.setName(r.taken); renamed = true; return tries > 1 ? post(tries - 1) : undefined;
     }
     if (renamed && mode === 'aim') { renamed = false; return say(T.menu.renamed(board.name), T.menu.renamedWhy); }
-    ui.menu.place(r.rank.day); ui.menu.fresh(board.tables, board.name); ui.menu.redraw({ tables: board.tables, name: board.name });
+    ui.menu.place(); ui.menu.fresh(board.tables, board.name); ui.menu.redraw({ tables: board.tables, name: board.name });
     if (mode === 'aim') { const k = r.rank.day ? 'day' : 'all'; if (r.rank[k] <= 25) say(T.menu.onBoard[k](r.rank[k]), ''); }
   }
   const begin = ({ mode: what, time, place, lure }) => {
@@ -219,7 +219,7 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
   ui.advice = () => advise(true);
   // the end of the day: each cast and what came of it. Also from the menu afterwards
   function dayOut(d) {
-    const day = d.day, w = d.best, oz = Math.round(w * 16); return { picture: w ? () => dayCard(`${day}:${oz}`, { lb: Math.floor(oz / 16), oz: oz % 16, kg: (w * .45359).toFixed(2), cm: '', spot: spot.name, daily: true }) : null, best: w, casts: d.casts, title: GAME.title(w), swim: named(), day };
+    const w = d.best; return { best: w, casts: d.casts, title: GAME.title(w), swim: named(), standing: () => board?.standing(d.day) || {} };
   }
   function finish() { const o = dayOut(daily); go('lost'); fade(() => { menu(); ui.menu.result(o); }); }
   // again: today's score is given up for eight new casts

@@ -281,7 +281,7 @@ export function createUI(root) {
       b.onclick = () => { b.disabled = true; emit('release'); };
     },
   };
-  ui.menu = createMenu({ root, layer: $('.layer'), emit, open, close, esc, lbText, rankBar, setMode: m => ui.setMode(m), byKeys });
+  ui.menu = createMenu({ root, layer: $('.layer'), emit, open, close, esc, lbText, setMode: m => ui.setMode(m), byKeys });
   // the swim of the day (js/daily.js), or null: how many casts are left, and a mark for each one made
   ui.casts = d => {
     const el = $('.casts'); el.hidden = !d; root.classList.toggle('daily', !!d); if (!d) return;

@@ -9,9 +9,8 @@ export const T = {
   ],
   go: 'Go fishing',
   lunker: 'A lunker is a bass of 8 lb or more. Most anglers wait years for one.',
-  motion: 'Your phone will ask to use its motion sensor. Say yes, and you can cast with a flick of the wrist.',
 
-  cast: 'Cast', castHeld: 'Flick', twitch: 'Twitch', twitchTo: { left: 'Twitch left', right: 'Twitch right' }, interestName: 'Fish interest', strike: 'Strike', hold: 'Hold',
+  cast: 'Cast', castHeld: 'Flick', twitch: 'Twitch', twitchTo: { left: 'Twitch left', right: 'Twitch right' }, interestName: 'Interest', strike: 'Strike', hold: 'Hold',
   reelName: 'Reel handle: turn it in circles, or hold the middle to wind steadily',
   padName: 'Cast: pull down, then flick up and let go',
   arrows: { up: 'Aim further out', down: 'Aim closer in', left: 'Aim left', right: 'Aim right' },
@@ -73,7 +72,7 @@ export const T = {
   strengths: { draw: 'Attracts', set: 'Hooks', keep: 'Holds' }, outOf: (n, w) => `${w}: ${n} out of 5`,
   updating: 'New version. Back in a moment',
   menu: {
-    version: n => `Commit ${n}`, when: 'When', where: 'Where', with: 'Lure',
+    version: n => `Version ${n}`, when: 'When', where: 'Where', with: 'Lure',
     name: 'Main menu', learn: 'How to fish', learnFirst: 'Learn to fish', learnMore: 'New here? Start with this.<br>Two minutes, one easy fish', freeMore: 'Pick your spot, time and tackle.<br>As many casts as you like', scores: 'High scores', swim: 'Swim of the day', casts: n => n === 1 ? 'Last cast' : `${n} casts left`,
     rule: n => `${n} casts. Same water for everyone`, left: (n, best) => `${n} ${n === 1 ? 'cast' : 'casts'} left${best ? `. Best so far: ${best}` : ''}`, over: best => best ? `Done for today: ${best}<br>See your casts, or start again` : 'Done for today, with a blank.<br>See your casts, or start again',
     skies: { dawn: { fair: 'Dawn, fair', mist: 'Dawn, in mist', snow: 'Dawn, snow about', still: 'Dawn, flat calm' }, midday: { fair: 'Midday, fair', snow: 'Midday, snow about', still: 'Midday, flat calm' }, evening: { fair: 'Evening, fair', snow: 'Evening, snow about', still: 'Evening, flat calm' } },
@@ -84,8 +83,7 @@ export const T = {
     nameLate: 'Your best catches so far go up on the high scores under this name, where anyone can see it, and so do new ones. A nickname will do.', nameAs: n => `Fishing as ${n}`, nameNone: 'Your catches aren’t on the high scores yet.', nameAdd: 'Add your name', nameSave: 'Save my name',
     renamed: n => `You’re ${n}`, renamedWhy: 'Somebody already had that name on the high scores.', nameWhy: 'Shown on the high score board, where anyone can see it. A nickname will do.', badName: 'Try another name.', later: 'Not now',
     again: 'Start again', againTitle: 'Start again?', againKeep: 'Keep my score', againLose: w => `Today’s ${w} comes off today’s board, and you start from zero with eight new casts. You can’t get it back. Your all-time best stays.`, againBlank: 'Eight new casts, in the same water.',
-    done: 'That’s your eight', ends: { none: 'Nothing', missed: 'Missed it', lost: 'Got away', snapped: 'Snapped off' }, castOf: ft => `${ft} ft cast`, sum: (n, all, w) => n ? `${n} bass from ${all} ${all === 1 ? 'cast' : 'casts'}${n > 1 ? `, ${w} in all` : ''}` : `No bass from ${all} casts`, blank: 'A blank', blankMore: 'It happens to everyone. There’s a new swim tomorrow.', placed: n => `${n === 1 ? 'Top of' : `Number ${n} on`} today’s board`, share: 'Share it', copied: 'Copied', back: 'Main menu', tomorrow: 'A new swim at midnight. You can go on fishing for the all-time board.',
-    shareText: o => `Christmas Bass Challenge, swim of the day: ${o.swim.name}. My best was ${Math.floor(Math.round(o.best * 16) / 16)} lb ${Math.round(o.best * 16) % 16} oz in ${o.swim.casts} casts. Beat that.`,
+    done: 'That’s your eight', ends: { none: 'Nothing', missed: 'Missed it', lost: 'Got away', snapped: 'Snapped off' }, castOf: ft => `${ft} ft cast`, sum: (n, all, w) => n ? `${n} bass from ${all} ${all === 1 ? 'cast' : 'casts'}${n > 1 ? `, ${w} in all` : ''}` : `No bass from ${all} casts`, blank: 'A blank', blankMore: 'It happens to everyone. There’s a new swim tomorrow.', placed: n => `${n === 1 ? 'Top of' : `Number ${n} on`} today’s high scores`, isUp: 'It’s on the high scores', goingUp: 'Putting it on the high scores', upLater: 'The high scores can’t be reached. It goes up by itself when they can.', upNoName: 'Not on the high scores yet, as you’ve no name there.', back: 'Main menu', tomorrow: 'A new swim at midnight. You can go on fishing for the all-time board.',
     onBoard: { day: n => `Number ${n} today`, all: n => `Number ${n} of all time` },
   },
 

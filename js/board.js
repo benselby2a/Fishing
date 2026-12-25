@@ -33,6 +33,11 @@ export function createBoard(api = API) {
     // starting the day's swim again: that day's score goes, here and on the board. The all-time ones stay
     restart(day) { me.waiting = me.waiting.filter(e => e.day !== day); delete me.sent[day]; me.drop = me.name ? day : null; keep(); },
     get waiting() { return me.waiting.length + (me.drop ? 1 : 0); },
+    // how your score for that day stands: is: 'name' (wants one before it can go up), 'waiting', 'up' or ''. rank: its place in today's table, if it is there
+    standing(day) {
+      if (me.waiting.some(e => e.day === day)) return { is: me.name ? 'waiting' : 'name' };
+      return me.sent[day] ? { is: 'up', rank: day === dayOf() ? (tables?.day || []).findIndex(r => r.name === me.name) + 1 : 0 } : { is: '' };
+    },
     // sends what is waiting. { ok, rank: { day, all } }, or { taken: a free name } or null
     async send() {
       if (sending || !me.name) return null;

@@ -1,5 +1,4 @@
 // The main menu and what opens from it: the swim of the day, high scores, your name for the board, the day's result, and the toast of who is winning.
-import { sharePicture } from './postcard.js';
 import { T } from './text.js';
 import { ICONS, LURE_PICS } from './icons.js';
 import { SPOTS } from './strait.js';
@@ -8,8 +7,8 @@ import { COMMIT, TIME } from './version.js';
 import { SCENARIOS } from './scenarios.js'; import { clock, date } from './dates.js';
 
 const M = T.menu, SHOWS = 5200;      // how long each line of the toast stays up, in ms
-export function createMenu({ root, layer, emit, open, close, esc, lbText, rankBar, setMode, byKeys }) {
-  const $ = q => root.querySelector(q), oz = n => lbText(n / 16); let turning = 0, tab = 'day', board = null, line = 0; const chosen = { time: 'dawn' };
+export function createMenu({ root, layer, emit, open, close, esc, lbText, setMode, byKeys }) {
+  const $ = q => root.querySelector(q), oz = n => lbText(n / 16); let turning = 0, tab = 'day', board = null, line = 0, shown = null; const chosen = { time: 'dawn' };
   const lead = (rows, key) => rows?.[0] && { what: M[key], name: rows[0].name, oz: rows[0].oz };
   // the lines of the toast: the board's leaders, or your own best while there is no board to be had
   function lines(o) {
@@ -40,10 +39,10 @@ export function createMenu({ root, layer, emit, open, close, esc, lbText, rankBa
   }
 
   const menu = {
-    // o: { swim: { name, time, weather, casts }, today: { left, best }, best, rank, tutored, tables, name }
+    // o: { swim: { name, time, weather, casts }, today: { left, best }, best, tutored, tables, name }
     show(o) {
       board = o; setMode('title'); $('.title')?.remove();
-      const asks = typeof globalThis.DeviceMotionEvent?.requestPermission === 'function' && !byKeys(), d = o.today, over = d.left <= 0, begun = d.left < o.swim.casts;
+      const d = o.today, over = d.left <= 0, begun = d.left < o.swim.casts;
       // the two ways to play are the same size; the lit one is what to press first: the lesson until it has been played through, then the swim of the day, then going fishing
       const big = (go, cls, icon, name, more) => `<button class="play ${cls}" data-go="${go}">${icon}<span><b>${name}</b><small>${more}</small></span></button>`;
       const learn = o.tutored ? `<button class="tile" data-go="teach">${ICONS.help}<span>${M.learnFirst}</span></button>` : big('teach', 'lit new', ICONS.help, M.learnFirst, M.learnMore);
@@ -52,8 +51,7 @@ export function createMenu({ root, layer, emit, open, close, esc, lbText, rankBa
         <nav class="setup" aria-label="${M.name}">${o.tutored ? '' : learn}
           ${swim}
           ${big('free', o.tutored && over ? 'lit' : '', ICONS.fish, T.go, M.freeMore)}
-          <div class="tiles">${o.tutored ? learn : ''}<button class="tile" data-go="scores">${ICONS.cup}<span>${M.scores}</span></button><button class="tile" data-go="log">${ICONS.log}<span>${T.log}</span></button></div>
-          ${o.best ? `<div class="standing">${rankBar(o.rank)}</div>` : ''}${asks ? `<p class="ask">${T.motion}</p>` : ''}</nav></section>`);
+          <div class="tiles">${o.tutored ? learn : ''}<button class="tile" data-go="scores">${ICONS.cup}<span>${M.scores}</span></button><button class="tile" data-go="log">${ICONS.log}<span>${T.log}</span></button></div></nav></section>`);
       root.querySelectorAll('.title [data-go]').forEach(b => { b.onclick = () => {
         const go = b.dataset.go;       // these run inside the tap, so sound and motion can be asked for in them
         if (go === 'free') menu.trip(o); else if (go === 'scores') emit('scores'); else if (go === 'log') emit('log'); else if (go === 'dayout') emit('dayout'); else emit('start', { mode: go });
@@ -104,18 +102,23 @@ export function createMenu({ root, layer, emit, open, close, esc, lbText, rankBa
       if (byKeys()) f.n.focus();
     },
     // the day's casts are used up. o: { best, casts, title, swim, day }. Starting again is asked about first, as it costs them the day's score
+    // standing(): { is: 'name' | 'waiting' | 'up' | '', rank }, how its score stands on the board
     result(o) {
-      open('result', M.done, `<p class="swimname">${esc(o.swim.name)}. ${M.skies[o.swim.time][o.swim.weather]}</p><p class="weight">${o.best ? lbText(o.best) : M.blank}</p><p class="place" data-place>${o.best ? esc(o.title) : M.blankMore}</p>${summary(o.casts)}
-        <div class="acts">${o.best ? `<button class="main" data-share>${M.share}</button>` : ''}<button class="${o.best ? 'how' : 'main'}" data-again>${M.again}</button><button class="how" data-close>${M.back}</button></div><p class="note">${M.tomorrow}</p>`);
+      shown = o;
+      open('result', M.done, `<p class="swimname">${esc(o.swim.name)}. ${M.skies[o.swim.time][o.swim.weather]}</p><p class="weight">${o.best ? lbText(o.best) : M.blank}</p><p class="place">${o.best ? esc(o.title) : M.blankMore}</p><div class="up" data-up role="status"></div>${summary(o.casts)}
+        <div class="acts"><button class="main" data-close>${M.back}</button><button class="how" data-again>${M.again}</button></div><p class="note">${M.tomorrow}</p>`);
       layer.querySelector('[data-again]').onclick = () => {
         open('again', M.againTitle, `<p>${o.best ? M.againLose(lbText(o.best)) : M.againBlank}</p><div class="acts"><button class="main" data-yes>${M.again}</button><button class="how" data-no>${o.best ? M.againKeep : M.back}</button></div>`);
         layer.querySelector('[data-yes]').onclick = () => { close(); emit('again'); }; layer.querySelector('[data-no]').onclick = () => (o.best ? menu.result(o) : close());
       };
-      const b = layer.querySelector('[data-share]'), said = M.shareText(o);
-      let file = null; if (b && o.picture) try { file = o.picture(); } catch { /* the words will do */ }
-      if (b) b.onclick = async () => { try { if (file) { if (await sharePicture(file, said) === 'saved') b.textContent = T.post.saved; } else if (navigator.share) await navigator.share({ text: said, url: location.origin + location.pathname }); else { await navigator.clipboard.writeText(`${said} ${location.origin}${location.pathname}`); b.textContent = M.copied; } } catch { /* they thought better of it */ } };
+      menu.place();
     },
-    place(rank) { const el = layer.querySelector('[data-place]'); if (el && rank) el.textContent = M.placed(rank); },
+// how the day's score is getting on with the high scores. late: the board could not be reached
+    place(late) {
+      const el = layer.querySelector('[data-up]'); if (!el || !shown?.best) return; const at = shown.standing();
+      el.innerHTML = at.rank ? M.placed(at.rank) : at.is === 'up' ? M.isUp : at.is === 'waiting' ? (late ? M.upLater : M.goingUp) : at.is === 'name' ? `${M.upNoName}<button class="main" data-naming>${M.nameAdd}</button>` : '';
+      const b = el.querySelector('[data-naming]'); if (b) b.onclick = () => emit('naming');
+    },
   };
   return menu;
 }
