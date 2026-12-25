@@ -54,7 +54,7 @@ export const RIG = {
   stiff: 3.2,         // lb for each metre the rod is pulled down
   react: 1.3,         // seconds you always have to see that you should stop, or lean, and do it: nothing is lost to it before then
   snapAfter: 1.3,     // seconds over the limit
-  slack: 1.3, slackAfter: 2.2,    // lb: less than this and the hook works loose; seconds of it before it may fall out
+  slack: 1.3, slackAfter: 4.5, falls: .3,    // lb: less than this and the hook works loose; seconds of it before it may fall out, and then the chance each second
   safe: { rest: .74, run: .52, thrash: .14 }, hot: .17, lead: .2,      // of the limit: the most you can wind against, by what the fish is doing, and how far past that is the red. The bar shows these.
                       // lead: how much more you can wind against while you lean the right way in a run
   tear: 1.1,          // chance a second that the hook tears out, wound hard and well into the red, once you have had time to stop
@@ -164,17 +164,17 @@ export class Fight {
     this.fray = Math.min(1, this.fray + rough * dt * .15);
     const risk = (this.stuck > R.react ? R.scrape * rough * 2 + (load > .5 ? .05 * this.fray : 0) : 0) + (warned ? .07 * clamp((load - R.risky) / (1 - R.risky)) + (this.mood !== 'rest' && wind > 1.4 && load > .6 ? .06 : 0) : 0);
     // a hook held at one angle works a hole and comes out: hardly at all with a small fish, soon with a big one
-    const big = smooth(4, 14, f.w), loose = this.mood === 'run' && this.since > R.react && this.tension > 1 ? big * Math.max(0, .55 - this.led) * .15 : 0;
+    const big = smooth(4, 14, f.w), loose = this.mood === 'run' && this.since > R.react && this.tension > 1 ? big * Math.max(0, .55 - this.led) * (wind < .3 ? .06 : .15) : 0;        // let it run and it pulls far less at the hook
     if (loose && !this.gentle && r() < loose * dt / this.grip) return this.end('pulled');
     if (risk && r() < risk * (1 + big * (.5 - this.led)) * dt * (this.gentle ? 0 : 1 - .5 * Math.min(1, this.ease))) return this.end(this.fray > .12 || rough ? 'frayed' : 'snapped');
     // wound against while it runs or thrashes, the hook tears out of a soft mouth: how likely is what the yellow and red show
     const tear = this.gentle || !warned ? 0 : R.tear * this.over * clamp(wind - .5) * (1 - .4 * Math.min(1, this.ease)) / this.grip;
     if (tear && r() < tear * dt) return this.end('tore');
     this.slack = this.tension < R.slack && this.mood !== 'thrash' ? this.slack + dt : 0;
-    if (this.slack > Math.max(R.slackAfter, (R.slackAfter + this.ease * 1.5) * this.grip) && r() < .45 * dt) return this.end('slack');
+    if (this.slack > Math.max(R.slackAfter, (R.slackAfter + this.ease * 1.5) * this.grip) && r() < R.falls * dt) return this.end('slack');
     if (this.mood === 'thrash' && this.since > R.react) {      // ease off while it shakes its head at the top
       const hard = clamp(this.tension / R.limit * 2 - 1) + clamp(wind - .6) * 1.1;
-      if (r() < dt / this.grip * (.01 + .1 / Math.max(1, f.w) + (warned ? 2 + 2 * smooth(5, 9, f.w) : 0) * hard * Math.min(1.2, .3 + f.w * .09))) return this.end('threw');
+      if (r() < dt / this.grip * (.01 + .05 / Math.max(1, f.w) + (warned ? 2 + 2 * smooth(5, 9, f.w) : 0) * hard * Math.min(1.2, .3 + f.w * .09))) return this.end('threw');
     }
     const c = cover(f.x, f.z), was = this.snagged;
     this.snagged = c.d < (c.kind === 'weed' ? -.5 : .22) ? c.kind : null;

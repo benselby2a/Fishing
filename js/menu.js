@@ -10,9 +10,11 @@ const M = T.menu, SHOWS = 5200;      // how long each line of the toast stays up
 export function createMenu({ root, layer, emit, open, close, esc, lbText, setMode, byKeys }) {
   const $ = q => root.querySelector(q), oz = n => lbText(n / 16); let turning = 0, tab = 'day', by = 'oz', board = null, line = 0, shown = null; const chosen = { time: 'dawn' };
   const lead = (rows, key) => rows?.[0] && { what: M[key], name: rows[0].name, oz: rows[0].oz };
+  // whoever has caught most today, all told
+  const haul = rows => { const r = rows?.length && ranked(rows, 'total')[0]; return r?.total ? { what: M.topHaul, name: r.name, oz: r.total } : null; };
   // the lines of the toast: the board's leaders, or your own best while there is no board to be had
   function lines(o) {
-    const t = o.tables; if (t) return [lead(t.day, 'topDay') || { what: M.topDay, none: M.nobody }, lead(t.all, 'topAll')].filter(Boolean);
+    const t = o.tables; if (t) return [lead(t.day, 'topDay') || { what: M.topDay, none: M.nobody }, haul(t.day), lead(t.all, 'topAll')].filter(Boolean);
     return [o.today.best && { what: M.yourDay, oz: Math.round(o.today.best * 16) }, o.best && { what: M.yourAll, oz: Math.round(o.best * 16) }].filter(Boolean);
   }
   function toast() {
