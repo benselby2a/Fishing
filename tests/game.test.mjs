@@ -44,14 +44,14 @@ for (let i = 0; i < 30 * 60 * 40 && caught < 4; i++) {
 }
 assert(caught >= 4, `caught ${caught}`); for (const m of ['aim', 'cast', 'retrieve', 'strike', 'fight', 'land']) assert(seen.has(m), m);
 const card = calls.find(c => c.weight); assert(card.length > .2 && card.title); assert.equal(g.log.count, 4); assert(g.log.last[0].weight);
-// the swim of the day: twelve casts, then the result, then no more until tomorrow
-input.fire('button', 'menu'); if (g.mode === 'release') { for (let i = 0; i < 120; i++) step(); input.fire('button', 'menu'); } step(); assert.equal(g.mode, 'title'); assert.equal(shown.today.left, 12);
-ui.fire('start', { mode: 'daily' }); step(); assert.equal(g.mode, 'aim'); assert.equal(g.daily.left, 12); let casts = 0;
+// the swim of the day: eight casts, then the result, then no more until tomorrow
+input.fire('button', 'menu'); if (g.mode === 'release') { for (let i = 0; i < 120; i++) step(); input.fire('button', 'menu'); } step(); assert.equal(g.mode, 'title'); assert.equal(shown.today.left, 8);
+ui.fire('start', { mode: 'daily' }); step(); assert.equal(g.mode, 'aim'); assert.equal(g.daily.left, 8); let casts = 0;
 for (let i = 0; i < 30 * 60 * 20 && !result; i++) {
   if (g.mode === 'aim' && i % 20 === 0) { g.aim({ dist: 8 }); input.fire('flick', { power: .5 }); casts++; }
   input.wind = g.mode === 'retrieve' ? 2.5 : 0; if (g.mode === 'retrieve' && g.water.lure?.caught) input.fire('twitch', g.water.lure.side); if (g.mode === 'catch') ui.fire('release'); step();
 }
-assert(result && casts === 12, `${casts} casts`); assert.equal(g.mode, 'title'); assert.equal(shown.today.left, 0); assert.equal(g.daily, null);
+assert(result && casts === 8, `${casts} casts`); assert.equal(result.casts.length, 8); assert(result.casts.every(c => c.ft > 5 && ['none', 'missed', 'lost', 'snapped', 'caught'].includes(c.end) && (c.end === 'caught') === c.oz > 0)); assert.equal(g.mode, 'title'); assert.equal(shown.today.left, 0); assert.equal(g.daily, null);
 console.log(`game: ok (4 fish in ${(t / 60).toFixed(1)} minutes)`);
 // the line lies over a rock in its way, touches nothing it should not, and is left alone when the way is clear
 {

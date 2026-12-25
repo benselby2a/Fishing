@@ -33,24 +33,30 @@ export function createMenu({ root, layer, emit, open, close, esc, lbText, rankBa
     }).join('')}</ul>`;
   }
 
+  // every cast of the day: what it brought, and how far it went
+  function summary(casts) {
+    const got = casts.filter(c => c.end === 'caught'), best = Math.max(0, ...got.map(c => c.oz)); if (!casts.length) return '';
+    return `<ol class="eight">${casts.map((c, i) => `<li class="${c.end === 'caught' ? 'got' : ''} ${c.oz && c.oz === best ? 'best' : ''}"><i>${i + 1}</i><b>${c.end === 'caught' ? oz(c.oz) : M.ends[c.end]}</b><small>${esc(c.name) || M.castOf(c.ft)}</small></li>`).join('')}</ol><p class="sum">${M.sum(got.length, casts.length, oz(got.reduce((a, c) => a + c.oz, 0)))}</p>`;
+  }
+
   const menu = {
     // o: { swim: { name, time, weather, casts }, today: { left, best }, best, rank, tutored, tables, name }
     show(o) {
       board = o; setMode('title'); $('.title')?.remove();
       const asks = typeof globalThis.DeviceMotionEvent?.requestPermission === 'function' && !byKeys(), d = o.today, over = d.left <= 0, begun = d.left < o.swim.casts;
-      // the two ways to play are the same size; the lit one is what to press first: the lesson, until it has been played through
+      // the two ways to play are the same size; the lit one is what to press first: the lesson until it has been played through, then the swim of the day, then going fishing
       const big = (go, cls, icon, name, more) => `<button class="play ${cls}" data-go="${go}">${icon}<span><b>${name}</b><small>${more}</small></span></button>`;
       const learn = o.tutored ? `<button class="tile" data-go="teach">${ICONS.help}<span>${M.learnFirst}</span></button>` : big('teach', 'lit new', ICONS.help, M.learnFirst, M.learnMore);
-      const sky = M.skies[o.swim.time][o.swim.weather], best = d.best ? lbText(d.best) : '', swim = big(over ? 'scores' : 'daily', 'day', ICONS[o.swim.time], M.swim, `${esc(o.swim.name)}. ${sky}<br>${over ? M.over(best) : begun ? M.left(d.left, best) : M.rule(o.swim.casts)}`);
+      const sky = M.skies[o.swim.time][o.swim.weather], best = d.best ? lbText(d.best) : '', swim = big(over ? 'dayout' : 'daily', over || !o.tutored ? 'day' : 'day lit', ICONS[o.swim.time], M.swim, `${over ? M.over(best) : `${esc(o.swim.name)}. ${sky}<br>${begun ? M.left(d.left, best) : M.rule(o.swim.casts)}`}`);
       layer.insertAdjacentHTML('beforeend', `<section class="title"><p class="version">${M.version(COMMIT)}, ${new Date(TIME).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</p><div class="name"><button class="toast" data-go="scores" hidden></button><h1>${T.name}</h1><p>${T.strap}</p></div>
         <nav class="setup" aria-label="${M.name}">${o.tutored ? '' : learn}
-          ${big('free', o.tutored ? 'lit' : '', ICONS.fish, T.go, M.freeMore)}
           ${swim}
+          ${big('free', o.tutored && over ? 'lit' : '', ICONS.fish, T.go, M.freeMore)}
           <div class="tiles">${o.tutored ? learn : ''}<button class="tile" data-go="scores">${ICONS.cup}<span>${M.scores}</span></button><button class="tile" data-go="log">${ICONS.log}<span>${T.log}</span></button></div>
           ${o.best ? `<div class="standing">${rankBar(o.rank)}</div>` : ''}${asks ? `<p class="ask">${T.motion}</p>` : ''}</nav></section>`);
       root.querySelectorAll('.title [data-go]').forEach(b => { b.onclick = () => {
         const go = b.dataset.go;       // these run inside the tap, so sound and motion can be asked for in them
-        if (go === 'free') menu.trip(o); else if (go === 'scores') emit('scores'); else if (go === 'log') emit('log'); else emit('start', { mode: go });
+        if (go === 'free') menu.trip(o); else if (go === 'scores') emit('scores'); else if (go === 'log') emit('log'); else if (go === 'dayout') emit('dayout'); else emit('start', { mode: go });
       }; });
       toast();
     },
@@ -71,8 +77,8 @@ export function createMenu({ root, layer, emit, open, close, esc, lbText, rankBa
     // o: { tables, name, today, best, places (your best at each, lb), waiting }
     scores(o) {
       const draw = () => {
-        const t = o.tables, byPlace = tab === 'place', top = t?.places, got = byPlace ? top : t, mine = tab === 'day' ? o.today.best : o.best;
-        open('scores', M.scores, `<div class="tabs" role="tablist">${['day', 'all', 'place'].map(k => `<button role="tab" aria-selected="${k === tab}" data-tab="${k}">${M.tabs[k]}</button>`).join('')}</div>
+        const t = o.tables, tabs = ['day', 'all', ...(SCENARIOS.length > 1 ? ['place'] : [])], byPlace = tab === 'place', top = t?.places, got = byPlace ? top : t, mine = tab === 'day' ? o.today.best : o.best;
+        open('scores', M.scores, `<div class="tabs" role="tablist">${tabs.map(k => `<button role="tab" aria-selected="${k === tab}" data-tab="${k}">${M.tabs[k]}</button>`).join('')}</div>
           ${byPlace ? places(top, o.places, o.name) : `<p class="mine">${mine ? M.yours(lbText(mine)) : M.yoursNone}</p>`}${got ? (byPlace ? '' : table(t[tab], o.name)) : `<p class="empty">${o.waiting ? M.loading : M.offline}</p>`}
           ${t && !o.name && mine ? `<button class="main" data-join>${M.join}</button>` : ''}<p class="note">${byPlace ? M.placeRule : M.dayRule}</p>`);
         layer.querySelectorAll('[data-tab]').forEach(b => { b.onclick = () => { tab = b.dataset.tab; draw(); }; });
@@ -88,10 +94,10 @@ export function createMenu({ root, layer, emit, open, close, esc, lbText, rankBa
       for (const n of ['keydown', 'keyup']) f.addEventListener(n, e => { if (e.key !== 'Escape') e.stopPropagation(); });
       if (byKeys()) f.n.focus();
     },
-    // the day's casts are used up. o: { best, title, swim, day }
+    // the day's casts are used up. o: { best, casts, title, swim, day }
     result(o) {
-      open('result', M.done, `<p class="swimname">${esc(o.swim.name)}. ${M.skies[o.swim.time][o.swim.weather]}</p><p class="weight">${o.best ? lbText(o.best) : M.blank}</p><p class="place" data-place>${o.best ? esc(o.title) : M.blankMore}</p>
-        ${o.best && o.join ? `<button class="main" data-join>${M.join}</button>` : ''}${o.best ? `<button class="${o.join ? 'how' : 'main'}" data-share>${M.share}</button>` : ''}<button class="how" data-close>${M.back}</button><p class="note">${M.tomorrow}</p>`);
+      open('result', M.done, `<p class="swimname">${esc(o.swim.name)}. ${M.skies[o.swim.time][o.swim.weather]}</p><p class="weight">${o.best ? lbText(o.best) : M.blank}</p><p class="place" data-place>${o.best ? esc(o.title) : M.blankMore}</p>${summary(o.casts)}
+        <div class="acts">${o.best && o.join ? `<button class="main" data-join>${M.join}</button>` : ''}${o.best ? `<button class="${o.join ? 'how' : 'main'}" data-share>${M.share}</button>` : ''}<button class="${o.best ? 'how' : 'main'}" data-close>${M.back}</button></div><p class="note">${M.tomorrow}</p>`);
       const j = layer.querySelector('[data-join]'); if (j) j.onclick = () => menu.askName('');
       const b = layer.querySelector('[data-share]'), said = M.shareText(o);
       let file = null; if (b && o.picture) try { file = o.picture(); } catch { /* the words will do */ }

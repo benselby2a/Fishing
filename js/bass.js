@@ -65,21 +65,21 @@ export function lies(tide) {
 }
 
 export class Water {
-  // ease, craft, lady: from angler() in ranks.js
-  constructor(rand, time = 'dawn', { ease = 0, craft = .5, lady = 0 } = {}) {
+  // ease, craft, lady: from angler() in ranks.js. meet: the names of the famous fish that are here, all within a cast of the spot at (x, z), instead of any two
+  constructor(rand, time = 'dawn', { ease = 0, craft = .5, lady = 0, meet = null, x = 0, z = 0 } = {}) {
     this.ease = ease; this.craft = craft; this.sky = 'fair';
     this.rand = rand; this.time = time in TIDE ? time : 'dawn'; this.tide = TIDE[this.time];
     this.low = this.time !== 'midday';                  // low light: they feed in the shallows and at the top
     this.lies = lies(this.tide); this.from = null;
     this.lure = null; this.bite = null; this.fight = null; this.home = false; this.events = []; this.topIn = 4;
-    const here = [FAMOUS[3 + Math.floor(rand() * 3)], FAMOUS[Math.floor(rand() * 3)]], BEN = FAMOUS[6]; this.fish = [];
+    const here = meet ? meet.map(n => ({ ...FAMOUS.find(f => f.name === n), area: areaOf(x), home: { x, z } })) : [FAMOUS[3 + Math.floor(rand() * 3)], FAMOUS[Math.floor(rand() * 3)]], BEN = FAMOUS[6]; this.fish = [];
     for (let id = 0; id < COUNT; id++) {
       const big = here[id] || FISH[id], w = big ? big.w + (rand() * 2 - 1) * (big.by || .35) : this.ordinary();
-      const f = { id, w, len: lengthOf(w), x: 0, z: 0, y: 1, h: 0, speed: 0, turn: 0, state: 'hold', wait: 0, wary: 0, keen: 0, area: big ? big.area : AREAS[id - FISH.length] };
-      if (big?.name) { f.name = big.name; f.likes = big.likes; f.face = big.face; }
+      const f = { id, w, len: lengthOf(w), x: 0, z: 0, y: 1, h: 0, speed: 0, turn: 0, state: 'hold', wait: 0, wary: 0, keen: 0, area: big ? big.area : AREAS[id - FISH.length] ?? 1 };
+      if (big?.name) { f.name = big.name; f.likes = big.likes; f.face = big.face; if (big.home) f.haunt = big.home; }
       this.fish.push(f); this.choose(f); f.x = f.tx; f.z = f.tz; f.y = f.ty; f.h = this.upTide(); f.wait = rand() * 40;
     }
-    if (this.low && rand() < lady) {
+    if (!meet && this.low && rand() < lady) {
       const w = BEN.w + (rand() * 2 - 1) * BEN.by, f = { ...this.fish[0], id: COUNT, w, len: lengthOf(w), area: BEN.area, name: BEN.name, likes: BEN.likes, face: BEN.face, lie: null };
       this.fish.push(f); this.choose(f); f.x = f.tx; f.z = f.tz; f.y = f.ty; f.wait = 30;
     }
@@ -90,7 +90,7 @@ export class Water {
 
   // ---- where fish go
   choose(f) {
-    const r = this.rand, all = this.lies.filter(l => l.area === f.area && l !== f.lie), big = clamp((f.w - 4) / 4);
+    const r = this.rand, o = f.haunt, close = o ? this.lies.filter(l => l !== f.lie && Math.abs(Math.hypot(l.x - o.x, l.z - o.z) - 15) < 8) : [], all = close.length ? close : this.lies.filter(l => l.area === f.area && l !== f.lie), big = clamp((f.w - 4) / 4);
     let sum = 0;
     const score = all.map(l => {
       let q = l.q ** (1 + big);

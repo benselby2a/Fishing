@@ -1,5 +1,6 @@
 // The interface: title, readouts, control faces, cards and panels. It draws; js/input.js listens to the controls.
 import { T } from './text.js';
+import { CASTS } from './daily.js';
 import { ICONS, LURE_PICS, REEL } from './icons.js';
 import { MIN_CM, LUNKER } from './ranks.js';
 import { createMenu } from './menu.js';
@@ -129,7 +130,8 @@ export function createUI(root) {
     open('help', T.help, `<dl>${list.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>${mode === 'aim' ? `<button class="how" data-teach-me>${T.teach.again}</button>` : ''}<p>${T.helpSpots}</p><div class="safety"><h3>${T.helpReal}</h3><p>${T.safety}</p></div>`, { wide: true });
   }
   root.addEventListener('click', e => {
-    if (e.target.closest('[data-help]')) showHelp();
+    if (e.target.closest('[data-help]') && !ui.advice?.()) showHelp();      // while fishing, the tips come first, with a way on to the rest
+    if (e.target.closest('[data-full-help]')) showHelp();
     if (e.target.closest('[data-skip]')) emit('skip');
     if (e.target.closest('[data-teach-me]')) emit('teach');
   });
@@ -230,8 +232,9 @@ export function createUI(root) {
     // before each trip: where, with what, and how. o: from advise() in game.js
     showTips(o) {
       const M = T.tips, row = (k, v) => `<div><dt>${k}</dt><dd>${v}</dd></div>`;
-      open('tips', M.title, `<p class="when">${esc(o.place)}. ${esc(o.when)}</p><dl>${row(M.where, esc(o.where) + (o.named ? ' <b>' + esc(M.named(o.named)) + '</b>' : ''))}${row(M.lure, `<span class="hotlure"><span class="pic">${LURE_PICS[o.lure.id]?.() || ''}</span><b>${esc(o.lure.name)}</b></span>${esc(o.how)}`)}${row(M.big, M.lean)}</dl>
-        <button class="main" data-lure="${o.using ? '' : o.lure.id}">${o.using ? M.go : M.use(o.lure.name)}</button>${o.using ? '' : `<button class="how" data-lure="">${M.keep(o.keep)}</button>`}`);
+      const s = o.swim, who = s && s.fish.map(f => `<li class="${f.had ? 'had' : ''}"><b>${esc(f.name)}</b><i>${f.had ? M.had : M.about(f.lb)}</i><span>${esc(f.about)}</span></li>`).join('');
+      open('tips', s ? T.menu.swim : M.title, `<p class="when">${esc(o.place)}. ${esc(o.when)}</p>${s ? `<p class="intro">${esc(s.place)} ${esc(s.sky)} ${M.casts(s.casts)}</p><h3>${M.who}</h3><ul class="who">${who}</ul>` : ''}<dl>${row(M.where, esc(o.where) + (o.named ? ' <b>' + esc(M.named(o.named)) + '</b>' : ''))}${row(M.lure, `<span class="hotlure"><span class="pic">${LURE_PICS[o.lure.id]?.() || ''}</span><b>${esc(o.lure.name)}</b></span>${esc(o.how)}`)}${s ? '' : row(M.big, M.lean)}</dl>
+        <div class="acts"><button class="main" data-lure="${o.using ? '' : o.lure.id}">${o.using ? M.go : M.use(o.lure.name)}</button>${o.using ? '' : `<button class="how" data-lure="">${M.keep(o.keep)}</button>`}<button class="how full" data-full-help>${M.full}</button></div>`);
       layer.querySelectorAll('.tips [data-lure]').forEach(b => { b.onclick = () => { const id = b.dataset.lure; if (id) emit('lure', id); else close(); }; });
     },
     showSpots(list, current) {
@@ -275,8 +278,12 @@ export function createUI(root) {
     },
   };
   ui.menu = createMenu({ root, layer: $('.layer'), emit, open, close, esc, lbText, rankBar, setMode: m => ui.setMode(m), byKeys });
-  // 'casts left' in the swim of the day, or null
-  ui.casts = n => { const el = $('.casts'); el.hidden = n === null; root.classList.toggle('daily', n !== null); if (n !== null) text(el, T.menu.casts(n)); };
+  // the swim of the day (js/daily.js), or null: how many casts are left, and a mark for each one made
+  ui.casts = d => {
+    const el = $('.casts'); el.hidden = !d; root.classList.toggle('daily', !!d); if (!d) return;
+    const used = CASTS - d.left, gone = used - d.casts.length; el.classList.toggle('last', d.left === 1);      // gone: made before casts were noted down
+    el.innerHTML = `<b>${T.menu.casts(d.left)}</b><span aria-hidden="true">${Array.from({ length: CASTS }, (_, i) => `<i class="${i >= used ? 'unused' : d.casts[i - gone]?.end === 'caught' ? 'fish' : ''}"></i>`).join('')}</span>`;
+  };
   root.classList.add('ui'); ui.setMode('title'); ui.setSound(true); ui.tension(0, 1); ui.interest(0); ui.ringLabel('');
   return ui;
 }
