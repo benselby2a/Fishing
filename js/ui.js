@@ -198,10 +198,13 @@ export function createUI(root) {
       if (none) return;
       point(needles.power, v); text(el.querySelector('em'), v < .38 ? T.power.soft : v > .62 ? T.power.hard : T.power.good);
     },
-    tension(v, stamina = 1) {
-      v = clamp01(v); point(needles.tension, v);
-      const zone = v < .13 ? 'slack' : v < .68 ? 'good' : v < .855 ? 'high' : 'over', el = $('.tension');
-      set('zone', zone, () => { el.dataset.zone = zone; text(el.querySelector('em'), T.tension[zone]); });
+    // safe: where yellow starts, which moves with what the fish is doing; red is the last of it
+    tension(v, stamina = 1, safe = .68, hot = .17, winding = true) {
+      v = clamp01(v); safe = Math.round(safe * 100) / 100; const red = Math.min(.97, safe + hot); point(needles.tension, v);
+      const zone = v < .13 ? 'slack' : v < safe ? 'good' : v < red ? 'high' : 'over', el = $('.tension');
+      const word = !winding && (zone === 'high' || zone === 'over') ? 'let' : zone;
+      set('zone', zone, () => { el.dataset.zone = zone; }); set('word', word, () => text(el.querySelector('em'), T.tension[word]));
+      set('safe', safe, () => [['good', 13, safe * 100], ['warn', safe * 100 + .8, red * 100], ['bad', red * 100 + .8, 100]].forEach(([c, a, b]) => el.querySelector('.arc .' + c).setAttribute('stroke-dasharray', `0 ${a} ${Math.max(0, b - a)} 200`)));
       set('strain', Math.round(clamp01((v - .62) / .3) * 20) / 20, s => root.style.setProperty('--strain', s));
       set('tens', Math.round(v * 20) * 5, n => el.setAttribute('aria-valuenow', n));
       set('stam', Math.round(clamp01(stamina) * 100), n => { el.querySelector('.stamina i').style.transform = `scaleX(${n / 100})`; });

@@ -42,6 +42,8 @@ export function createTutorial({ ui, onEnd }) {
       wound += wind * dt;
       if (step === 'wind' && wound > 2) go('twitch');
       if (step === 'twitch' && wait && (wait += dt) > .8) { wait = 0; water.offer(); }
+      if (water.bite) water.bite.window = Infinity;           // any fish waits for you to strike, and if one slips off another comes
+      else if (step === 'strike' && (wait += dt) > 1.2) { wait = 0; water.offer(); }
       return Math.hypot(l.x - from.x, l.z - from.z) < 8 ? 0 : wind;
     },
     // nothing is lost while you are learning

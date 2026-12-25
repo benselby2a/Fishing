@@ -2,7 +2,7 @@
 import { SPOTS, LEDGE_Y, EYE, clamp, lerp, wrap, cover, landing, shore, mulberry } from './strait.js';
 import { FAMOUS, HOME_AT, Water, LURES } from './bass.js';
 import { load, store, record, gotAway } from './save.js';
-import { LEAP } from './fight.js';
+import { LEAP, RIG } from './fight.js';
 import { LUNKER, angler, progress } from './ranks.js';
 import { tipFor } from './tips.js';
 import { SKIES, today, swimOf, dayOf, ANGLER } from './daily.js';
@@ -127,7 +127,7 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
       else if (e.type === 'jump') { scenery.ripple(e.x, e.z, .4 + big * .4); say(GAME.jump, ''); }
       else if (e.type === 'run') { scenery.ripple(e.x, e.z, .8); if (e.w > 3) say(GAME.run, ''); }
       else if (e.type === 'shake') view.kick(.35);
-      else if (e.type === 'roll') breach(water.fight.fish, .12 + big * .2, .25 + big * .2);
+      else if (e.type === 'roll') { if (water.fight) breach(water.fight.fish, .12 + big * .2, .25 + big * .2); }      // it may have been netted in the same moment
       else if (e.type === 'dive') { if (water.fight?.fish.y < .9) breach(water.fight.fish, .15 + big * .3, .5); else scenery.ripple(e.x, e.z, .6 + big * .4); view.kick(.5); say(GAME.dive, ''); }
       else if (e.type === 'snag') say(mode === 'fight' ? GAME.making : GAME.caughtUp, mode === 'fight' ? '' : GAME.free);
     }
@@ -271,10 +271,10 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
       const f = water.fight; f.lean = input.lean; water.update(dt, { wind, twitch: false, from });
       const fish = f.fish; s.follow = { x: fish.x, y: 0, z: fish.z }; s.zoom = f.mood === 'thrash' ? 1 : .7; s.lean = input.lean; s.lift = .1 + f.tension / f.limit * .12; s.slack = f.tension < .3 ? .4 : 0; s.bend = clamp(.1 + f.tension / f.limit * .9);
       if (f.mood !== 'thrash') s.mark = { x: fish.x, z: fish.z, a: .55, warm: 0 };
-      ui.tension(clamp(f.tension / f.limit, f.mood === 'thrash' ? .16 : 0), f.stamina); ui.fishOut(Math.max(1, feet(f.dist))); sound.drag(f.giving ? clamp((f.tension / f.limit - .55) * 2.2, .15, 1) : 0);
+      ui.tension(clamp(f.tension / f.limit, f.mood === 'thrash' ? .16 : 0), f.stamina, f.safe, RIG.hot, wind > .4); ui.fishOut(Math.max(1, feet(f.dist))); sound.drag(f.giving ? clamp((f.tension / f.limit - .55) * 2.2, .15, 1) : 0);
       if ((wake += dt * (.5 + fish.speed)) > .5) { wake = 0; if (fish.y < 1) scenery.ripple(fish.x, fish.z, clamp(.7 - fish.y * .6, .1, .7)); }
-      if ((hud += dt) > .25) { hud = 0; const word = f.mood === 'thrash' ? GAME.ease : f.snagged ? GAME.leanOut : f.tension < .25 && f.dist > 3 ? GAME.slackLine : f.tension > f.limit * .8 ? GAME.tooHard : Math.abs(f.side || 0) > .45 && f.mood === 'run' ? (f.side > 0 ? GAME.leanLeft : GAME.leanRight) : f.giving ? GAME.letRun : f.mood === 'rest' ? GAME.windNow : ''; if (!lesson.on) ui.coach(word);
-        lesson.fight(f, input.lean, word === GAME.ease || word === GAME.tooHard || word === GAME.letRun ? 'stop' : word === GAME.leanLeft ? 'left' : word === GAME.leanRight ? 'right' : word === GAME.leanOut ? 'snag' : ''); }
+      if ((hud += dt) > .25) { hud = 0; const word = f.mood === 'thrash' ? GAME.ease : f.snagged ? GAME.leanOut : f.tension < .25 && f.dist > 3 ? GAME.slackLine : f.tension > f.limit * .8 ? GAME.tooHard : f.mood === 'run' && f.over > .15 && wind > .5 ? GAME.stop : Math.abs(f.side || 0) > .45 && f.mood === 'run' ? (f.side > 0 ? GAME.leanLeft : GAME.leanRight) : f.giving ? GAME.letRun : f.mood === 'rest' ? GAME.windNow : ''; if (!lesson.on) ui.coach(word);
+        lesson.fight(f, input.lean, word === GAME.ease || word === GAME.tooHard || word === GAME.letRun || word === GAME.stop ? 'stop' : word === GAME.leanLeft ? 'left' : word === GAME.leanRight ? 'right' : word === GAME.leanOut ? 'snag' : ''); }
       if (lesson.on && f.result) lesson.fight(f, 0, '');
       if (f.result) lost(f.result); else if (f.canLand) { land(); s.lure = { x: fish.x, y: 0, z: fish.z, h: 0, speed: 0 }; }
       const air = f.mood === 'thrash' && f.toss - f.left > LEAP.rise && f.toss - f.left < LEAP.rise + LEAP.fly, k = clamp(.25 + fish.w / 20, 0, .85);

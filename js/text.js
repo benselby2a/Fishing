@@ -22,7 +22,7 @@ export const T = {
   strikeNow: 'Strike!',
 
   line: 'Line tension', fish: 'Fish',
-  tension: { slack: 'Slack: wind', good: 'Good', high: 'Easy now', over: 'Let it run' },
+  tension: { slack: 'Slack: wind', good: 'Good', high: 'Ease off', over: 'Stop winding', let: 'Let it run' },
   power: { name: 'Casting power', soft: 'Soft', good: 'Just right', hard: 'Hard' },
   follow: 'Nothing following', interested: 'Something is following', keen: 'It’s right behind it',
   advice: { slower: 'Wind slower', faster: 'Wind faster', pause: 'Let it pause', twitch: 'Give it a twitch', cover: 'Good water, fish close', sawing: 'Stop winding: it’ll snap', snagLeft: 'Snagged: twitch left', snagRight: 'Snagged: twitch right', good: 'That’s the way' },
@@ -45,14 +45,14 @@ export const T = {
     ['Cast', 'Hold Cast, tip the phone back, flick it forward, lift your thumb. Or pull down on Cast, flick up and let go.'],
     ['Wind', 'Turn the reel handle with your thumb, or hold its middle for a steady wind. Vary it: pause, then twitch left or right, by button or with a small flick of the phone that way. Twitching also steers it round rocks, and frees it if it snags.'],
     ['Strike', 'When a bass hits, jerk the phone up sharply, swipe up, or tap Strike. Too soon and you pull it away.'],
-    ['Fight', 'Wind when it tires. Stop when the gauge goes red. Drag left or right, or tilt the phone, to turn its head.'],
+    ['Fight', 'Wind while the needle is in the green. When yellow and red slide left, stop, but never let the line go slack. Drag left or right, or tilt the phone, to turn its head.'],
   ],
   helpKeys: [
     ['Aim', 'Arrow keys or WASD. Tap for a nudge, hold to go further. Or drag the view.'],
     ['Cast', 'Hold Space and let go near the middle mark. Or drag down on Cast, flick up and release.'],
     ['Wind', 'Hold R or Space, with Shift to go faster, or roll the mouse wheel. The left and right arrows twitch the lure. Vary it, and pause. Twitching also steers it round rocks, and frees it if it snags.'],
     ['Strike', 'When a bass hits, press Space or Enter, or click Strike. Too soon and you pull it away.'],
-    ['Fight', 'Wind when it tires. Stop when the gauge goes red. A and D lean the rod to turn its head.'],
+    ['Fight', 'Wind while the needle is in the green. When yellow and red slide left, stop, but never let the line go slack. A and D lean the rod to turn its head.'],
   ],
   helpSpots: 'Bass sit behind rocks, by the bridge pier and at the edges of weed, facing the tide. Cast past them and bring the lure by.',
   helpReal: 'For real',
@@ -69,7 +69,7 @@ export const T = {
   },
   castOf: n => `Cast ${n} ft`, toGo: n => `${n} ft out`, fishOut: n => n ? `Fish ${n} ft out` : 'Fish at the net',
   depth: { top: 'On top', down: n => `${n} ft down`, on: ', on the bottom', off: n => `, ${n} ft off the bottom` },
-  tips: { title: 'Word from the locals', full: 'Full help', who: 'Who’s about today', about: lb => `about ${lb} lb`, had: 'You’ve had this one', casts: n => n < 1 ? 'This is your last cast.' : n === 1 ? 'One cast left, so make it count.' : `You have ${n} casts${n < 8 ? ' left' : ''}, and the biggest bass counts.`, where: 'Where', lure: 'Hot lure', how: 'How', big: 'For a big one', lean: 'When it runs one way, lean the other. Ease off when it nears the red.', named: n => `${n} has been seen there.`, use: n => `Fish with the ${n.toLowerCase()}`, keep: n => `Keep the ${n.toLowerCase()}`, go: 'Start fishing' },
+  tips: { title: 'Word from the locals', full: 'Full help', who: 'Who’s about today', about: lb => `about ${lb} lb`, had: 'You’ve had this one', casts: n => n < 1 ? 'This is your last cast.' : n === 1 ? 'One cast left, so make it count.' : `You have ${n} casts${n < 8 ? ' left' : ''}, and the biggest bass counts.`, where: 'Where', lure: 'Hot lure', how: 'How', big: 'For a big one', lean: 'When it runs one way, lean the other. Stop winding when yellow and red slide left.', named: n => `${n} has been seen there.`, use: n => `Fish with the ${n.toLowerCase()}`, keep: n => `Keep the ${n.toLowerCase()}`, go: 'Start fishing' },
   strengths: { draw: 'Attracts', set: 'Hooks', keep: 'Holds' }, outOf: (n, w) => `${w}: ${n} out of 5`,
   updating: 'New version. Back in a moment',
   menu: {
@@ -112,7 +112,7 @@ export const T = {
     cast: { motion: 'Hold Cast, tip the phone back, flick it forward, then lift your thumb.', touch: 'Pull down on Cast, then flick up and let go.', keys: 'Hold Space. Let go when the needle is near the middle.' },
     wind: { touch: 'Turn the handle in circles with your thumb. Or just hold the middle.', keys: 'Hold R or Space to wind. Shift is faster.' },
     twitch: { touch: 'Stop now and then, and twitch left or right. Bass like a wounded fish.', keys: 'Stop now and then, and press the left or right arrow. Bass like a wounded fish.' },
-    fight: { touch: 'Wind when it tires. In the red, stop and let it run.', keys: 'Wind when it tires. In the red, stop and let it run.' },
+    fight: { touch: 'Wind in the green. When yellow and red slide left, stop and let it run.', keys: 'Wind in the green. When yellow and red slide left, stop and let it run.' },
     lean: { touch: 'Drag left or right to lean the rod against it.', motion: 'Tilt the phone or drag sideways to lean the rod against it.', keys: 'A and D lean the rod against it.' },
   },
 };

@@ -24,7 +24,7 @@ for (let i = 0; i < 30 * 240 && g.lesson.on; i++) {
   if (st === 'cast' && g.mode === 'aim') input.fire('flick', { power: .95 });
   if (st === 'wind' || st === 'fight') input.wind = 2.5;
   if (st === 'twitch' && i % 50 === 0) input.fire('twitch');
-  if (st === 'strike' && g.water.bite.t > 6) input.fire('strike');
+  if (st === 'strike' && g.water.bite?.t > 6) input.fire('strike');
   if (st === 'catch' && g.mode === 'catch') ui.fire('release');
   if (st === 'done') ui.fire('skip');
   step();
