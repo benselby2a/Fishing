@@ -75,6 +75,7 @@ await step('light');
 going = true; requestAnimationFrame(t => { last = t; frame(t); window.loading?.done(); });
 // a phone may take back the memory the sky and water were painted in while you are elsewhere, with or without saying so; if it never gives the canvas back, start afresh
 canvas.addEventListener('webglcontextrestored', () => { scenery.repaint(); redraw = 3; });
+addEventListener('pageshow', e => { if (e.persisted) location.reload(); });       // back from one of the other places by the browser's own button
 const check = () => { if (document.hidden) return; if (renderer.getContext().isContextLost()) return location.reload(); if (scenery.lost) { scenery.repaint(); redraw = 3; } };
 setTimeout(check, 2500);
 // a new version starts at once from the main menu. Between casts it is offered, and starts by itself if nobody answers for a while. Never out of sight, when a phone may refuse to paint, in the lesson,

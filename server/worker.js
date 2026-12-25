@@ -1,6 +1,7 @@
 // The Christmas Bass Challenge high score board: one Durable Object holding a few small tables. Rules for what may go in are the game's own (js/boardrules.js).
 //   GET  /scores?day=2026-12-24  ->  { day: [{ name, oz, lure, spot, scenario, fish, ts, n, total }], all: [...], places: { menai: { ..., ts } }, days: ['2026-12-24', ...] }
 //        days: every day with a score on it, oldest first. day and all: the best of each name, heaviest first. places: the biggest ever at each place in js/scenarios.js that has had one
+//        away from the Menai Strait oz is points, as js/scenarios.js has it, and there is no all-time table, only the biggest at the place
 //        ts: when it was caught, in ms. n, total: how many bass the day's casts brought, and their weight together in oz (0: not known)
 //   POST /scores { name, device, oz, lure, spot, day|null, scenario, fish, at, n, total }  ->  { ok, rank }, or 409 { suggestion } if the name is somebody else's (not while SHARED).
 //        All time keeps a name's biggest; a day keeps its latest swim, whatever it weighed
@@ -61,11 +62,12 @@ export class Board extends DurableObject {
     }
     if (!own) this.sql.exec('INSERT INTO names (key, owner) VALUES (?, ?)', key, device);
     const day = e.day || '', had = this.sql.exec('SELECT oz, total, ts FROM best WHERE key = ? AND day = ?', key, day).toArray()[0], old = had?.oz || 0;
-    const goes = !had || (day && e.at !== had.ts ? e.at > had.ts : e.oz > old || e.oz === old && e.total > had.total);
+    const goes = !day && e.scenario !== HOME ? false : !had || (day && e.at !== had.ts ? e.at > had.ts : e.oz > old || e.oz === old && e.total > had.total);
     if (goes) this.sql.exec('INSERT OR REPLACE INTO best (key, day, name, oz, lure, spot, ts, scenario, fish, n, total) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', key, day, e.name, e.oz, e.lure, e.spot, e.at, e.scenario, e.fish, e.n, e.total);
     const here = this.sql.exec('SELECT oz FROM places WHERE scenario = ? AND key = ?', e.scenario, key).toArray()[0]?.oz || 0;      // everybody's best at each place, so that if one is taken off the next is there
     if (e.oz > here) this.sql.exec('INSERT OR REPLACE INTO places (scenario, key, name, oz, lure, spot, ts, fish) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', e.scenario, key, e.name, e.oz, e.lure, e.spot, e.at, e.fish);
     this.sql.exec("DELETE FROM best WHERE day != '' AND ts < ?", now - 60 * 864e5);
+    if (!day && e.scenario !== HOME) return { status: 200, ok: true, rank: 1 + this.sql.exec('SELECT COUNT(*) AS n FROM places WHERE scenario = ? AND oz > ?', e.scenario, Math.max(e.oz, here)).one().n };
     const oz = goes ? e.oz : old;
     return { status: 200, ok: true, rank: 1 + this.sql.exec('SELECT COUNT(*) AS n FROM best WHERE day = ? AND oz > ?', day, oz).one().n };
   }

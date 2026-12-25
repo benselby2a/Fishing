@@ -1,7 +1,7 @@
 // Every word the player reads in the interface. British, dry, brief. No emoji.
 export const T = {
   name: 'Christmas Bass Challenge',
-  strap: 'Lure fishing from the rocks of the Menai Strait',
+  strap: 'Bass, mackerel, pike and tuna',
   times: [
     { id: 'dawn', name: 'Dawn', tide: 'A good flood, running east' },
     { id: 'midday', name: 'Midday', tide: 'Nearly slack. Gentle, and a bit slow' },
@@ -15,7 +15,7 @@ export const T = {
   padName: 'Cast: pull down, then flick up and let go',
   arrows: { up: 'Aim further out', down: 'Aim closer in', left: 'Aim left', right: 'Aim right' },
   aimGroup: 'Aim',
-  changeLure: 'Tackle box: change lure', tackle: 'Tackle box', buttons: { menu: 'Main menu', home: 'Menu', spots: 'Move spot', log: 'Logbook', help: 'Help' },
+  changeLure: 'Tackle box: change lure', tackle: 'Tackle box', buttons: { menu: 'Main menu', home: 'Menu', log: 'Logbook', help: 'Help' },
   soundOn: 'Sound is on', soundOff: 'Sound is off',
   keys: { cast: 'Space', twitch: 'T', strike: 'Enter', reel: 'R' },
   strikeNow: 'Strike!',
@@ -27,7 +27,7 @@ export const T = {
   follow: 'Nothing following', interested: 'Something is following', keen: 'It’s right behind it',
   advice: { slower: 'Wind slower', faster: 'Wind faster', pause: 'Let it pause', twitch: 'Give it a twitch', cover: 'Good water, fish close', sawing: 'Stop winding: it’ll snap', snagLeft: 'Snagged: twitch left', snagRight: 'Snagged: twitch right', good: 'That’s the way' },
 
-  lures: 'Lures', spots: 'Move spot', close: 'Close', chosen: 'In use', here: 'You are here',
+  lures: 'Lures', close: 'Close', chosen: 'In use',
 
   put: 'Put it back', best: 'New best', lunkerTag: 'Lunker', bass: 'European sea bass', latin: 'Dicentrarchus labrax',
   bestBy: w => `New best, by ${w}`, off: w => `${w} off your best`, next: (name, lb) => lb ? `Next: ${name}, ${lb} lb` : `Next: ${name}`, yourBest: w => `Your best: ${w}`,
@@ -78,19 +78,22 @@ export const T = {
     graphics: { name: 'Graphics', high: 'High', low: 'Low', about: { high: 'The full scenery.', low: 'Plainer scenery, but smoother and easier on the battery.' } },
   },
   menu: {
-    version: n => `Version ${n}`, when: 'When', where: 'Where', with: 'Lure',
-    name: 'Main menu', learn: 'How to fish', learnFirst: 'Learn to fish', learnMore: 'New here? Start with this.<br>Two minutes, one easy fish', freeMore: 'Pick your spot, time and tackle.<br>As many casts as you like', scores: 'High scores', swim: 'Three cast daily challenge', casts: n => n === 1 ? 'Last cast' : `${n} casts left`,
+    version: n => `Version ${n}`, when: 'When', loc: 'Where', where: 'Swim', with: 'Lure',
+    name: 'Main menu', learn: 'How to fish', learnFirst: 'Learn to fish', learnMore: 'New here? Start with this.<br>Two minutes, one easy fish', freeMore: 'Pick a place and a swim.<br>As many goes as you like', scores: 'High scores', swim: 'Three cast daily challenge', casts: n => n === 1 ? 'Last cast' : `${n} casts left`,
     rule: () => 'The same water for everyone', left: (n, best) => `${n} ${n === 1 ? 'cast' : 'casts'} left${best ? `. Best so far: ${best}` : ''}`, over: best => best ? `Done for today: ${best}<br>See your casts, or start again` : 'Done for today, with a blank.<br>See your casts, or start again',
     skies: { dawn: { fair: 'Dawn, fair', mist: 'Dawn, in mist', snow: 'Dawn, snow about', still: 'Dawn, flat calm' }, midday: { fair: 'Midday, fair', snow: 'Midday, snow about', still: 'Midday, flat calm' }, evening: { fair: 'Evening, fair', snow: 'Evening, snow about', still: 'Evening, flat calm' } },
+    locations: { menai: ['Menai Strait', 'Sea bass on lures, from the rocks'], martins: ['Guernsey', 'Mackerel off the rocks at St Martin’s Point. Three minutes, as many as you can'], broads: ['Norfolk Broads', 'Pike from the old staging. Six casts, right up to your feet'], falmouth: ['Off Falmouth', 'Bluefin tuna, from the boat. Find one, then wear it out'] },
+    rules: { martins: 'Three minutes, heaviest total wins', broads: 'Three casts, heaviest total wins', falmouth: 'The same tuna for all, fastest wins' }, away: 'Daily challenge', overAway: s => s ? `Done for today: ${s}<br>See how you did, or start again` : 'Done for today, with nothing landed.<br>See how you did, or start again',
+    tomorrow: n => `Tomorrow: ${n}`, tryIt: 'Practise', topAway: 'Best today',
     topDay: 'Biggest fish today', topHaul: 'Biggest haul today', topAll: 'Biggest fish of all time', yourDay: 'Your best today', yourAll: 'Your best ever', nobody: 'Nobody on the board yet',
-    today: 'Today', dayBefore: 'The day before', dayAfter: 'The day after', tabs: { day: 'Daily challenge', all: 'All time', place: 'By place' }, yours: w => `Yours: ${w}`, yoursNone: 'You’re not on this one yet.', loading: 'Fetching the board', offline: 'The board can’t be reached. Your catches are kept, and go up when it can.',
-    placeNone: 'Nobody yet. The first bass takes it.', placeNoneYours: 'You’ve had nothing here yet.', you: 'You', notUp: 'Not on the board yet',
+    today: 'Today', dayBefore: 'The day before', dayAfter: 'The day after', tabs: { day: 'Daily', all: 'Bass, all time', place: 'By place' }, yours: w => `Yours: ${w}`, yoursNone: 'You’re not on this one yet.', loading: 'Fetching the board', offline: 'The board can’t be reached. Your catches are kept, and go up when it can.',
+    placeNone: 'Nobody yet. The first to catch takes it.', placeNoneYours: 'You’ve had nothing here yet.', you: 'You', notUp: 'Not on the board yet',
     nameTitle: 'Your name', nameFirst: 'Your first bass', nameUpload: 'What shall we call you? From now on your best catches are uploaded to the high scores under this name, where anyone can see it. A nickname will do. If not now, you can add it in the logbook.',
     nameLate: 'Your best catches so far go up on the high scores under this name, where anyone can see it, and so do new ones. A nickname will do.', nameAs: n => `Fishing as ${n}`, nameNone: 'Your catches aren’t on the high scores yet.', nameAdd: 'Add your name', order: 'Rank by', orders: { oz: 'Biggest fish', total: 'Total catch' }, heads: ['Player', 'Biggest', 'Bass', 'Total'], bassOf: n => n ? `${n} bass` : '', inAll: w => `${w} in all`, nameHere: 'Add a name, and your best catches so far go up here.', namePut: 'Your name', nameSave: 'Save my name',
     renamed: n => `You’re ${n}`, renamedWhy: 'Somebody already had that name on the high scores.', nameWhy: 'Shown on the high score board, where anyone can see it. A nickname will do.', badName: 'Try another name.', later: 'Not now',
     seeBoard: 'Today’s high scores', again: 'Start again', againTitle: 'Start again?', againKeep: 'Keep my score', againLose: w => `<b>Your ${w} comes off today’s high scores straight away.</b> You won’t be on them again until you’ve finished all three new casts, and you can’t get it back.`, againStays: 'Your all-time best stays.', partWay: (w, n) => `${w ? `Yours so far: ${w}. ` : ''}It goes up here once you’ve made your last ${n === 1 ? 'cast' : `${n} casts`}.`, againBlank: 'Three new casts, in the same water.',
     forgetTitle: 'Remove your scores?', forgetWhy: n => `<b>Every score under the name ${n} comes off the board: each day’s and all time.</b> You can’t get them back. Your logbook stays, and new catches still go up.`, forgetYes: 'Remove them', forgetNo: 'Keep them', forgetting: 'Removing…', forgetFailed: 'Couldn’t reach the high scores, so nothing was removed. Try again in a moment.',
-    done: 'That’s your three', ends: { none: 'Nothing', missed: 'Missed it', lost: 'Got away', snapped: 'Snapped off' }, castOf: ft => `${ft} ft cast`, sum: (n, all, w) => n ? `${n} bass from ${all} ${all === 1 ? 'cast' : 'casts'}${n > 1 ? `, ${w} in all` : ''}` : `No bass from ${all} casts`, blank: 'A blank', blankMore: 'It happens to everyone. There’s a new challenge tomorrow.', placed: n => `${n === 1 ? 'Top of' : `Number ${n} on`} today’s high scores`, isUp: 'It’s on the high scores', goingUp: 'Putting it on the high scores', upLater: 'The high scores can’t be reached. It goes up by itself when they can.', upNoName: 'Not on the high scores yet, as you’ve no name there.', back: 'Main menu', tomorrow: 'A new challenge at midnight. You can go on fishing for the all-time board.',
+    done: 'That’s your three', ends: { none: 'Nothing', missed: 'Missed it', lost: 'Got away', snapped: 'Snapped off' }, castOf: ft => `${ft} ft cast`, sum: (n, all, w) => n ? `${n} bass from ${all} ${all === 1 ? 'cast' : 'casts'}${n > 1 ? `, ${w} in all` : ''}` : `No bass from ${all} casts`, blank: 'A blank', blankMore: 'It happens to everyone. There’s a new challenge tomorrow.', placed: n => `${n === 1 ? 'Top of' : `Number ${n} on`} today’s high scores`, isUp: 'It’s on the high scores', goingUp: 'Putting it on the high scores', upLater: 'The high scores can’t be reached. It goes up by itself when they can.', upNoName: 'Not on the high scores yet, as you’ve no name there.', back: 'Main menu', midnight: 'A new challenge at midnight. You can go on fishing for the all-time board.',
     onBoard: { day: n => `Number ${n} today`, all: n => `Number ${n} of all time` },
   },
 

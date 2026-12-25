@@ -41,7 +41,7 @@ export function createUI(root) {
     <button class="lurechip" data-part="bag" data-button="lures" aria-label="${T.changeLure}"><span class="pic"></span><span class="name"></span></button>
     <div class="casts" hidden></div>
     <div class="icons">
-      ${icon('spots', T.buttons.spots).replace('<button', '<button data-part="bag"')}${icon('menu', T.buttons.menu, 'home').replace('</button>', `<span>${T.buttons.home}</span></button>`)}
+      ${icon('menu', T.buttons.menu, 'home').replace('</button>', `<span>${T.buttons.home}</span></button>`)}
       ${icon('sound', T.soundOn)}${icon('help', T.buttons.help, '', 'data-help')}
     </div>
   </div>
@@ -233,10 +233,6 @@ export function createUI(root) {
       open('tips', s ? T.menu.swim : M.title, `<p class="when">${esc(o.place)}. ${esc(o.when)}</p>${s ? `<p class="intro">${esc(s.place)} ${esc(s.sky)} ${M.casts(s.casts)}</p>` : ''}${who ? `<h3>${M.who}</h3><ul class="who">${who}</ul>` : ''}<dl>${row(M.where, esc(o.where) + (o.named ? ' <b>' + esc(M.named(o.named)) + '</b>' : ''))}${row(s ? M.set : M.lure, `<span class="hotlure"><span class="pic">${(LURE_PICS[o.lure.id]?.() || '').replace(/(id="|url\(#|href="#)/g, '$1tip-')}</span><b>${esc(o.lure.name)}</b></span>${esc(o.how)}`)}${s ? '' : row(M.big, M.lean)}</dl>
         <div class="acts"><button class="main" data-lure="${o.using ? '' : o.lure.id}">${o.using ? (o.begun ? M.goOn : M.go) : M.use(o.lure.name)}</button>${o.using ? '' : `<button class="how" data-lure="">${M.keep(o.keep)}</button>`}${o.again ? `<button class="how full" data-full-help>${M.full}</button>` : ''}</div>`);
       layer.querySelectorAll('.tips [data-lure]').forEach(b => { b.onclick = () => { const id = b.dataset.lure; if (id) emit('lure', id); else close(); }; });
-    },
-    showSpots(list, current) {
-      open('spots', T.spots, choices(list, idOf(current), s => `<span class="words"><b>${esc(s.name)}</b><small>${esc(s.about)}</small>${s.id === idOf(current) ? `<em>${T.here}</em>` : ''}</span>`));
-      choose('spot');
     },
     // now: { hand, graphics, CHOICES }, from settings.js. fish: there is one on. from the main menu, main: { name, gone }: whose scores can be taken off, and whether they just have been
     showPause(now, fish, main) {

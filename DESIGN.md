@@ -79,8 +79,10 @@ The game restarts itself for a new version (`js/update.js`). It only notices one
 ## Lures and famous fish
 `LURES` in `js/bass.js` gives each lure `draw`, `set` and `keep` out of 5 (9 in all); the bars on the lure list are these, and `POWER` and `grip` in `js/fight.js` are what they do. `FAMOUS` holds the named fish, all over 8 lb: two are about on any trip and three on a daily challenge, Big Ben now and then. New ones go at the end of the list, with a line each in `gametext.js` (twice), `museumtext.js` and `ranks.js`, and a picture. Bearded Matt’s goatee (`js/beard.js`) goes on with the hat.
 
-## places/ (being built; no way in from the menu)
-Open `places/index.html?place=martins|broads|falmouth` by hand. Also `&time=dawn|midday|evening`, `&sky=`, `&q=0..2`, and `&look` to look about with no game.
+## places/ (away from the Menai Strait)
+A location (`js/scenarios.js`) has its own fish, way of playing and scores; a swim is a spot within one, and only the Menai Strait has more than one. The main menu asks for the location, then the swim; neither can be changed once fishing.
+`js/challenge.js` moves the daily challenge round the four locations from 26 December 2026 (St Martin's Point first), never the same two days running. Menai days are the game's own three casts; the others are a page of their own, `places/index.html?daily`, and `?practice` is tomorrow's rules and light with other fish, off the record. Only daily scores from there go on the board, as points: ounces, or for the tuna tenths of a second left of an hour, so that most is always best. The server refuses a day's score from anywhere but that day's place.
+To go fishing: `?place=martins|broads|falmouth`. Also `&time=dawn|midday|evening`, `&sky=`, `&q=0..2`, and `&look` to look about with no game.
 Nothing in `js/` knows about it, and it only imports from `js/`, so work here never sets off the update message.
 - Rules, no three.js, tested in Node: `martins.js` (mackerel off St Martin's Point, Guernsey: three minutes, six hooks), `broads.js` and `pikefight.js` (pike), `falmouth.js` (bluefin tuna).
 - Scenery: `martinsview.js`, `broadsview.js`, `falmouthview.js`; `cornwall.js` draws distant coast, lighthouse, castle and cottages for more than one place; `chesilview.js` is spare. `stage.js` is sky, sun, sea and spray for any of them; `sea.js` is the live water with real swell.
@@ -118,5 +120,5 @@ Nothing in `js/` knows about it, and it only imports from `js/`, so work here ne
 - The line catches on any rock or pier it meets while you wind (`across` in `js/bass.js`): rocks count as `SEEN` times their waterline, which is how wide they look. A rock just worked free of is left out for four seconds, or two close together could keep the lure for ever.
 - The shad settles at `SWIMS` metres at an ordinary winding pace; slower and it sinks, faster and it rises.
 - Sharing: iPhones get the picture alone, as WhatsApp drops it when words come too. The day's best is kept for the end-of-day button. `preview.jpg` is what a pasted link shows.
-- A twitch moves the rod first; the lure follows `PULL` seconds later (`js/game.js`). `menu.trip` picks when, where and which lure; the Tackle box and Move spot also work with a line out (the daily challenge keeps its spot and its lure: `swimOf` sets both from the date).
+- A twitch moves the rod first; the lure follows `PULL` seconds later (`js/game.js`). `menu.trip` picks the location, the swim, when, and which lure; the Tackle box also works with a line out (the daily challenge keeps its spot and its lure: `swimOf` sets both from the date).
 - Sky, waves, rock and tide are painted once on the graphics chip (`bake` in `js/air.js`), and an iPhone may throw them away while you are in another app, which leaves a black sky. `scenery.repaint()` paints them all again: when the canvas comes back, or when `scenery.lost` says so on return. For the same reason the game never restarts itself for an update while out of sight.

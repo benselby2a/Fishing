@@ -33,8 +33,8 @@ export function createBoard(api = API) {
     // whether you took your score off that day, or off 'all' time
     removed: k => !!me.gone[k],
     // a catch: kept only if it beats your best for the day or the place
-    add({ w, lure, spot, day, scenario = HOME, fish = '', at = Date.now(), n = 0, total = 0, since = at }) {
-      const oz = Math.round(w * 16), waits = k => Math.max(me.sent[k] || 0, ...me.waiting.filter(e => slot(e) === k).map(e => e.oz));
+    add({ w, lure, spot, day, scenario = HOME, fish = '', at = Date.now(), n = 0, total = 0, since = at, points }) {      // points: in place of w, away from the Menai Strait (js/scenarios.js)
+      const oz = points ?? Math.round(w * 16), waits = k => Math.max(me.sent[k] || 0, ...me.waiting.filter(e => slot(e) === k).map(e => e.oz));
       for (const d of day ? [day, null] : [null]) { if (since <= (me.gone[d || 'all'] || 0)) continue;       // you took it off yourself
         const k = d || scenario, bare = d && n && oz === waits(k) && tables?.days && tables.day.some(r => r.name === me.name && r.oz === oz && !r.n);       // sent before the board kept count
         if (oz > waits(k) || bare) me.waiting = me.waiting.filter(e => slot(e) !== k).concat({ oz, lure, spot, day: d, scenario, fish, at, ...(d && n && { n, total }) }); }
@@ -66,8 +66,8 @@ export function createBoard(api = API) {
           if (!r || r.status === 429 || r.status >= 500) break;
           me.waiting = me.waiting.filter(x => x !== e);
           if (r.status !== 200) continue;
-          const most = Math.max(0, ...Object.keys(me.sent).filter(k => !isDay(k)).map(k => me.sent[k])); ok = true; if (!e.day || me.drop !== e.day) me.sent[slot(e)] = e.oz;
-          if (e.day) rank.day = r.data.rank; else if (e.oz > most) rank.all = r.data.rank;       // best for a place, but not your best of all: nothing to say
+          const most = (e.scenario || HOME) === HOME ? me.sent[HOME] || 0 : Infinity; ok = true; if (!e.day || me.drop !== e.day) me.sent[slot(e)] = e.oz;
+          if (e.day) rank.day = r.data.rank; else if (e.oz > most) rank.all = r.data.rank;       // only bass have an all-time table; the other places keep their one best
         }
         for (const d in me.sent) if (isDay(d) && d < dayOf(Date.now() - 1728e5)) delete me.sent[d];
         for (const d in me.gone) if (isDay(d) && d < dayOf(Date.now() - 1728e5)) delete me.gone[d];

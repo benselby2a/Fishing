@@ -6,6 +6,7 @@ import { load, store, record, gotAway } from './save.js';
 import { LEAP, RIG } from './fight.js';
 import { LUNKER, angler, progress } from './ranks.js';
 import { goodSpots, tipFor } from './tips.js';
+import { challengeOf, forget, kept } from './challenge.js';
 import { owed, SKIES, today, swimOf, dayOf, ANGLER } from './daily.js';
 import { cleanName, isRude } from './boardrules.js';
 import { HOME } from './scenarios.js';
@@ -136,7 +137,6 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
   const press = name => {
     if (name === 'release') putBack();
     else if (name === 'lures') { if ((mode === 'aim' || mode === 'retrieve') && !daily) ui.showLures(LURES, lureId); }
-    else if (name === 'spots') { if ((mode === 'aim' || mode === 'retrieve') && !daily) ui.showSpots(SPOTS, spot.id); }
     else if (name === 'menu') pause();
     else if (name === 'log') ui.showLog({ ...log, angler: board?.name || '', rank: rankWords(), goals: Object.entries(GAME.goals).map(([id, [name, how]]) => ({ name, how, done: !!log.goals[id] })) });
     else if (name === 'sound') { sound.mute(!sound.muted); ui.setSound(!sound.muted); }
@@ -148,7 +148,6 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
     ui.closePanel(); sound.play('click', .5); if (mode === 'aim') return pick(id);
     if (id === lureId) return; pick(id); water.lift(); ready();
   });
-  ui.on('spot', id => { ui.closePanel(); if (daily || mode !== 'aim' && mode !== 'retrieve') return; sound.play('click', .5); fade(() => { if (!water || mode === 'title') return; water.lift(); view.forget(); stand(SPOTS.find(s => s.id === id)); water.invite(spot.x, spot.z); if (mode !== 'aim') ready(); }); });
   ui.on('panel', open => { paused = open; sound.hush(open && mode !== 'title');        // the main menu keeps its water and birds
     if (!open && mode === 'title' && board?.waiting) setTimeout(() => { if (!paused && mode === 'title') askOnce(); }, 700);      // the first fish came on the last cast of the day
     if (open) { sound.reel(0); sound.drag(0); } });
@@ -232,7 +231,7 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
   ui.on('scores', tellScores);
   const settingsOut = gone => ui.showPause(settings, false, { name: board?.name, gone: gone === true });
   ui.on('settings', () => settingsOut());
-  ui.on('forget', () => ui.menu.forget(board.name, async () => { const d = log.daily, ok = await board.remove(d && !d.left ? d.day : null); if (ok) ui.menu.fresh(board.tables, board.name); return ok; }, settingsOut));
+  ui.on('forget', () => ui.menu.forget(board.name, async () => { const d = log.daily, ok = await board.remove(kept(challengeOf()) ? dayOf() : d && !d.left ? d.day : null); if (ok) { forget(); ui.menu.fresh(board.tables, board.name); } return ok; }, settingsOut));
   ui.on('name', (s, wrong) => { const n = cleanName(s); if (!n || isRude(n)) return wrong(T.menu.badName); board.setName(n); gather(); ui.closePanel(); post().then(() => { if (mode === 'title' && board.name) tellScores(); }); });
   // the first cast is a lesson, always at the same place
   function teachMe() {

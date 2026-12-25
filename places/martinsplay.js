@@ -37,6 +37,6 @@ export function playMartins({ stage, scene, panel, sound, tackle, marker }) {
       panel.buttons(q ? [{ id: 'slow', label: 'Slow', side: 'left', keys: ['ArrowDown', 'KeyS'], glow: q.d < 9 && on }, { id: 'lift', label: WORDS.lift, big: true, keys: ['Space', 'KeyL'], glow: s?.way === 'here' && !wind && t % 1.6 < .5 }, { id: 'wind', label: WORDS.wind, big: true, keys: ['ArrowUp', 'KeyW'], glow: on === HOOKS }] : [...panel.pair(WORDS.left, WORDS.right), { id: 'cast', label: WORDS.cast, big: true, keys: ['Space'] }]);
       return { yaw: YOU.yaw - aim, pitch: q && q.d < 12 ? -.30 : -.13, bend, crank, lift: lift * .8 + (hang ? .85 : 0), lean: 0, swing, slack, target, shake: on && !wind ? .25 : 0 };
     },
-    get over() { return g.over; }, result: () => ({ title: W.done, rows: [[W.fish, String(g.bag.length)], [W.weight, lb(g.weight)], [W.best, g.best ? lb(g.best) : '-'], [W.strings, String(g.full)]] }),
+    score: () => g.weight, get over() { return g.over; }, result: () => ({ title: W.done, rows: [[W.fish, String(g.bag.length)], [W.weight, lb(g.weight)], [W.best, g.best ? lb(g.best) : '-'], [W.strings, String(g.full)]] }),
   };
 }

@@ -7,8 +7,8 @@ export const TUNA = { limit: 82, spool: 620, drag: [6, 52], start: 24, late: 540
 export const lengthOf = w => .305 * Math.cbrt(w);           // metres: 400 lb is about 2.25
 const TROLL = 3.1;
 export class Falmouth {
-  constructor(seed = 1) {
-    this.rand = mulberry(seed); Object.assign(this, { t: 0, state: 'look', heading: 0, turn: 0, events: [], fight: null, looked: 0, result: null }); this.pods = [0, 1, 2].map(i => this.pod({}, i));
+  constructor(seed = 1, { fish = 0 } = {}) {        // fish: the weight of the one that takes, when everybody is to have the same
+    this.rand = mulberry(seed); this.set = fish; this.seed = seed; Object.assign(this, { t: 0, state: 'look', heading: 0, turn: 0, events: [], fight: null, looked: 0, result: null }); this.pods = [0, 1, 2].map(i => this.pod({}, i));
   }
   say(type, o = {}) { this.events.push({ type, ...o }); }
   // a pod of tuna on a ball of bait, with gannets over it. ahead of the boat is -z
@@ -27,7 +27,7 @@ export class Falmouth {
     }
     if (this.state === 'fight') { const F = this.fight; F.update(dt, o); this.events.push(...F.events.splice(0)); if (F.result) { this.state = 'done'; this.result = F.result; } }
   }
-  hookup(p) { const r = this.rand, w = Math.round(190 + 620 * r() ** 1.7 + p.big * 60); this.state = 'fight'; this.fight = new TunaFight(w, r); this.say('hookup', { w }); }
+  hookup(p) { const r = this.rand, w = this.set || Math.round(190 + 620 * r() ** 1.7 + p.big * 60); this.state = 'fight'; this.fight = new TunaFight(w, this.set ? mulberry(this.seed + 1) : r); this.say('hookup', { w }); }
 }
 
 export class TunaFight {

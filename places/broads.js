@@ -29,7 +29,8 @@ const LIES = (() => { const r = mulberry(40), out = []; for (let i = 0; i < 64; 
 export const lies = () => LIES;
 
 export class Broads {
-  constructor(seed = 1, { time = 'dawn' } = {}) {
+  constructor(seed = 1, { time = 'dawn', casts = CASTS, near = LURE.notice } = {}) {
+    this.most = casts; this.near = near;       // near: from how far off a pike will come to a lure
     const r = this.rand = mulberry(seed); Object.assign(this, { time, t: 0, casts: 0, events: [], caught: [], lure: null, eight: null, bite: null, fight: null, over: false });
     this.fish = [24 + r() * 9, 17 + r() * 5, 13 + r() * 3, 11 + r() * 2, 9, 7.5, 6.5, 5.5, 4.5, 3.8, 3.2].map((w, id) => ({ id, w: w * (.94 + r() * .12), state: 'hold', keen: 0, wary: 0, h: r() * 6.28, speed: 0, turn: 0, y: .8 }));
     const free = [...LIES]; for (const f of this.fish) { const i = Math.floor(r() * free.length), l = free.splice(i, 1)[0]; Object.assign(f, { x: l.x, z: l.z, lie: l }); }
@@ -38,14 +39,14 @@ export class Broads {
   get follower() { return this.fish.filter(f => f.state === 'follow').sort((a, b) => b.keen - a.keen)[0]; }
   get ready() { return !this.over && !this.lure && !this.fight && !this.bite; }
   cast(bearing, d) {
-    if (!this.ready || this.casts >= CASTS) return false; const a = bearing + (this.rand() - .5) * .02; let x = YOU.x - Math.sin(a) * d, z = YOU.z + Math.cos(a) * d;
+    if (!this.ready || this.casts >= this.most) return false; const a = bearing + (this.rand() - .5) * .02; let x = YOU.x - Math.sin(a) * d, z = YOU.z + Math.cos(a) * d;
     const deep = shore(x, z); this.casts++; if (deep < -.6) { this.say('reeds', { x, z }); this.end(); return true; } [x, z] = push(x, z, .15);
     this.lure = { x, z, y: .1, h: 0, speed: 0, action: 0, way: 0, last: -9, pull: 0, neat: 1 - smooth(.4, 4, shore(x, z)) , t: 0 }; this.beats = [];
     for (const f of this.fish) if (f.state === 'hold' && Math.hypot(f.x - x, f.z - z) < 1) this.flee(f, 20);
     this.say('splash', { x, z }); return true;
   }
   flee(f, wary = 25) { const r = this.rand; f.state = 'hold'; f.keen = 0; f.wary = wary; const near = LIES.filter(l => !this.fish.some(o => o.lie === l) && Math.hypot(l.x - f.x, l.z - f.z) < 16); f.lie = near[Math.floor(r() * near.length)] || f.lie; }
-  end() { this.lure = this.eight = null; for (const f of this.fish) if (f.state === 'follow') this.flee(f, 10); if (this.casts >= CASTS && !this.bite && !this.fight) this.over = true; }
+  end() { this.lure = this.eight = null; for (const f of this.fish) if (f.state === 'follow') this.flee(f, 10); if (this.casts >= this.most && !this.bite && !this.fight) this.over = true; }
   swim(f, x, z, y, want, dt, quick = 3) {
     const d = Math.hypot(x - f.x, z - f.z), to = Math.atan2(z - f.z, x - f.x); f.turn = d > .08 ? wrap(to - f.h) : 0; f.h = wrap(f.h + clamp(f.turn, -quick * dt, quick * dt)); f.speed += (Math.min(want, d * 2.2) - f.speed) * Math.min(1, dt * 4);
     f.x += Math.cos(f.h) * f.speed * dt; f.z += Math.sin(f.h) * f.speed * dt; [f.x, f.z] = push(f.x, f.z, -.2); f.y += (clamp(y, .12, Math.max(.2, depth(f.x, f.z) - .15)) - f.y) * Math.min(1, dt * 1.6);
@@ -71,7 +72,7 @@ export class Broads {
   }
   tempt(f, dt) {
     const l = this.lure, r = this.rand, d = Math.hypot(f.x - l.x, f.z - l.z);
-    if (f.state === 'hold') { if (f.wary || d > LURE.notice || this.follower) return; const rate = 1.25 * (.08 + l.action ** 2) * (1 + .4 * l.neat) * (this.time === 'midday' ? .8 : 1) / (1 + (d / 3.4) ** 4); if (r() < 1 - Math.exp(-rate * dt)) { f.state = 'follow'; f.keen = .15 + r() * .1; this.say('follow', { w: f.w, x: f.x, z: f.z }); } return; }
+    if (f.state === 'hold') { if (f.wary || d > this.near || this.follower) return; const rate = 1.25 * (.08 + l.action ** 2) * (1 + .4 * l.neat) * (this.time === 'midday' ? .8 : 1) / (1 + (d / 3.4 * LURE.notice / this.near) ** 4); if (r() < 1 - Math.exp(-rate * dt)) { f.state = 'follow'; f.keen = .15 + r() * .1; this.say('follow', { w: f.w, x: f.x, z: f.z }); } return; }
     const away = .5 + 1.1 * (1 - f.keen); this.swim(f, l.x - Math.cos(l.h) * away, l.z - Math.sin(l.h) * away, l.y + .1, d > 2.5 ? 2.6 : 1.7, dt, 4);
     const cap = clamp(.98 - f.w * .033, .34, .9); f.keen = Math.min(cap, f.keen + (l.action > .5 ? (l.action - .42) * .24 : (l.action - .5) * .42) * dt);
     if (f.keen <= 0 || d > 11) { this.say('left', { w: f.w }); this.flee(f, 14); } else if (f.keen >= wants(f.w) && d < 2) this.take(f);

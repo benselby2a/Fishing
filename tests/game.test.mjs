@@ -1,5 +1,6 @@
 // node tests/game.test.mjs : plays whole turns with the drawing, interface and sound faked
 import assert from 'node:assert';
+Date.now = () => Date.parse('2026-12-25T15:00Z');       // a day the challenge is at the Menai Strait
 const later = [];
 globalThis.document = { createElement: () => ({}), body: { append() {} } };
 globalThis.setTimeout = f => { later.push(f); return 0; };

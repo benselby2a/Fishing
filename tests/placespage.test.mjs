@@ -1,4 +1,4 @@
-// node tests/placespage.test.mjs : plays each of the places being built in a browser, by its buttons, through to the card at the end
+// node tests/placespage.test.mjs : plays each of the places away from the Menai Strait in a browser, by its buttons, through to the card at the end
 import assert from 'node:assert/strict'; import { createRequire } from 'node:module'; import { serve, ARGS } from '../tools/shot.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright'), s = await serve(), b = await chromium.launch({ args: ARGS });
 const PLAY = {
@@ -12,6 +12,5 @@ try {
     await p.goto(`http://localhost:${s.address().port}/places/index.html?place=${place}&q=0`); await p.waitForFunction('window.ready', null, { timeout: 90000 }); await p.waitForSelector('.go'); await p.evaluate('begin(4)');
     const [over, did] = await p.evaluate(`(async () => { ${js} })()`); assert(over, `${place}: it never ended`); assert(did > 0, `${place}: nothing happened`); assert(await p.isVisible('.go'), `${place}: no card at the end`); assert.deepEqual(bad, [], place); await p.close();
   }));
-  const menu = await (await fetch(`http://localhost:${s.address().port}/index.html`)).text(); assert(!menu.includes('places/'), 'the game leads to the new places');
   console.log('ok places page');
 } finally { await b.close(); s.close(); }

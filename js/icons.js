@@ -2,7 +2,6 @@
 const line = (d, extra = '') => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/>${extra}</svg>`;
 export const ICONS = {
   up: line('M5.5 14.5 12 8l6.5 6.5'), down: line('M5.5 9.5 12 16l6.5-6.5'), left: line('M14.5 5.5 8 12l6.5 6.5'), right: line('M9.5 5.5 16 12l-6.5 6.5'),
-  spots: line('M12 21c4.6-4.8 6.8-8.3 6.8-11.3a6.8 6.8 0 1 0-13.6 0C5.2 12.7 7.4 16.2 12 21Z', '<circle cx="12" cy="9.7" r="2.4"/>'),
   log: line('M12 6.5C10 5 7 4.5 3.5 4.7v13.6c3.5-.2 6.5.3 8.5 1.8 2-1.5 5-2 8.5-1.8V4.7C17 4.5 14 5 12 6.5ZM12 6.5v13.6'),
   help: line('M9.2 9.2a2.9 2.9 0 1 1 4.3 2.6c-1 .6-1.5 1.2-1.5 2.3M12 17.3v.1', '<circle cx="12" cy="12" r="9"/>'),
   sound: line('M4 9.5v5h3.5L12 18.5v-13L7.5 9.5ZM15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.7 7.7 0 0 1 0 11'),

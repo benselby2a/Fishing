@@ -24,8 +24,8 @@ const cs = l => [mean(l.map(g => g.bag.length)), mean(l.map(g => g.weight)), mea
 assert(depth(0, 40) > depth(0, 8) && depth(0, -3) === 0); assert(cs(cn)[0] >= 5 && cs(cn)[4] < .1, 'a beginner catches some'); assert(cs(cg)[0] > 1.8 * cs(cn)[0], 'and somebody good far more'); assert(cs(cg)[3] > .5, 'and fills the string');
 
 // ---- Broads
-function broads(seed, good) {
-  const g = new Broads(seed); let r = seed * 77 + 5; const rnd = () => ((r = (r * 48271) % 2147483647) / 2147483647); let next = 0, way = 1, sees = 0; const log = [];
+function broads(seed, good, opts) {
+  const g = new Broads(seed, opts); let r = seed * 77 + 5; const rnd = () => ((r = (r * 48271) % 2147483647) / 2147483647); let next = 0, way = 1, sees = 0; const log = [];
   for (let i = 0; i < 20000 && !g.over; i++) {
     let wind = 0, twitch = 0, lean = 0;
     for (const e of g.events.splice(0)) log.push(e.type); 
@@ -60,4 +60,12 @@ const tn = [], tg = []; for (let i = 0; i < N; i++) { tn.push(tuna(i + 1, 0)); t
 const ts = l => { const got = l.filter(g => g.result === 'released'), why = {}; l.forEach(g => { why[g.result] = (why[g.result] || 0) + 1; }); return { got: got.length / l.length, w: mean(got.map(g => g.fight.w)), took: mean(got.map(g => g.took)), found: mean(l.map(g => g.found)), why }; };
 say('tuna new', ts(tn)); say('tuna good', ts(tg));
 assert(ts(tn).got > .3 && ts(tg).got > .7, 'most are beaten by somebody good'); assert(ts(tg).took > 90 && ts(tg).took < 330 && ts(tg).took < ts(tn).took); assert(ts(tg).found < 75 && TUNA.limit);
+// ---- the daily challenge, moving between them
+const { challengeOf, dayAfter, placeOf, practiceOf, PLACES, FROM } = await import('../js/challenge.js'), { pointsOf, pointsText, scenarioOf } = await import('../js/scenarios.js');
+{ const n = {}; let day = FROM, was = 'menai'; assert.equal(placeOf(day), 'martins', 'Guernsey first'); assert.equal(placeOf('2026-12-25'), 'menai'); assert.equal(placeOf('2026-07-01'), 'menai');
+  for (let i = 0; i < 800; i++, day = dayAfter(day)) { const c = challengeOf(day); assert.deepEqual(c, challengeOf(day)); assert.notEqual(c.place, was, day); was = c.place; n[was] = (n[was] || 0) + 1; assert(c.time && c.weather && c.day === day); } for (const p of PLACES) assert(n[p] === 200, `${p}: ${n[p]}`); }
+{ const p = practiceOf(FROM), c = challengeOf(FROM); assert.deepEqual([p.place, p.time, p.weather], [c.place, c.time, c.weather]); assert(p.seed !== c.seed && p.practice); }
+assert(pointsOf('falmouth', 90) > pointsOf('falmouth', 100) && pointsOf('falmouth', 0) === 0); assert.equal(pointsText('falmouth', pointsOf('falmouth', 125)).replaceAll('\u00a0', ' '), '2 min 5 s'); assert.equal(pointsText('broads', pointsOf('broads', 5.5)).replaceAll('\u00a0', ' '), '5 lb 8 oz');
+{ const dn = [], dg = []; for (let i = 0; i < N; i++) { dn.push(broads(i + 1, 0, { casts: 3, near: 10.5 })); dg.push(broads(i + 1, 1, { casts: 3, near: 10.5 })); } say('daily pike new', bs(dn)); say('daily pike good', bs(dg)); assert(dn.every(g => g.casts <= 3)); assert(bs(dn).none < .3 && bs(dg).none < .12, 'most days bring a pike'); }
+{ const a = new Falmouth(7, { fish: 400 }), b = new Falmouth(7, { fish: 400 }); a.rand(); a.hookup(a.pods[0]); b.hookup(b.pods[1]); for (let i = 0; i < 400; i++) { a.fight.update(DT, { wind: true }); b.fight.update(DT, { wind: true }); } assert.equal(a.fight.w, 400); assert.equal(a.fight.out, b.fight.out, 'the same fish for everybody'); }
 console.log('ok places');

@@ -14,7 +14,7 @@ export const TUNE = {
 };
 const WINDING = ['retrieve', 'strike', 'fight'], STRIKING = ['retrieve', 'strike'];
 const KEYS = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
-const SHORT = { KeyL: 'lures', KeyP: 'spots', KeyB: 'log', KeyM: 'sound' };
+const SHORT = { KeyL: 'lures', KeyB: 'log', KeyM: 'sound' };
 
 export function createInput({ canvas, root }) {
   const ears = {}, emit = (n, ...a) => (ears[n] || []).forEach(f => f(...a));

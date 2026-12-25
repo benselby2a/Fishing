@@ -1,5 +1,6 @@
 // node tests/board.test.mjs : the daily challenge, what the score board lets on, and the server itself with a real database behind it
 import assert from 'node:assert'; import { DatabaseSync } from 'node:sqlite'; import { register } from 'node:module';
+let ticks = Date.parse('2026-12-25T15:00Z'); Date.now = () => ticks++;       // a day the challenge is at the Menai Strait
 register('data:text/javascript,' + encodeURIComponent("export async function resolve(s, c, n) { return s === 'cloudflare:workers' ? { url: 'data:text/javascript,export class DurableObject { constructor(ctx, env) { this.ctx = ctx; this.env = env; } }', shortCircuit: true } : n(s, c); }"));
 const { swimOf, dayOf, today, SKIES, CASTS } = await import('../js/daily.js'), { validEntry, cleanName, isRude, DAY_CASTS } = await import('../js/boardrules.js');
 const { default: worker, Board } = await import('../server/worker.js');
@@ -35,8 +36,11 @@ let last; for (let i = 0; i < 12; i++) last = await ask('POST', { ...good, devic
   put(148, now - 9000, 'one'); put(90, now - 5000, 'two'); assert.deepEqual(day(), [90]); put(148, now - 9000, 'one'); assert.deepEqual(day(), [90], 'an older one sent late');
   put(148, now - 9000, 'one', null); put(90, now - 5000, 'two', null); assert.deepEqual(s.table('').map(r => r.oz), [148]); s.drop('Sian', good.day, 'one', 'x', now); assert.deepEqual(day(), []); }
 // a second place: its own biggest, even from somebody who has done better elsewhere
-SCENARIOS.push({ id: 'loch', name: 'Loch' }); const two = open(new DatabaseSync(':memory:')), put = (name, oz, scenario) => two.add(validEntry({ ...good, name, oz, scenario, day: null }), name, name, now);
-put('Sian', 150, 'menai'); put('Sian', 60, 'loch'); put('Huw', 40, 'loch'); assert.deepEqual(two.tables('').all.map(r => r.oz), [150, 40]); assert.deepEqual(Object.values(two.tables('').places).map(r => [r.name, r.oz]), [['Sian', 150], ['Sian', 60]]);
+const two = open(new DatabaseSync(':memory:')), put = (name, oz, scenario) => two.add(validEntry({ ...good, name, oz, scenario, day: null }), name, name, now);
+put('Sian', 150, 'menai'); put('Sian', 60, 'martins'); put('Huw', 40, 'martins'); assert.deepEqual(two.tables('').all.map(r => r.oz), [150], 'the all-time table is bass alone'); assert.deepEqual(Object.values(two.tables('').places).map(r => [r.name, r.oz]), [['Sian', 150], ['Sian', 60]]);
+// a day's challenge away from the Menai Strait: only from the place it is at, in points, with no lure or swim, and none of it in the all-time table
+{ const day = '2026-12-26', at = Date.parse(day + 'T12:00Z'), e = { name: 'Sian', device: A, oz: 430, lure: '', spot: '', day, scenario: 'martins' }, v = o => validEntry({ ...e, ...o }, at); assert.deepEqual([v().oz, v().lure, v().n], [430, '', 0]); assert.equal(v({ scenario: 'menai', oz: 100, lure: 'soft', spot: 'bridge' }), null); assert.equal(v({ scenario: 'broads' }), null); assert.equal(v({ oz: 5000 }), null);
+  const s = open(new DatabaseSync(':memory:')); assert.equal(s.add(v(), 'a', 'a', at).rank, 1); assert.equal(s.add(v({ name: 'Huw', oz: 300 }), 'b', 'b', at).rank, 2); assert.equal(s.add(v({ day: null }), 'a', 'a', at).rank, 1); const t = s.tables(day); assert.deepEqual([t.day.map(r => r.oz), t.all.length, t.places.martins.oz], [[430, 300], 0, 430]); }
 // the famous fish go up by name, but only at their own weight
 put('Gwen', 243, 'menai'); const louise = { ...good, day: null, oz: 243, fish: 'Fierce Louise' }; assert.equal(validEntry(louise).fish, 'Fierce Louise'); assert.equal(validEntry({ ...louise, oz: 60 }).fish, ''); assert.equal(validEntry({ ...louise, fish: '<b>' }).fish, '');
 two.add(validEntry({ ...louise, name: 'Mair', oz: 245 }), 'mair', 'mair', now); assert.deepEqual([two.tables('').all[0].fish, two.tables('').places.menai.fish, two.tables('').all[1].fish], ['Fierce Louise', 'Fierce Louise', '']);
@@ -54,8 +58,8 @@ for (let i = 0; i < 2; i++) { const s = open(old).tables(''); assert.deepEqual({
 const store = { 'menai-board': JSON.stringify({ device: A, name: 'Sian', sent: { all: 100 }, waiting: [] }) }, sent = []; globalThis.localStorage = { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = v; } };
 globalThis.fetch = async (u, o) => { if (o.body) sent.push(JSON.parse(o.body)); return { status: 200, json: async () => o.body ? { ok: true, rank: 3 } : { day: [], all: [], places: {} } }; };
 const mine = createBoard('https://x'), fish = { w: 5, lure: 'soft', spot: 'bridge' };
-assert.equal(mine.add(fish), false, 'less than the old best'); mine.add({ ...fish, scenario: 'loch' }); mine.add({ ...fish, w: 4, scenario: 'loch' }); assert.equal(mine.waiting, 1);
-assert.deepEqual((await mine.send()).rank, {}, 'a best for the place, not of all time'); assert.deepEqual([sent[0].scenario, sent[0].oz], ['loch', 80]);
+assert.equal(mine.add(fish), false, 'less than the old best'); mine.add({ ...fish, scenario: 'martins' }); mine.add({ ...fish, w: 4, scenario: 'martins' }); assert.equal(mine.waiting, 1);
+assert.deepEqual((await mine.send()).rank, {}, 'a best for the place, not of all time'); assert.deepEqual([sent[0].scenario, sent[0].oz], ['martins', 80]);
 mine.add({ ...fish, w: 9, day: dayOf() }); assert.equal(mine.waiting, 2); assert.deepEqual((await mine.send()).rank, { day: 3, all: 3 }); assert(sent.slice(1).every(e => e.scenario === 'menai')); assert.equal(mine.waiting, 0);
 // starting the day again: the old score comes off before the new one goes up; the all-time one stays
 sent.length = 0; mine.restart(dayOf()); assert.equal(mine.waiting, 1); mine.add({ ...fish, w: 3, day: dayOf() }); await mine.send(); assert.equal(sent[0].drop, dayOf()); assert.deepEqual(sent.slice(1).map(e => [e.day, e.oz]), [[dayOf(), 48]]); assert.equal(mine.waiting, 0);
