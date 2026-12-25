@@ -10,3 +10,5 @@ It then deploys itself whenever `main` changes, as long as the Cloudflare app ma
 `curl -X DELETE "https://menai-bass-scores.benselby2a.workers.dev/scores?name=Someone" -H "Authorization: Bearer <the secret>"`
 
 A determined cheat can still send a believable weight. Weights, names and dates that can't be right are refused.
+
+For now anybody using the same name counts as the same player (`SHARED` in `worker.js`): a day keeps that name's latest swim, all time its biggest fish.

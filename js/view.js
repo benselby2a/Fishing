@@ -10,11 +10,10 @@ import { tall } from './screen.js';
 import { heightAt, survey } from './drape.js';
 
 const FAR = 45;      // fish are drawn within this many metres
-const PX = .0042;     // radians the view turns for each pixel dragged
 export function createView({ scene, camera }) {
   const ledge = createLedge(), tackle = createTackle({ scene, camera });
   scene.add(ledge.group); ledge.group.traverse(m => m.layers.enable(1));
-  const me = { x: 0, z: 0, yaw: 0 }, cam = { yaw: 0, pitch: -.1, fov: 60, kick: 0 }, look = { x: 0, y: 0, idle: 0 };
+  const me = { x: 0, z: 0, yaw: 0 }, cam = { yaw: 0, pitch: -.1, fov: 60, kick: 0 };
   const lures = {}, bass = new Map(), target = new THREE.Vector3(), tmp = new THREE.Vector3(), swayAt = new THREE.Vector3();
   let lure = null, matFish = null, base = 60, aspect = 1, swing = 0, bend = 0, lean = 0, lift = 0, slack = .5, pose = 0, crouch = 0, knelt = false, facing = null;
   const tint = new THREE.Color(0xffa63d), low = new THREE.Vector3(), gone = new THREE.Vector3();
@@ -102,12 +101,10 @@ export function createView({ scene, camera }) {
   }
   function clearMat() { if (matFish) { ledge.clear(); matFish.b.group.removeFromParent(); matFish.b.dispose(); matFish = null; } }
 
-  // s: { mode, ring {x,z,ok}|null, lure {x,y,z,h,speed,action,twitch}|null (y up), follow {x,y,z}|null, zoom, swing, bend, lean, lift, crank, slack, drag {x,y} }
+  // s: { mode, ring {x,z,ok}|null, lure {x,y,z,h,speed,action,twitch}|null (y up), follow {x,y,z}|null, zoom, swing, bend, lean, lift, crank, slack }
   function update(dt, t, s, water) {
     if (shading && !--shading) ledge.group.traverse(m => m.layers.disable(0));
     const k = r => 1 - Math.exp(-r * dt);
-    if (s.drag.x || s.drag.y) { look.x = clamp(look.x + s.drag.x * PX, -1.5, 1.5); look.y = clamp(look.y + s.drag.y * PX, -.6, .6); look.idle = 0; }
-    else if ((look.idle += dt) > 1.6 && s.mode !== 'title') { look.x *= 1 - k(1.8); look.y *= 1 - k(1.8); }
     let yaw = me.yaw, pitch = -.1, fov = base;
     if (s.follow) {
       const dx = s.follow.x - me.x, dz = s.follow.z - me.z, d = Math.hypot(dx, dz);
@@ -118,13 +115,13 @@ export function createView({ scene, camera }) {
       pitch = -Math.atan2(LEDGE_Y + EYE - s.follow.y, d) + (winding || fighting ? 0 : aspect < 1 ? .03 : .05);
       const wide = THREE.MathUtils.radToDeg(2 * Math.atan(3.6 / Math.max(d, 1)));
       if (winding || fighting) pitch -= Math.atan(Math.tan(cam.fov * Math.PI / 360) * (fighting ? aspect < 1 ? .32 : .3 : aspect < 1 ? .2 : .12));       // the lure or fish above the rod's tip, so the line runs out to it
-      fov = lerp(base, clamp(wide, 24, base), s.zoom * clamp(1 - Math.hypot(look.x, look.y) * 3));
+      fov = lerp(base, clamp(wide, 24, base), s.zoom);
     } else if (s.mode === 'title') { yaw += Math.sin(t * .05) * .35; pitch = -.03; }
     cam.yaw += wrap(yaw - cam.yaw) * k(s.follow ? 4 : 2.5); cam.pitch += (pitch - cam.pitch) * k(3.5); cam.fov += (fov - cam.fov) * k(2.2);
     cam.kick *= 1 - k(7);
     pose += ((matFish ? 1 : 0) - pose) * k(3.2);
     camera.fov = lerp(cam.fov, 50, pose); camera.updateProjectionMatrix();
-    camera.rotation.set(cam.pitch + look.y + Math.sin(t * 1.1) * .0025 + cam.kick * .05, cam.yaw + look.x + Math.sin(t * .7) * .002, Math.sin(t * 43) * cam.kick * .012, 'YXZ');
+    camera.rotation.set(cam.pitch + Math.sin(t * 1.1) * .0025 + cam.kick * .05, cam.yaw + Math.sin(t * .7) * .002, Math.sin(t * 43) * cam.kick * .012, 'YXZ');
     camera.position.set(me.x, LEDGE_Y + EYE + Math.sin(t * .9) * .006, me.z);
     if (matFish) lookAtMat(dt, t);
     crouch += ((s.mode === 'release' ? 1 : 0) - crouch) * k(s.mode === 'release' ? 5 : 3.2);

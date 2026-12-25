@@ -20,7 +20,7 @@ export function createInput({ canvas, root }) {
   const ears = {}, emit = (n, ...a) => (ears[n] || []).forEach(f => f(...a));
   const fingers = new Map(), keys = new Set();    // pointers down, keys down
   const dirs = { up: null, down: null, left: null, right: null };   // { n sources, at, upAt }
-  let mode = 'title', look = { x: 0, y: 0 }, crank = 0, wind = 0, owed = 0, knob = 0, knobTo = null, spin = 1;
+  let mode = 'title', crank = 0, wind = 0, owed = 0, knob = 0, knobTo = null, spin = 1;
   let lean = 0, roll = 0, tilt = 0, tiltTo = 0, power = null, cast = null, strikeAt = -1e9, modeAt = 0, steadyClick = false;
   const ctl = n => root.querySelector(`[data-ctl="${n}"]`);
   const modal = () => 'modal' in root.dataset;
@@ -163,7 +163,6 @@ export function createInput({ canvas, root }) {
       if (cast.back && (down > 10 || !phone.pitch() || !phone.live)) tiltTo = clamp(Math.max(cast.pull, phone.live && phone.pitch() ? cast.rel || 0 : 0), 0, 60);
       ctl('pad')?.style.setProperty('--pull', clamp(down / 60, -1, 1).toFixed(3));
     }
-    if (f.ctl === 'scene' && mode === 'aim') { look.x += x - lx; look.y += y - ly; }
     if ((f.ctl === 'scene' || f.ctl === 'reel' && mode === 'strike') && STRIKING.includes(mode) && !f.struck) {      // a swipe up
       f.path.push({ x, y, t }); while (f.path.length > 1 && t - f.path[0].t > 240) f.path.shift();
       const up = f.path[0].y - y, side = Math.abs(x - f.path[0].x);
@@ -272,8 +271,7 @@ export function createInput({ canvas, root }) {
     on(n, fn) { (ears[n] ||= []).push(fn); return api; },
     get aim() { return mode === 'aim' && !cast && !modal() ? { x: push('right') - push('left'), y: push('up') - push('down') } : { x: 0, y: 0 }; },
     get wind() { return wind; }, get crank() { return crank; }, get lean() { return lean; }, get tilt() { return tilt; },
-    get power() { return power; }, get casting() { return !!cast; }, get look() { return { ...look }; },
-    takeLook() { const l = look; look = { x: 0, y: 0 }; return l; },
+    get power() { return power; }, get casting() { return !!cast; },
     get motion() { return phone.live; },
     setMode(m) {
       if (m === 'bite') m = 'strike';

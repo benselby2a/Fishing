@@ -9,17 +9,20 @@ const noop = () => {}, calls = [], bag = () => { const m = {}; return { on: (n, 
 const me = { x: 0, z: 0, yaw: 0 };
 const view = { surface: (f, broke) => broke(f.x, f.z, true), me, tip: { x: 0, y: 3, z: 0 }, stand(s) { Object.assign(me, { x: s.x, z: s.z, yaw: s.yaw }); }, setLure: noop, screen: () => [0, 0], kick: noop, putOnMat: f => calls.push('mat'), clearMat: noop, forget: noop, update: noop,
   from: () => ({ x: me.x - Math.sin(me.yaw) * 2.4, z: me.z - Math.cos(me.yaw) * 2.4 }) };
-let shown, result; const input = { ...bag(), aim: { x: 0, y: 0 }, wind: 0, crank: 0, lean: 0, tilt: 0, power: null, takeLook: () => ({ x: 0, y: 0 }), setMode: noop, askMotion: noop };
+let shown, result; const input = { ...bag(), aim: { x: 0, y: 0 }, wind: 0, crank: 0, lean: 0, tilt: 0, power: null, setMode: noop, askMotion: noop };
 const ui = { ...bag(), menu: { show: o => { shown = o; }, hide() {}, result: o => { result = o; }, fresh() {}, place() {}, redraw() {}, askName() {}, scores() {} }, showCatch: c => calls.push(c) };
-for (const k of ['coach', 'teach', 'teachLine', 'teachTwitch', 'here', 'message', 'setMode', 'hint', 'tension', 'interest', 'power', 'ringLabel', 'setLure', 'showLures', 'showTips', 'showSpots', 'showLog', 'setSound', 'closePanel', 'casts', 'snag', 'far', 'fishOut', 'showPause']) ui[k] = noop;
+for (const k of ['coach', 'teach', 'teachLine', 'teachTwitch', 'lean', 'here', 'message', 'setMode', 'tension', 'interest', 'power', 'ringLabel', 'setLure', 'showLures', 'showTips', 'showSpots', 'showLog', 'setSound', 'closePanel', 'casts', 'snag', 'far', 'fishOut', 'showPause']) ui[k] = noop;
 const sound = { start: noop, setTime: noop, play: noop, reel: noop, drag: noop, mute: noop }, scenery = { setTime: noop, ripple: noop, splash: noop };
 const g = createGame({ view, input, ui, sound, scenery, camera: {} });
 let t = 0; const step = () => { g.update(1 / 30, t += 1 / 30); while (later.length) later.shift()(); };
 step(); assert.equal(g.mode, 'title'); assert.equal(shown.tutored, false); ui.fire('start', { mode: 'teach' }); step(); assert.equal(g.mode, 'aim');
 // the first cast is the tutorial: do as it says, clumsily
-const steps = []; assert(g.lesson.on); input.fire('flick', { power: .9 }); assert.equal(g.mode, 'aim', 'no casting before you have aimed');
+let deep = false; ui.teachDepth = w => { deep = w === 'deep'; }; let early = 0, near = false; const steps = []; assert(g.lesson.on); input.fire('flick', { power: .9 }); assert.equal(g.mode, 'aim', 'no casting before you have aimed');
 for (let i = 0; i < 30 * 240 && g.lesson.on; i++) {
-  const st = g.lesson.step; if (steps.at(-1) !== st) steps.push(st); input.wind = 0; input.aim = { x: 0, y: 0 };
+  const st = g.lesson.step; if (steps.at(-1) !== st) steps.push(st);
+  if (st === 'cast' && g.mode === 'cast') { const f = g.water.fish.find(f => f.w < 4); Object.assign(f, { x: g.lesson.mark.x + 1.6, z: g.lesson.mark.z + 1, state: 'hold', wary: 0 }); near = true; }       // one lying right where the lure lands
+  if (st === 'wind' || st === 'depth') { early += !!g.water.bite; }
+  input.wind = st === 'depth' && deep ? 1.5 : 0; input.aim = { x: 0, y: 0 };
   if (st === 'aim' && i > 30) { const m = g.lesson.mark, x = m.x - me.x, z = m.z - me.z; g.aim({ yaw: Math.atan2(-x, -z) + .03, dist: Math.hypot(x, z) }); }
   if (st === 'cast' && g.mode === 'aim') input.fire('flick', { power: .95 });
   if (st === 'wind' || st === 'fight') input.wind = 2.5;
@@ -29,7 +32,7 @@ for (let i = 0; i < 30 * 240 && g.lesson.on; i++) {
   if (st === 'done') ui.fire('skip');
   step();
 }
-assert.deepEqual(steps, ['aim', 'cast', 'wind', 'twitch', 'strike', 'fight', 'catch', 'done']); assert(g.log.tutored && g.log.count === 1); g.log.count = 0; calls.length = 0;
+assert.deepEqual(steps, ['aim', 'cast', 'wind', 'depth', 'twitch', 'strike', 'fight', 'catch', 'done']); assert(near && !early, 'nothing bites before you have done every step'); assert(g.log.tutored && g.log.count === 1); g.log.count = 0; calls.length = 0;
 const seen = new Set(); let caught = 0, lost = 0;
 for (let i = 0; i < 30 * 60 * 40 && caught < 4; i++) {
   const m = g.mode, w = g.water; seen.add(m); input.wind = input.lean = 0;

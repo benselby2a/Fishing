@@ -23,13 +23,17 @@ const ask = async (method, body, headers = {}, q = `?day=${good.day}`) => { cons
 const A = 'a'.repeat(32), B = 'b'.repeat(32);
 assert.deepEqual((await ask('POST', { ...good, device: A })).data, { ok: true, rank: 1 }); assert.equal((await ask('POST', { ...good, name: 'Huw', oz: 200, device: B })).data.rank, 1);
 assert.equal((await ask('POST', { ...good, oz: 90, device: A })).data.rank, 2); assert.equal((await ask('POST', { ...good, day: null, device: A })).data.rank, 1);
-const taken = await ask('POST', { ...good, name: 'sian', device: B }); assert.equal(taken.status, 409); assert.equal(taken.data.suggestion, 'sian2');
-const t = await ask('GET'); assert.deepEqual(t.data.day.map(r => [r.name, r.oz]), [['Huw', 200], ['Sian', 148]]); assert.equal(t.data.all.length, 1); assert.equal(t.cors, env.ORIGINS);
+const taken = await ask('POST', { ...good, name: 'sian', device: B }); assert.equal(taken.status, 200, 'the same name is the same player, from any phone');
+const t = await ask('GET'); assert.deepEqual(t.data.day.map(r => [r.name, r.oz]), [['Huw', 200], ['sian', 148]]); assert.equal(t.data.all.length, 1); assert.equal(t.cors, env.ORIGINS);
 assert.deepEqual([t.data.places.menai.name, t.data.places.menai.oz, t.data.all[0].scenario], ['Huw', 200, 'menai']); assert(t.data.places.menai.ts >= now);
 assert.equal((await ask('POST', { ...good, device: A }, { Origin: 'https://evil.test' })).status, 403); assert.equal((await ask('POST', { ...good, oz: 999, device: A })).status, 422); assert.equal((await ask('POST', { ...good, device: 'x' })).status, 422);
 assert.equal((await ask('DELETE', null, {}, '?name=Huw')).status, 403); await ask('DELETE', null, { Authorization: 'Bearer k' }, '?name=Huw'); const less = (await ask('GET')).data; assert.equal(less.day.length, 1); assert.equal(less.places.menai.name, 'Sian', 'the next biggest takes over');
 let last; for (let i = 0; i < 12; i++) last = await ask('POST', { ...good, device: A }); assert.equal(last.status, 429);
 
+// one name on two phones: a day keeps the latest swim, all time the biggest, and either may start the day again
+{ const s = open(new DatabaseSync(':memory:')), put = (oz, at, dev, day = good.day) => s.add(validEntry({ ...good, day, oz, at }), dev, dev + oz, now), day = () => s.table(good.day).map(r => r.oz);
+  put(148, now - 9000, 'one'); put(90, now - 5000, 'two'); assert.deepEqual(day(), [90]); put(148, now - 9000, 'one'); assert.deepEqual(day(), [90], 'an older one sent late');
+  put(148, now - 9000, 'one', null); put(90, now - 5000, 'two', null); assert.deepEqual(s.table('').map(r => r.oz), [148]); s.drop('Sian', good.day, 'one', 'x', now); assert.deepEqual(day(), []); }
 // a second place: its own biggest, even from somebody who has done better elsewhere
 SCENARIOS.push({ id: 'loch', name: 'Loch' }); const two = open(new DatabaseSync(':memory:')), put = (name, oz, scenario) => two.add(validEntry({ ...good, name, oz, scenario, day: null }), name, name, now);
 put('Sian', 150, 'menai'); put('Sian', 60, 'loch'); put('Huw', 40, 'loch'); assert.deepEqual(two.tables('').all.map(r => r.oz), [150, 40]); assert.deepEqual(Object.values(two.tables('').places).map(r => [r.name, r.oz]), [['Sian', 150], ['Sian', 60]]);
@@ -38,7 +42,7 @@ put('Gwen', 243, 'menai'); const louise = { ...good, day: null, oz: 243, fish: '
 two.add(validEntry({ ...louise, name: 'Mair', oz: 245 }), 'mair', 'mair', now); assert.deepEqual([two.tables('').all[0].fish, two.tables('').places.menai.fish, two.tables('').all[1].fish], ['Fierce Louise', 'Fierce Louise', '']);
 // the day's count and total weight go with its biggest, if they add up
 { const d = { ...good, n: 3, total: 260 }; assert.deepEqual([validEntry(d).n, validEntry(d).total], [3, 260]); for (const bad of [{ n: 9 }, { n: 1 }, { total: 100 }, { total: 999 }, { day: null }]) assert.equal(validEntry({ ...d, ...bad }).n, 0);
-  const s = open(new DatabaseSync(':memory:')), go = (e, i) => s.add(validEntry(e), 'x', 'x' + i, now); go(good, 1); assert.equal(s.table(good.day)[0].n, 0); go(d, 2); assert.deepEqual([s.table(good.day)[0].n, s.table(good.day)[0].total], [3, 260]); go(good, 3); assert.equal(s.table(good.day)[0].n, 3); }
+  const s = open(new DatabaseSync(':memory:')), go = (e, i) => s.add(validEntry({ ...e, at: now - 100 }), 'x', 'x' + i, now); go(good, 1); assert.equal(s.table(good.day)[0].n, 0); go(d, 2); assert.deepEqual([s.table(good.day)[0].n, s.table(good.day)[0].total], [3, 260]); go(good, 3); assert.equal(s.table(good.day)[0].n, 3); }
 // a day's table holds the heaviest totals as well as the biggest fish, each once
 { const s = open(new DatabaseSync(':memory:')); for (let i = 0; i < 40; i++) s.add(validEntry({ ...good, name: 'A' + i, oz: 100 + i, n: 1, total: 100 + i }), 'x', 'k' + i, now); s.add(validEntry({ ...good, name: 'Bagful', oz: 60, n: 8, total: 470 }), 'x', 'bag', now);
   const rows = s.table(good.day), names = rows.map(r => r.name); assert(names.includes('Bagful') && names[0] === 'A39' && new Set(names).size === names.length && names.length <= 50); assert.equal(rows.at(-1).name, 'Bagful'); }
@@ -56,7 +60,7 @@ mine.add({ ...fish, w: 9, day: dayOf() }); assert.equal(mine.waiting, 2); assert
 // starting the day again: the old score comes off before the new one goes up; the all-time one stays
 sent.length = 0; mine.restart(dayOf()); assert.equal(mine.waiting, 1); mine.add({ ...fish, w: 3, day: dayOf() }); await mine.send(); assert.equal(sent[0].drop, dayOf()); assert.deepEqual(sent.slice(1).map(e => [e.day, e.oz]), [[dayOf(), 48]]); assert.equal(mine.waiting, 0);
 { const f = open(new DatabaseSync(':memory:')), e = { ...env, BOARD: { idFromName: () => 0, get: () => f } }, go = async b => (await worker.fetch(new Request('https://x/scores', { method: 'POST', body: JSON.stringify(b), headers: { Origin: env.ORIGINS } }), e)).status;
-  await go({ ...good, device: A }); await go({ ...good, day: null, device: A }); assert.equal(await go({ name: 'Sian', device: B, drop: good.day }), 200); assert.equal(f.tables(good.day).day.length, 1, 'nobody else can take it off');
+  await go({ ...good, device: A }); await go({ ...good, day: null, device: A }); assert.equal(await go({ name: 'Sian', device: B, drop: good.day }), 200); assert.equal(f.tables(good.day).day.length, 0, 'the same name on another phone may start the day again'); await go({ ...good, device: A }); assert.equal(await go({ name: 'Huw', device: B, drop: good.day }), 200); assert.equal(f.tables(good.day).day.length, 1, 'another name takes nothing off');
   assert.equal(f.tables('').days.length, 1); assert.equal(await go({ name: 'Sian', device: A, drop: '' }), 422); assert.equal(await go({ name: 'sian', device: A, drop: good.day }), 200); assert.deepEqual([f.tables(good.day).day.length, f.tables('').all.length], [0, 1]); await go({ ...good, oz: 40, device: A }); assert.equal(f.tables(good.day).day[0].oz, 40); assert.deepEqual(f.tables('').days, [good.day], 'the days with scores on them'); }
 // the summary of the day says how the score is getting on
 { delete store['menai-board']; const a = createBoard('https://x'), d = dayOf(); assert.equal(a.standing(d).is, ''); a.add({ ...fish, w: 5, day: d }); assert.equal(a.standing(d).is, 'name'); a.setName('Mair'); assert.equal(a.standing(d).is, 'waiting'); await a.send(); assert.equal(a.standing(d).is, 'up'); }

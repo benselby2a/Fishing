@@ -2,12 +2,15 @@
 //   GET  /scores?day=2026-12-24  ->  { day: [{ name, oz, lure, spot, scenario, fish, ts, n, total }], all: [...], places: { menai: { ..., ts } }, days: ['2026-12-24', ...] }
 //        days: every day with a score on it, oldest first. day and all: the best of each name, heaviest first. places: the biggest ever at each place in js/scenarios.js that has had one
 //        ts: when it was caught, in ms. n, total: how many bass the day's casts brought, and their weight together in oz (0: not known)
-//   POST /scores { name, device, oz, lure, spot, day|null, scenario, fish, at, n, total }  ->  { ok, rank }, or 409 { suggestion } if the name is somebody else's
+//   POST /scores { name, device, oz, lure, spot, day|null, scenario, fish, at, n, total }  ->  { ok, rank }, or 409 { suggestion } if the name is somebody else's (not while SHARED).
+//        All time keeps a name's biggest; a day keeps its latest swim, whatever it weighed
 //   POST /scores { name, device, drop: '2026-12-24' }  ->  { ok }: takes your own score off that day, to start its swim again. The all-time ones stay
 //   DELETE /scores?name=Someone  with the header Authorization: Bearer <the ADMIN secret>, to take somebody off
 import { DurableObject } from 'cloudflare:workers';
 import { NAME_MAX, cleanName, validEntry } from '../js/boardrules.js';
 import { SCENARIOS, HOME } from '../js/scenarios.js';
+// for now anybody using a name is the same player, whichever phone they are on. false: a name belongs to the first phone to use it, and others are offered the next free one
+const SHARED = true;
 const TOP = 25, json = (data, status = 200, headers = {}) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json', ...headers } });
 
 export class Board extends DurableObject {
@@ -44,23 +47,24 @@ export class Board extends DurableObject {
   }
   drop(name, day, device, ip, now) {
     if (this.busy(ip, now)) return { status: 429, error: 'slow down' };
-    const key = name.toLowerCase(); if (this.owner(key) === device) this.sql.exec('DELETE FROM best WHERE key = ? AND day = ?', key, day);
+    const key = name.toLowerCase(); if (SHARED || this.owner(key) === device) this.sql.exec('DELETE FROM best WHERE key = ? AND day = ?', key, day);
     return { status: 200, ok: true };
   }
   add(e, device, ip, now) {
     if (this.busy(ip, now)) return { status: 429, error: 'slow down' };
     const key = e.name.toLowerCase(), own = this.owner(key);
-    if (own && own !== device) {
+    if (!SHARED && own && own !== device) {
       const base = e.name.replace(/\d+$/, '').slice(0, NAME_MAX - 2).trim() || 'Angler'; let i = 2; while (i < 99 && this.owner(`${base}${i}`.toLowerCase())) i++;
       return { status: 409, error: 'name taken', suggestion: `${base}${i}` };
     }
     if (!own) this.sql.exec('INSERT INTO names (key, owner) VALUES (?, ?)', key, device);
-    const day = e.day || '', had = this.sql.exec('SELECT oz, total FROM best WHERE key = ? AND day = ?', key, day).toArray()[0], old = had?.oz || 0;
-    if (e.oz > old || e.oz === old && e.total > had.total) this.sql.exec('INSERT OR REPLACE INTO best (key, day, name, oz, lure, spot, ts, scenario, fish, n, total) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', key, day, e.name, e.oz, e.lure, e.spot, e.at, e.scenario, e.fish, e.n, e.total);
+    const day = e.day || '', had = this.sql.exec('SELECT oz, total, ts FROM best WHERE key = ? AND day = ?', key, day).toArray()[0], old = had?.oz || 0;
+    const goes = !had || (day && e.at !== had.ts ? e.at > had.ts : e.oz > old || e.oz === old && e.total > had.total);
+    if (goes) this.sql.exec('INSERT OR REPLACE INTO best (key, day, name, oz, lure, spot, ts, scenario, fish, n, total) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', key, day, e.name, e.oz, e.lure, e.spot, e.at, e.scenario, e.fish, e.n, e.total);
     const here = this.sql.exec('SELECT oz FROM places WHERE scenario = ? AND key = ?', e.scenario, key).toArray()[0]?.oz || 0;      // everybody's best at each place, so that if one is taken off the next is there
     if (e.oz > here) this.sql.exec('INSERT OR REPLACE INTO places (scenario, key, name, oz, lure, spot, ts, fish) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', e.scenario, key, e.name, e.oz, e.lure, e.spot, e.at, e.fish);
     this.sql.exec("DELETE FROM best WHERE day != '' AND ts < ?", now - 60 * 864e5);
-    const oz = Math.max(old, e.oz);
+    const oz = goes ? e.oz : old;
     return { status: 200, ok: true, rank: 1 + this.sql.exec('SELECT COUNT(*) AS n FROM best WHERE day = ? AND oz > ?', day, oz).one().n };
   }
   remove(name) { const key = name.toLowerCase(); for (const t of ['best', 'places']) this.sql.exec(`DELETE FROM ${t} WHERE key = ?`, key); return { ok: true }; }

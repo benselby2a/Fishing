@@ -7,10 +7,9 @@ const url = `http://localhost:${s.address().port}/trial/input.html`;
 // a bare page, so that this does not lean on anything in trial/
 const PAGE = `<!doctype html><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="../style.css"><canvas id="view"></canvas><div id="ui"></div><script type="module">
   import { createUI } from '../js/ui.js'; import { createInput } from '../js/input.js'; import { createSound } from '../js/sound.js';
-  localStorage.setItem('menai-hints', '{"aim":1,"cast":1,"wind":1,"twitch":1,"fight":1,"lean":1}');
   const root = document.getElementById('ui'); window.ui = createUI(root); window.input = createInput({ canvas: document.getElementById('view'), root }); window.createSound = createSound;
   window.seen = []; for (const n of ['back', 'flick', 'strike', 'twitch', 'button', 'cancel']) input.on(n, a => seen.push([n, a]));
-  window.go = m => { ui.setMode(m); input.setMode(m); seen.length = 0; input.takeLook(); };
+  window.go = m => { ui.setMode(m); input.setMode(m); seen.length = 0; };
   // phone movement in real time: steps of [milliseconds, degrees of beta reached, sideways gravity]
   window.move = async (steps, b0 = 60, wrongAxes) => { let b = b0; for (const [ms, to] of steps) { const n = Math.max(1, Math.round(ms / 16)), from = b, t0 = performance.now(); for (let i = 1; i <= n; i++) {
       b = from + (to - from) * i / n; const v = (to - from) / ms * 1000;
@@ -33,7 +32,7 @@ try {
   assert(slow > .1 && slow < .25 && quick > .95, `aim speeds up: ${slow} ${quick}`); assert.equal((await inp(p, 'aim')).x, 0);
   await p.keyboard.press('KeyW'); assert((await inp(p, 'aim')).y > .1, 'one quick tap still nudges'); await settle(130); assert.equal((await inp(p, 'aim')).y, 0);
   let [x, y] = await mid(p, '[data-ctl=left]'); await p.mouse.move(x, y); await p.mouse.down(); assert((await inp(p, 'aim')).x < 0, 'arrow button'); await p.mouse.up();
-  await p.mouse.move(600, 300); await p.mouse.down(); await p.mouse.move(640, 310, { steps: 4 }); await p.mouse.up(); assert.deepEqual(await p.evaluate(() => input.takeLook()), { x: 40, y: 10 });
+  await settle(200); await p.mouse.move(600, 300); await p.mouse.down(); await p.mouse.move(640, 310, { steps: 4 }); await p.mouse.up(); assert.deepEqual([(await inp(p, 'aim')).x, (await inp(p, 'aim')).y], [0, 0], 'dragging the scene does nothing when aiming');
   await p.keyboard.down('Space'); await settle(430); assert((await inp(p, 'tilt')) > 10, 'rod goes back'); const needle = await inp(p, 'power'); await p.keyboard.up('Space');
   assert.equal(await names(p), 'back flick'); assert(needle > .25 && needle < .75 && await power(p) >= needle, 'needle');
   const flick = async (pull, up, ms) => { await go('aim'); [x, y] = await mid(p, '[data-ctl=pad]'); await p.evaluate(async ([x, y, pull, up, ms]) => { const el = document.elementFromPoint(x, y), ev = (t, y) => el.dispatchEvent(new PointerEvent(t, { bubbles: true, pointerId: 9, clientX: x, clientY: y, button: t === 'pointermove' ? -1 : 0 }));

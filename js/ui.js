@@ -28,7 +28,7 @@ const DIAL = '<svg class="dial" viewBox="0 0 168 168" aria-hidden="true"><circle
 const SHOW = {      // which parts are out in which mode
   hud: 'aim cast retrieve fight land', bag: 'aim retrieve', arrows: 'aim', pad: 'aim', ring: 'aim',
   reel: 'retrieve strike fight', twitch: 'retrieve', strike: 'retrieve strike', cue: 'strike',
-  interest: 'retrieve', tension: 'fight land', power: 'aim',
+  interest: 'retrieve', tension: 'fight land', lean: 'fight', power: 'aim',
 };
 
 export function createUI(root) {
@@ -49,9 +49,10 @@ export function createUI(root) {
   <div class="message" role="status"><b></b><span></span></div>
   <div class="cue" data-part="cue" role="alert"><b>${T.strikeNow}</b></div>
   <div class="middle">
-    <button class="hint" hidden><span></span><i>${T.dismiss}</i></button>
+    <p class="hint coach" role="status" hidden></p>
     <div class="slot power" data-part="power" role="img" aria-label="${T.power.name}" hidden>${arc('needle-power', [[38, 62, 'good']])}<em></em></div>
     <div class="slot interest" data-part="interest">${ICONS.fish}<div><p></p><small class="what">${T.interestName}</small><div class="bar"><i></i></div><div class="far"><span></span><b></b></div></div></div>
+    <div class="lean" data-part="lean" role="status">${['left', 'right'].map(d => `<i class="to-${d}" aria-hidden="true">${ICONS[d].repeat(3)}</i>`).join('<b></b>')}</div>
     <div class="slot tension" data-part="tension" role="meter" aria-label="${T.line}" aria-valuemin="0" aria-valuemax="100">
       ${arc('needle-tension', [[13, 68, 'good'], [68.8, 85, 'warn'], [85.8, 100, 'bad']])}<em></em>
       <div class="stamina"><span>${T.fish}</span><div class="bar"><i></i></div></div><span class="out"></span></div>
@@ -78,28 +79,9 @@ export function createUI(root) {
   let mode = 'title', soundOn = true, panel = null, back = null, msgTimer = 0;
   const under = [$('.hud'), $('.left'), $('.right'), $('.middle')];
 
-  // ---- hints: each once ever, one at a time ----
-  let seen = {}, waiting = [], hintKey = null, hintTimer = 0;
-  try { seen = JSON.parse(localStorage.getItem('menai-hints')) || {}; } catch { /* private browsing */ }
+  let coachTimer = 0;
   const byKeys = () => matchMedia('(hover: hover) and (pointer: fine)').matches;
   const words = h => byKeys() ? h.keys : (root.dataset.motion && h.motion) || h.touch;
-  function showHint(s, key = null) {
-    clearTimeout(hintTimer); hintKey = key;
-    hint.hidden = !s;
-    if (s) { text(hint.firstElementChild, s); hintTimer = setTimeout(hideHint, key ? 14000 : 7000); }
-  }
-  function hideHint() {
-    clearTimeout(hintTimer); hint.hidden = true;
-    if (hintKey) { seen[hintKey] = 1; try { localStorage.setItem('menai-hints', JSON.stringify(seen)); } catch { /* as above */ } }
-    hintKey = null; setTimeout(nextHint, 900);
-  }
-  function nextHint() {
-    if (!hint.hidden || panel || root.dataset.teach) return;
-    const key = waiting.shift();
-    if (key) { if (seen[key]) nextHint(); else showHint(words(T.hints[key]), key); }
-  }
-  const HINTS = { aim: ['aim', 'cast'], retrieve: ['wind', 'twitch'], fight: ['fight', 'lean'] };
-  hint.addEventListener('click', hideHint);
 
   // ---- panels ----
   function open(name, title, body, { wide } = {}) {
@@ -118,7 +100,7 @@ export function createUI(root) {
     if (swapping === true) return;
     delete root.dataset.modal; under.forEach(e => { e.inert = false; });
     if (back?.isConnected && back.matches?.(':focus-visible')) back.focus({ preventScroll: true });
-    emit('panel', false); nextHint();
+    emit('panel', false);
   }
   layer.addEventListener('click', e => { if (e.target.closest('[data-close]') || e.target.classList.contains('scrim')) close(); });
   addEventListener('keydown', e => { if (e.key === 'Escape' && panel) { e.preventDefault(); close(); } });
@@ -152,10 +134,6 @@ export function createUI(root) {
       if (m !== 'fight') root.style.setProperty('--strain', 0);
       if (m !== 'aim') ui.power(null);
       if (m === was) return;
-      // a hint about something that is over is only in the way
-      if (hintKey && !(HINTS[m] || []).includes(hintKey)) { hint.hidden = true; clearTimeout(hintTimer); if (m !== 'strike') seen[hintKey] = 1; hintKey = null; }
-      waiting = (HINTS[m] || []).filter(k => !seen[k]);
-      if (waiting.length) setTimeout(nextHint, m === 'fight' ? 600 : 1200);
     },
     message(big, small = '', secs = 2.6) {
       if (root.dataset.teach) big = small = '';
@@ -164,14 +142,13 @@ export function createUI(root) {
       text(el.firstElementChild, big || ''); text(el.lastElementChild, small || ''); el.classList.add('on');
       if (secs) msgTimer = setTimeout(() => el.classList.remove('on'), secs * 1000);
     },
-    hint(s) { if (!root.dataset.teach || !s) showHint(s || ''); },
     // the tutorial's card. step: a key of T.teach.steps, or null to put it away
     teach(step, n) {
-      const el = $('.teach'), was = root.dataset.teach; el.hidden = !step; ui.here(null);
-      if (!step) { delete root.dataset.teach; if (was) for (const m of Object.values(HINTS)) for (const k of m) seen[k] = 1; try { localStorage.setItem('menai-hints', JSON.stringify(seen)); } catch { /* fine */ } return; }
+      const el = $('.teach'); el.hidden = !step; ui.here(null);
+      if (!step) { delete root.dataset.teach; return; }
       root.dataset.teach = step; root.dataset.next = ''; hint.hidden = true; ui.message('');
       const s = T.teach.steps[step], last = step === 'done';
-      text(el.querySelector('small'), last ? '' : T.teach.count(Math.min(n, 6))); text(el.querySelector('header button'), last ? '' : T.teach.skip);
+      text(el.querySelector('small'), last ? '' : T.teach.count(Math.min(n, 7))); text(el.querySelector('header button'), last ? '' : T.teach.skip);
       text(el.querySelector('h2'), s.title); text(el.querySelector('p'), words(s)); el.querySelector('.main').hidden = !last;
       root.classList.toggle('tilting', !byKeys() && !!root.dataset.motion && !!s.motion);
       el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
@@ -181,12 +158,13 @@ export function createUI(root) {
       const f = T.teach.fight[key], el = $('.teach'); root.dataset.fight = key;
       text(el.querySelector('h2'), f); text(el.querySelector('p'), words(key === 'wind' ? T.teach.steps.fight : key === 'stop' ? T.teach.stop : T.teach.lean));
     },
+    // where: 'high', 'deep' or 'good', against the green on the depth chart
+    teachDepth(where) { if (root.dataset.depth === where && $('.teach h2').textContent === T.teach.depths[where][0]) return; root.dataset.depth = where; text($('.teach h2'), T.teach.depths[where][0]); text($('.teach p'), T.teach.depths[where][1]); },
     // n: twitches done so far; way: the last one, so that the other arrow is asked for next
     teachTwitch(n, way) { const s = T.teach.twitches, el = $('.teach'); root.dataset.next = n > 2 ? '' : way < 0 ? 'right' : way > 0 ? 'left' : ''; text(el.querySelector('h2'), s.title[n]); text(el.querySelector('p'), s.more[n]); },
     here(at) { const el = $('.here'); el.hidden = !at; if (at) el.style.transform = `translate(${Math.round(Math.min(root.clientWidth - 26, Math.max(26, at[0])))}px,${Math.round(at[1])}px)`; },
     // a running word of advice in a fight, with nothing to dismiss
-    coach(s) { if (root.dataset.coach !== s) { root.dataset.coach = s; showHint(s || ''); hint.classList.toggle('coach', !!s); } },
-    forgetHints() { seen = {}; try { localStorage.removeItem('menai-hints'); } catch { /* fine */ } },
+    coach(s) { if (root.dataset.coach !== s) { root.dataset.coach = s; clearTimeout(coachTimer); hint.hidden = !s; text(hint, s || ''); if (s) coachTimer = setTimeout(() => { hint.hidden = true; }, 7000); } },
     ringLabel(s, x, y) {          // x, y (optional): where the ring is on the screen, in CSS pixels
       const el = $('.ring'); set('ring', s || '', v => { text(el, v); el.classList.toggle('empty', !v); });
       if (x === undefined) return set('ringat', '', () => { el.style.transform = ''; el.classList.remove('free'); });
@@ -217,6 +195,10 @@ export function createUI(root) {
     },
     // feet: how far the cast went, and what is left to wind
     far(cast, left) { set('cast', cast, n => text($('.far span'), T.castOf(n))); set('left', left, n => text($('.far b'), T.toGo(n))); },
+    // the arrows over the gauge. way: -1 lean left, 1 right, 0 no need; held: you are doing it
+    lean(way, held) {
+      set('lean', way ? (way < 0 ? 'left' : 'right') + (held ? ' held' : '') : '', s => { const [to = '', on] = s.split(' '); root.dataset.lean = to; root.classList.toggle('leaning', !!on); text($('.lean b'), to ? (on ? T.leanTo.held : T.leanTo[to]) : ''); });
+    },
     fishOut(left) { set('out', left, n => text($('.tension .out'), T.fishOut(n))); },
     // which way to twitch to get off a snag: -1 left, 1 right, 0 not snagged
     snag(way) { set('snag', way || 0, v => { root.dataset.snag = v < 0 ? 'left' : v > 0 ? 'right' : ''; }); },

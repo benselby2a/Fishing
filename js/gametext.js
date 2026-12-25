@@ -27,7 +27,6 @@ export const GAME = {
     'Mighty Jude': 'Sits tight to cover and won’t be hurried. Fond of a soft sandeel, slowly.', 'Terrible Trevor': 'Goes straight for the rocks. Has a weakness for metal spoons.', 'Fierce Louise': 'Smashes surface lures, and usually the line as well.',
     'Big Ben': 'The biggest on the Strait. Low light, a surface lure and a steady nerve.',
   },
-  showing: 'That splash was a bass. Cast just past it, not on its head.',
   on: 'Fish on', famous: 'Easy does it. Everyone wants this one.', slipped: 'Didn’t take hold', slippedMore: 'Keep winding. It may come again.', early: 'Too soon', earlyMore: 'Wait for the thump',
   miss: 'Missed it', missMore: 'Keep winding. It may come again.', jump: 'Stop winding!', run: 'It\u2019s running', dive: 'One more dive',
   making: 'It\u2019s in the snags', caughtUp: 'Caught up', free: 'Twitch to pull it free',

@@ -21,12 +21,13 @@ export const T = {
   strikeNow: 'Strike!',
 
   line: 'Line tension', fish: 'Fish strength',
+  leanTo: { left: 'Lean left', right: 'Lean right', held: 'Good, keep leaning' },
   tension: { slack: 'Slack: wind', good: 'Good', high: 'Ease off', over: 'Stop winding', let: 'Let it run' },
   power: { name: 'Casting power', soft: 'Soft', good: 'Just right', hard: 'Hard' },
   follow: 'Nothing following', interested: 'Something is following', keen: 'It’s right behind it',
   advice: { slower: 'Wind slower', faster: 'Wind faster', pause: 'Let it pause', twitch: 'Give it a twitch', cover: 'Good water, fish close', sawing: 'Stop winding: it’ll snap', snagLeft: 'Snagged: twitch left', snagRight: 'Snagged: twitch right', good: 'That’s the way' },
 
-  lures: 'Lures', spots: 'Move spot', close: 'Close', chosen: 'In use', here: 'You are here', dismiss: 'Got it',
+  lures: 'Lures', spots: 'Move spot', close: 'Close', chosen: 'In use', here: 'You are here',
 
   put: 'Put it back', best: 'New best', lunkerTag: 'Lunker', bass: 'European sea bass', latin: 'Dicentrarchus labrax',
   bestBy: w => `New best, by ${w}`, off: w => `${w} off your best`, next: (name, lb) => lb ? `Next: ${name}, ${lb} lb` : `Next: ${name}`, yourBest: w => `Your best: ${w}`,
@@ -40,14 +41,14 @@ export const T = {
 
   help: 'How to fish',
   helpTouch: [
-    ['Aim', 'The arrows move the ring. Tap for a nudge, hold to go further. Or drag the view.'],
+    ['Aim', 'The arrows move the ring. Tap for a nudge, hold to go further.'],
     ['Cast', 'Hold Cast, tip the phone back, flick it forward, lift your thumb. Or pull down on Cast, flick up and let go.'],
     ['Wind', 'Turn the reel handle with your thumb, or hold its middle for a steady wind. Vary it: pause, then twitch left or right, by button or with a small flick of the phone that way. Twitching also steers it round rocks, and frees it if it snags.'],
     ['Strike', 'When a bass hits, jerk the phone up sharply, swipe up, or tap Strike. Too soon and you pull it away.'],
     ['Fight', 'Wind while the needle is in the green. When yellow and red slide left, stop, but never let the line go slack. Drag left or right, or tilt the phone, to turn its head.'],
   ],
   helpKeys: [
-    ['Aim', 'Arrow keys or WASD. Tap for a nudge, hold to go further. Or drag the view.'],
+    ['Aim', 'Arrow keys or WASD. Tap for a nudge, hold to go further.'],
     ['Cast', 'Hold Space and let go near the middle mark. Or drag down on Cast, flick up and release.'],
     ['Wind', 'Hold R or Space, with Shift to go faster, or roll the mouse wheel. The left and right arrows twitch the lure. Vary it, and pause. Twitching also steers it round rocks, and frees it if it snags.'],
     ['Strike', 'When a bass hits, press Space or Enter, or click Strike. Too soon and you pull it away.'],
@@ -93,11 +94,12 @@ export const T = {
   },
 
   teach: {
-    count: n => `Your first fish: ${n} of 6`, skip: 'Skip', again: 'Show me how to play', start: 'Start fishing',
+    count: n => `Your first fish: ${n} of 7`, skip: 'Skip', again: 'Show me how to play', start: 'Start fishing',
     steps: {
       aim: { title: 'Aim', touch: 'Use the arrows to move the ring to the marker, beside the rock.', keys: 'Use the arrow keys to move the ring to the marker, beside the rock.' },
       cast: { title: 'Cast', motion: 'Hold your thumb on Cast. Tip the phone back, flick it forward and lift your thumb.', touch: 'Put your thumb on Cast, pull down, then flick up and let go.', keys: 'Hold Space, and let go when the needle is in the green.' },
       wind: { title: 'Wind', touch: 'Turn the handle round and round with your thumb, or hold the middle.', keys: 'Hold R to wind the lure in.' },
+      depth: { title: 'Watch your depth', touch: 'The dot is your lure. Green is where the bass are.', keys: 'The dot is your lure. Green is where the bass are.' },
       twitch: { title: 'Twitch', motion: 'Stop winding, then flick the phone gently left or right, or tap a Twitch arrow. It makes the lure look hurt, and steers it round rocks.', touch: 'Stop winding and tap either Twitch arrow. It makes the lure look hurt, and steers it round rocks.', keys: 'Stop winding and press the left or right arrow key. It makes the lure look hurt, and steers it round rocks.' },
       strike: { title: 'A bass has it. Strike!', motion: 'Jerk the phone up, or tap Strike.', touch: 'Tap Strike.', keys: 'Press Space.' },
       fight: { title: 'Fish on', touch: 'Keep winding while the needle is in the green.', keys: 'Hold R while the needle is in the green.' },
@@ -105,18 +107,9 @@ export const T = {
       done: { title: 'That’s all there is to it', touch: 'Cast beside rocks, weed and the bridge, and vary how you wind. Big ones can break you, so let them run. Now find a lunker: 8 lb or more.', keys: 'Cast beside rocks, weed and the bridge, and vary how you wind. Big ones can break you, so let them run. Now find a lunker: 8 lb or more.' },
     },
     twitches: { title: ['Twitch', 'Now the other way', 'And back again', 'A bass has seen it'], more: ['', 'See it dart to the side? That’s what makes it look hurt.', 'Twitch away from a rock to steer the lure round it.', 'Stop winding between twitches. That pause is when they hit it. Get ready…'] },
+    depths: { high: ['Too shallow', 'The dot is your lure, and green is where the bass are. Stop winding and let it sink.'], deep: ['Too deep', 'The dot is your lure, and green is where the bass are. Wind to bring it up.'], good: ['That’s the right depth', 'The dot is your lure, and green is where the bass are. Wind to lift it, stop to let it sink.'] },
     fight: { wind: 'Wind it in', stop: 'Stop winding', left: 'It’s going right. Lean left', right: 'It’s going left. Lean right', snag: 'It’s in the rocks. Lean it out' },
     stop: { touch: 'Let go of the handle until it calms down.', keys: 'Let go of R until it calms down.' },
     lean: { motion: 'Drag sideways across the water, or tilt the phone.', touch: 'Drag sideways across the water.', keys: 'Hold A for left, D for right.' },
-  },
-
-  // first time only, one at a time. { touch, motion (phone whose sensor works), keys }
-  hints: {
-    aim: { touch: 'Move the ring with the arrows. Beside a rock or weed is best.', keys: 'Move the ring with the arrow keys. Beside a rock or weed is best.' },
-    cast: { motion: 'Hold Cast, tip the phone back, flick it forward, then lift your thumb.', touch: 'Pull down on Cast, then flick up and let go.', keys: 'Hold Space. Let go when the needle is near the middle.' },
-    wind: { touch: 'Turn the handle in circles with your thumb. Or just hold the middle.', keys: 'Hold R or Space to wind. Shift is faster.' },
-    twitch: { touch: 'Stop now and then, and twitch left or right. Bass like a wounded fish.', keys: 'Stop now and then, and press the left or right arrow. Bass like a wounded fish.' },
-    fight: { touch: 'Wind in the green. When yellow and red slide left, stop and let it run.', keys: 'Wind in the green. When yellow and red slide left, stop and let it run.' },
-    lean: { touch: 'Drag left or right to lean the rod against it.', motion: 'Tilt the phone or drag sideways to lean the rod against it.', keys: 'A and D lean the rod against it.' },
   },
 };
