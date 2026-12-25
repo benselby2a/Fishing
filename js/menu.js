@@ -22,7 +22,7 @@ export function createMenu({ root, layer, emit, open, close, esc, lbText, rankBa
     const show = () => { const l = all[line++ % all.length]; el.innerHTML = `${ICONS.cup}<span><small>${l.what}</small><b>${l.none || `${l.name ? esc(l.name) + ', ' : ''}${oz(l.oz)}`}</b></span>`; el.classList.remove('in'); void el.offsetWidth; el.classList.add('in'); };
     line = 0; show(); if (all.length > 1) turning = setInterval(() => ($('.title .toast') ? show() : clearInterval(turning)), SHOWS);
   }
-  const where = r => [T.lureNames[r.lure], T.spotNames[r.spot]].filter(Boolean).join(', '), date = ts => new Date(ts).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  const where = r => (r.fish ? r.fish + '. ' : '') + [T.lureNames[r.lure], T.spotNames[r.spot]].filter(Boolean).join(', '), date = ts => new Date(ts).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
   const table = (rows, me) => rows.length ? `<ol class="board">${rows.map((r, i) => `<li class="${r.name === me ? 'me' : ''} ${r.oz >= 128 ? 'big' : ''}"><i>${i + 1}</i><b>${esc(r.name)}</b><span>${oz(r.oz)}</span><small>${esc(where(r))}</small></li>`).join('')}</ol>` : `<p class="empty">${M.nobody}</p>`;
   // the biggest from each place: the board's, or yours if it is bigger or there is no board to be had
   function places(top, own = {}, me) {

@@ -60,7 +60,7 @@ export const T = {
 
   spotShort: { church: 'Church Island', swellies: 'The Swellies', bridge: 'The Bridge' },
   lureNames: { shad: 'Paddletail shad', surface: 'Surface walker', minnow: 'Shallow minnow', metal: 'Metal spoon', soft: 'Soft sandeel' }, spotNames: { church: 'Church Island', swellies: 'The Swellies', bridge: 'Under the Bridge' },
-  post: { button: 'Post my fish', saved: 'Picture saved', play: 'Fish for yours', dare: 'Swim of the day. Beat that', words: c => `${c.lb} lb ${c.oz} oz bass${c.spot ? `, ${c.spot}` : ''}.${c.daily ? ' My swim of the day.' : ''} Beat that.` },
+  post: { button: 'Post my fish', saved: 'Picture saved', play: 'Fish for yours', dare: 'Swim of the day. Beat that', words: c => `${c.name ? `${c.name}: ` : ''}${c.lb} lb ${c.oz} oz bass${c.spot ? `, ${c.spot}` : ''}.${c.daily ? ' My swim of the day.' : ''} Beat that.` },
   loading: {
     groups: { engine: '3D engine', game: 'Game and rules', scenery: 'Water, sky and scenery', fish: 'Fish, rod and lures' },
     getting: { engine: 'Downloading the 3D engine', game: 'Downloading the game', scenery: 'Downloading the scenery', fish: 'Downloading the fish' },

@@ -82,7 +82,7 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
   }
   function show() {
     if (daily) { daily.count++; daily.best = Math.max(daily.best, caught.w); log.daily = daily; }
-    if (!lesson.on) board?.add({ w: caught.w, lure: lureId, spot: spot.id, day: daily?.day, scenario: HOME });
+    if (!lesson.on) board?.add({ w: caught.w, lure: lureId, spot: spot.id, day: daily?.day, scenario: HOME, fish: caught.name || '' });
     const known = caught.name, { best, by, goals } = record(log, caught, spot.name, lureId, HOME), lunker = caught.w >= LUNKER;
     view.putOnMat(caught); say('', ''); go('catch');
     ui.showCatch({ weight: caught.w, length: caught.len, title: GAME.title(caught.w), best, by, goals: goals.map(id => GAME.goals[id][0]), rank: rankWords(), lunker, name: known,

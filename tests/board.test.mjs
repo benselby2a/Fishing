@@ -28,9 +28,12 @@ let last; for (let i = 0; i < 12; i++) last = await ask('POST', { ...good, devic
 // a second place: its own biggest, even from somebody who has done better elsewhere
 SCENARIOS.push({ id: 'loch', name: 'Loch' }); const two = open(new DatabaseSync(':memory:')), put = (name, oz, scenario) => two.add(validEntry({ ...good, name, oz, scenario, day: null }), name, name, now);
 put('Sian', 150, 'menai'); put('Sian', 60, 'loch'); put('Huw', 40, 'loch'); assert.deepEqual(two.tables('').all.map(r => r.oz), [150, 40]); assert.deepEqual(Object.values(two.tables('').places).map(r => [r.name, r.oz]), [['Sian', 150], ['Sian', 60]]);
+// the famous fish go up by name, but only at their own weight
+put('Gwen', 243, 'menai'); const louise = { ...good, day: null, oz: 243, fish: 'Fierce Louise' }; assert.equal(validEntry(louise).fish, 'Fierce Louise'); assert.equal(validEntry({ ...louise, oz: 60 }).fish, ''); assert.equal(validEntry({ ...louise, fish: '<b>' }).fish, '');
+two.add(validEntry({ ...louise, name: 'Mair', oz: 245 }), 'mair', 'mair', now); assert.deepEqual([two.tables('').all[0].fish, two.tables('').places.menai.fish, two.tables('').all[1].fish], ['Fierce Louise', 'Fierce Louise', '']);
 // a database from before there were places is brought up to date, once
 const old = new DatabaseSync(':memory:'); old.exec("CREATE TABLE best (key TEXT, day TEXT, name TEXT, oz INTEGER, lure TEXT, spot TEXT, ts INTEGER, PRIMARY KEY (key, day)); INSERT INTO best VALUES ('sian', '', 'Sian', 148, 'soft', 'bridge', 5), ('sian', '2026-01-01', 'Sian', 90, 'soft', 'bridge', 5), ('huw', '', 'Huw', 99, 'shad', 'church', 6)");
-for (let i = 0; i < 2; i++) { const s = open(old).tables(''); assert.deepEqual({ ...s.places.menai }, { name: 'Sian', oz: 148, lure: 'soft', spot: 'bridge', ts: 5 }); assert.equal(s.all.length, 2); assert.equal(s.all[0].scenario, 'menai'); }
+for (let i = 0; i < 2; i++) { const s = open(old).tables(''); assert.deepEqual({ ...s.places.menai }, { name: 'Sian', oz: 148, lure: 'soft', spot: 'bridge', ts: 5, fish: '' }); assert.equal(s.all.length, 2); assert.equal(s.all[0].scenario, 'menai'); }
 
 // the browser's side: what is kept to send, place by place
 const store = { 'menai-board': JSON.stringify({ device: A, name: 'Sian', sent: { all: 100 }, waiting: [] }) }, sent = []; globalThis.localStorage = { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = v; } };

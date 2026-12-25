@@ -275,3 +275,4 @@ kbd { display: none; font: 600 11px/1 ui-monospace, Menlo, monospace; opacity: .
 @media (max-height: 520px) and (min-width: 600px) { .panel.trip { width: min(820px, 100%); max-width: none; } .panel.trip .scroll { display: grid; grid-template-columns: 1fr 1fr 1.2fr; gap: 0 18px; align-items: start; } .panel.trip .main { grid-column: 1 / -1; } .row.for-time button span { font-size: 13px; } }
 /* which version this is, on the menu */
 .version { position: absolute; top: calc(var(--t) - 6px); right: var(--r); margin: 0; font-size: 11px; line-height: 1.35; text-align: right; color: var(--soft); text-shadow: 0 1px 3px rgba(4,14,20,.8); font-variant-numeric: tabular-nums; }
+@media (max-height: 640px) and (orientation: portrait) { .title .toast { margin-top: -2px !important; } }

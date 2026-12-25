@@ -23,9 +23,9 @@ export function createBoard(api = API) {
     // fetches the tables: { day: [{ name, oz, lure, spot, scenario }], all: [...], places: { menai: { ..., ts } } }, best first. null if there is no getting through
     async load() { const r = await call(`/scores?day=${dayOf()}`); if (r?.status === 200 && Array.isArray(r.data.all) && Array.isArray(r.data.day)) tables = r.data; return tables; },
     // a catch: kept only if it beats your best for the day or the place
-    add({ w, lure, spot, day, scenario = HOME }) {
+    add({ w, lure, spot, day, scenario = HOME, fish = '' }) {
       const oz = Math.round(w * 16), waits = k => Math.max(me.sent[k] || 0, ...me.waiting.filter(e => slot(e) === k).map(e => e.oz));
-      for (const d of day ? [day, null] : [null]) { const k = d || scenario; if (oz > waits(k)) me.waiting = me.waiting.filter(e => slot(e) !== k).concat({ oz, lure, spot, day: d, scenario }); }
+      for (const d of day ? [day, null] : [null]) { const k = d || scenario; if (oz > waits(k)) me.waiting = me.waiting.filter(e => slot(e) !== k).concat({ oz, lure, spot, day: d, scenario, fish }); }
       keep(); return me.waiting.length > 0;
     },
     get waiting() { return me.waiting.length; },
