@@ -7,20 +7,24 @@ const N = +process.env.N || 60, DT = .05, mean = a => a.reduce((x, y) => x + y, 
 
 // ---- St Martin's Point: how good, 0..1
 function mackerel(seed, good) {
-  const g = new Mackerel(seed); let lift = 0, held = 0, wait = 0; const pro = good > .5;
+  const g = new Mackerel(seed); let lift = 0, held = 0, wait = 0, react = 0, up_ = false; const pro = good > .5, any = i => (i * 53 % 100) / 100; g.saw = {};
   for (let i = 0; i < 9000 && !g.over; i++) {
-    let wind = 0, up = false, drop = false; const s = g.sounding, q = g.rig;
-    if (g.ready && g.left > 0) { if ((wait += DT) > (pro ? .7 : 2.5)) { wait = 0; held = 0; if (s.s && g.away(s.s) < s.s.r * (pro ? .75 : 1)) g.drop(); else g.move(); } }
-    else if (q) { const n = g.on.length; held += DT; const done = n >= (pro ? HOOKS : 2) || held > (pro ? 20 : 13) || !s.s && !q.run || q.up;
-      if (done) { q.up = true; wind = q.y < 3 ? .68 : pro && n < 4 ? 1 : .68; }
+    let wind = 0, up = false, drop = false, lean = 0; const s = g.sounding, q = g.rig;
+    if (g.ready && g.left > 0) { if ((wait += DT) > (pro ? .7 : 2.5)) { wait = 0; held = 0; up_ = false; if (s.s && g.away(s.s) < s.s.r * (pro ? .75 : 1)) g.drop(); else g.move(); } }
+    else if (q) {
+      const n = g.on.length; held += DT; if (n >= (pro ? HOOKS : 2) || held > (pro ? 20 : 16) || !s.s && !q.run) up_ = true;
+      if (q.swing) up = pro ? Math.abs(g.swinging - 1) < .1 : g.swinging > .55 + .6 * any(i + seed) && any(i) < .2;
+      else if (q.bite) { if (!q.bite.at) q.bite.at = pro ? .75 : .45 + any(i + seed) * 1.1; up = q.bite.t > q.bite.at; }
+      else if (up_) { const S = q.surge, seen = S && S.t > (pro ? .25 : .6); wind = seen ? pro ? .15 : .4 : .68; lean = seen ? -S.side * (pro ? 1 : .5) : 0; }
       else if (q.run) { if (s.way !== 'deeper' && (pro || s.way === 'higher')) up = true; }
-      else if (pro && s.way === 'deeper' && s.k < .6) drop = true; else if (pro ? g.phase === null || g.phase > .9 + .15 * ((i * 37 % 100) / 100) : (lift -= DT) < 0) { lift = .7 + 1.9 * ((i * 53 % 100) / 100); up = true; } else if (s.way === 'higher') wind = .4; }
-    g.update(DT, { wind, lift: up, drop }); g.events.length = 0;
+      else if (pro && s.way === 'deeper' && s.k < .6) drop = true; else if (pro ? g.phase === null || g.phase > .9 + .15 * any(i) : (lift -= DT) < 0) { lift = .7 + 1.9 * any(i); up = true; } else if (s.way === 'higher') wind = .4;
+    }
+    g.update(DT, { wind, lift: up, drop, lean }); for (const e of g.events.splice(0)) { const k = e.type + (e.why || ''); g.saw[k] = (g.saw[k] || 0) + (e.n && e.type === 'off' ? e.n : 1); }
   }
   assert(g.over, 'the time runs out'); assert(g.bag.every(w => w > .2 && w < 4)); return g;
 }
 const cn = [], cg = []; for (let i = 0; i < N; i++) { cn.push(mackerel(i + 1, .2)); cg.push(mackerel(i + 1, 1)); }
-const cs = l => [mean(l.map(g => g.bag.length)), mean(l.map(g => g.weight)), mean(l.map(g => g.strings)), mean(l.map(g => g.full)), l.filter(g => !g.bag.length).length / l.length]; say('mackerel new  fish, lb, casts, full, none', cs(cn)); say('mackerel good', cs(cg));
+const cs = l => [mean(l.map(g => g.bag.length)), mean(l.map(g => g.weight)), mean(l.map(g => g.strings)), mean(l.map(g => g.full)), l.filter(g => !g.bag.length).length / l.length]; say('mackerel new  fish, lb, casts, full, none', cs(cn)); say('mackerel good', cs(cg)); const saw = l => Object.fromEntries(['bite', 'missed', 'surge', 'offrip', 'offslack', 'offrail', 'clean'].map(k => [k, mean(l.map(g => g.saw[k] || 0))])); say(saw(cn)); say(saw(cg));
 assert(depth(0, 40) > depth(0, 8) && depth(0, -3) === 0); assert(cs(cn)[0] >= 5 && cs(cn)[4] < .1, 'a beginner catches some'); assert(cs(cg)[0] > 1.8 * cs(cn)[0], 'and somebody good far more'); assert(cs(cg)[3] > .5, 'and fills the string');
 
 // ---- Broads

@@ -1,6 +1,7 @@
 // St Martin's Point, Guernsey: mackerel on feathers from a boat off the lighthouse, against the clock. The rules only, no three.js. Metres; the water is y = 0,
-// +x east, +z south, out to sea. Nothing is cast: the string of six hooks goes straight down beside the boat. Let it run to the fish, stop it there, and lift and drop it.
-// Leave it to fill all the hooks, but not for ever: they shake off. Wind it up, gently over the rail. The shoals drift by under the boat; when one has gone, the skipper finds another.
+// +x east, +z south, out to sea. Nothing is cast: the string of six hooks goes straight down beside the boat. Let it run to the fish, stop it there, and
+// lift and drop it in time until something bites. Lift again to hook it, at once or after waiting for more to join in. Wind them up against their surges, and swing them
+// in over the rail. The shoals drift by under the boat; when one has gone, the skipper finds another.
 import { clamp, mulberry, smooth } from '../js/strait.js';
 
 export const DECK = .85, YOU = { x: .79, z: -.35, yaw: -Math.PI / 2 }, EYE = 1.62;           // aboard, in the boat's own frame: at the rail, facing out over the side
@@ -10,11 +11,18 @@ export const shore = (x, z) => Math.min(z - edge(x), Math.hypot((x - ISLET.x) / 
 export const depth = (x, z) => { const d = shore(x, z); return d <= 0 ? 0 : 4.6 * smooth(0, 5, d) + 17 * (1 - Math.exp(-d / 45)) + .5 * Math.sin(x * .13) * Math.sin(z * .11 + 1); };
 export const TIMES = ['dawn', 'midday', 'evening'], HOOKS = 6, LONG = 180, OFF = 62, MID = 13;        // where the boat lies: OFF south of the point, and MID along it, abreast of the lighthouse
 export const GAP = .5, SINK = 2.2, WIND = 3.8;
-export const RULES = { reach: 2.3, take: .05, still: .12, frenzy: .15, slackAfter: 3, slack: .16, rip: .05, rail: .45, bonus: 6 };
+export const RULES = { reach: 2.8, take: .05, still: .2, slackAfter: 4, slack: .16, bonus: 6 };
 
 // the lifts have a beat: the feathers flutter back down, and the next lift is best just as they get there. The more fish on, the slower they fall. Each one in time
 // after another makes the shoal keener, up to most in a row. best and good: how far out still counts, in seconds; jig: how likely each empty hook is to be hit on a lift
-export const BEAT = { first: 1.0, each: .13, best: .13, good: .3, most: 5, jig: .04, more: .13 };
+export const BEAT = { first: 1.0, each: .13, best: .13, good: .3, most: 5, jig: .04, more: .17 };
+
+// a bite has to be answered within the window; until then others may join in, each empty hook at this rate a second
+export const BITE = { window: 1.25, join: 1.1 };
+// on the way up: how long between surges and how long they last (at least, and up to this much more), and the line at which fish tear off, after how long
+export const PULL = { calm: [.9, 1.1], surge: [.8, .6], red: .80, grace: .5, tear: 1.7 };
+// at the surface: how near the top it starts, the beat of the ring, how far out is good or fair, and how many chances you get
+export const SWING = { from: 1.3, beat: .95, good: .17, fair: .32, most: 3.5 };
 
 export class Mackerel {
   constructor(seed = 1) {
@@ -32,7 +40,7 @@ export class Mackerel {
   get load() { return this.on.reduce((a, w) => a + w, 0); }
   get ready() { return !this.over && !this.rig && !this.going && this.busy <= 0; }
   away(s) { return Math.hypot(s.x - this.boat.x, s.z - this.boat.z); }
-  drop() { if (!this.ready || !this.left) return false; this.rig = { y: .3, run: true, dip: 0, row: 0, fish: Array(HOOKS).fill(0), slack: 0, speed: 0, shake: 0, wet: false }; this.strings++; this.say('splash'); return true; }
+  drop() { if (!this.ready || !this.left) return false; this.rig = { y: .3, run: true, dip: 0, row: 0, fish: Array(HOOKS).fill(0), slack: 0, speed: 0, shake: 0, bite: null, soon: null, haul: false, rest: 0, surge: null, calm: .8, tension: .1, strain: 0, swing: null }; this.strings++; this.say('splash'); return true; }
   // where the skipper would go next: to the birds, or whatever is thick and near
   get next() { return [...this.shoals].filter(s => this.away(s) > s.r * .75).sort((a, b) => this.worth(b) - this.worth(a))[0] || null; }
   worth(s) { return s.thick * (s.up ? 1.8 : 1) - this.away(s) / 90; }
@@ -44,10 +52,10 @@ export class Mackerel {
   // the shoal a hook is in, and how thick the fish are there
   among(y) { let best = null, much = 0; for (const s of this.shoals) { const k = (1 - smooth(.6, 1, this.away(s) / s.r)) * (1 - smooth(.5, 1, Math.abs(y - (s.up ? 1 : s.y)) / RULES.reach)) * s.thick * (s.up ? 1.6 : 1); if (k > much) { much = k; best = s; } } return [best, much]; }
   // how deep the weight has to be for the hooks to hang among a shoal
-  band(s) { const mid = (s.up ? 1 : s.y) + GAP * 3.5; return [Math.max(.6, mid - 1.3), mid + 1.3]; }
+  band(s) { const mid = (s.up ? 1 : s.y) + GAP * 3.5; return [Math.max(.6, mid - 1.1), mid + 1.1]; }
   // how near the feathers are to the fish under the boat: k 0..1, and which way those lie
   get sounding() { const y = (this.rig ? this.rig.y + this.rig.dip : 0) - GAP * 3.5; let out = { k: 0, way: '', s: null };
-    for (const s of this.shoals) { const flat = this.away(s); if (flat > s.r) continue; const dy = (s.up ? 1 : s.y) - y, k = clamp(1.15 - Math.abs(dy) / 5) * (1 - .6 * smooth(.6, 1, flat / s.r)); if (k > out.k || !out.s) out = { k, s, way: Math.abs(dy) < 1.4 ? 'here' : dy > 0 ? 'deeper' : 'higher' }; } return out; }
+    for (const s of this.shoals) { const flat = this.away(s); if (flat > s.r) continue; const dy = (s.up ? 1 : s.y) - y, k = clamp(1.15 - Math.abs(dy) / 5) * (1 - .6 * smooth(.6, 1, flat / s.r)); if (k > out.k || !out.s) out = { k, s, way: Math.abs(dy) < 1.1 ? 'here' : dy > 0 ? 'deeper' : 'higher' }; } return out; }
   // seconds from one lift to the next, and how far through that the feathers are: 1 is the moment to lift
   get beat() { return BEAT.first + BEAT.each * this.on.length; }
   get phase() { return this.rig && !this.rig.run && this.rig.row ? (this.t - this.lifted) / this.beat : null; }
@@ -55,9 +63,8 @@ export class Mackerel {
     const off = this.t - this.lifted - this.beat, how = !g.row || off > this.beat ? 'start' : Math.abs(off) < BEAT.best ? 'best' : Math.abs(off) < BEAT.good ? 'good' : off < 0 ? 'early' : 'late';
     g.row = how === 'best' ? Math.min(BEAT.most, g.row + 1) : how === 'good' ? g.row : how === 'early' ? .5 : 1; return how;
   }
-  hook(i, s) { const g = this.rig; g.fish[i] = this.weigh(s); g.shake = 1; this.say('on', { n: this.on.length, w: g.fish[i] }); }
-  // wind 0..1; lift: true on the frame the rod is swept up; drop: let out more line. It runs until you lift, wind, or it finds the bottom
-  update(dt, { wind = 0, lift = false, drop = false } = {}) {
+  // lean: -1..1, right is +. wind 0..1; lift: true on the frame the rod is swept up; drop: let out more line. It runs until you lift, wind, or it finds the bottom
+  update(dt, { wind = 0, lift = false, drop = false, lean = 0 } = {}) {
     dt = Math.min(dt, .1); if (!(dt > 0) || this.over) return; const r = this.rand, B = this.boat; this.t += dt;
     if (this.left > 0 && (this.left -= dt) <= 0) { this.left = 0; this.say('time'); }
     for (const s of this.shoals) {
@@ -67,29 +74,55 @@ export class Mackerel {
     if (this.going) { const m = this.going, k = smooth(0, 1, (m.t += dt) / m.time); B.x = m.x0 + (m.x - m.x0) * k; B.z = m.z0 + (m.z - m.z0) * k; if (m.t >= m.time) { this.going = null; this.say('there'); } }
     if (this.busy > 0) this.busy -= dt;
     const g = this.rig; if (!g) { if (!this.left && this.busy <= 0 && !this.going) this.over = true; return; }
-    const n = this.on.length, bed = depth(B.x, B.z) - .1, turning = wind > .1, pace = turning ? clamp(wind) * WIND / (1 + this.load * .05) : 0;
-    if (drop) { g.run = true; g.dip = 0; g.row = 0; } if ((lift || turning) && g.run) { g.run = false; this.say('stop'); }
+    const n = this.on.length, bed = depth(B.x, B.z) - .1, turning = wind > .1 && !g.swing;
+    // hauling: from when you wind with fish on until you have left off for a while
+    if (turning && n) { g.haul = true; g.rest = 0; } else if (g.haul && !g.swing && (g.rest += dt) > 1.6) { g.haul = false; g.surge = null; g.calm = .6; }
+    if (g.haul && !g.swing) this.pull(g, n, wind, lean, dt); else g.tension += (.1 + .05 * n - g.tension) * Math.min(1, dt * 4);
+    const pace = turning ? clamp(wind) * WIND / (1 + this.load * .10) * (g.surge ? .35 : 1) : 0;
+    if (drop && !g.swing) { g.run = true; g.dip = 0; g.row = 0; g.haul = false; } if ((lift || turning) && g.run) { g.run = false; this.say('stop'); }
+    if (lift && g.swing) return this.aboard();
     if (lift) {
-      const how = this.timing(g), jig = how === 'best' || how === 'good' ? BEAT.jig + BEAT.more * (g.row - 1) * (how === 'best' ? 1 : .5) : 0; this.lifted = this.t; g.y -= .95 - g.dip; g.dip = .95; g.slack = 0; let hit = 0;
-      for (let i = 0; i < HOOKS; i++) { const deep = g.y + .95 - GAP * (i + 1); if (g.fish[i] || deep < .3) continue; const [s, k] = this.among(deep); if (s && r() < jig * k) { this.hook(i, s); hit++; } }
-      this.say('lift', { how, row: g.row, hit });
-    } if (turning) { g.dip = 0; g.row = 0; }
-    const back = g.dip > 0 ? Math.min(g.dip, .95 / this.beat * dt) : 0; g.dip -= back; g.y += back + (g.run ? SINK * dt : 0) - pace * dt; if (g.y >= bed) { g.y = bed; g.run = false; g.dip = 0; } g.y = Math.max(g.y, .2); g.down = g.y > bed - .05; g.speed = pace; if (g.y > 3) g.wet = true;
-    // sink and draw: they hit as it flutters back down
-    const since = this.t - this.lifted, alive = g.run ? .5 : since < this.beat * 1.2 ? .4 + .35 * g.row : turning ? .35 : g.down ? .04 : RULES.still;
-    for (let i = 0; i < HOOKS; i++) {
-      if (g.fish[i]) continue; const deep = g.y - GAP * (i + 1); if (deep < .3) continue; const [s, k] = this.among(deep); if (!s) continue;
-      if (r() < 1 - Math.exp(-RULES.take * k * alive * (1 + RULES.frenzy * n) * dt)) this.hook(i, s);
-    }
+      g.y -= .95 - g.dip; g.dip = .95; g.slack = 0;
+      if (g.bite) { this.strike(); this.lifted = this.t; }
+      else {
+        const how = this.timing(g), jig = how === 'best' || how === 'good' ? BEAT.jig + BEAT.more * (g.row - 1) * (how === 'best' ? 1 : .5) : 0; this.lifted = this.t; this.say('lift', { how, row: g.row });
+        for (let i = 0; i < HOOKS && !g.soon; i++) { const k = this.keen(i, .95); if (k && r() < jig * k) g.soon = { i, t: .15 + r() * .35 }; }        // it takes as they flutter back
+      }
+    } if (turning) { g.dip = 0; g.row = 0; g.soon = null; if (g.bite) this.strike(1); }
+    const back = g.dip > 0 ? Math.min(g.dip, .95 / this.beat * dt) : 0; g.dip -= back; if (!g.swing) g.y += back + (g.run ? SINK * dt : 0) - pace * dt + (g.surge && g.haul ? .5 * dt : 0); if (g.y >= bed) { g.y = bed; g.run = false; g.dip = 0; } g.y = Math.max(g.y, .2); g.down = g.y > bed - .05; g.speed = pace;
+    // bites: at a feather that is moving among them, and then at its neighbours. They let go again unless you lift
+    const since = this.t - this.lifted, alive = g.run ? .5 : since < this.beat * 1.2 ? .4 + .35 * g.row : g.down ? .04 : RULES.still;
+    if (g.bite) {
+      const b = g.bite; if ((b.t += dt) > BITE.window) { this.say('missed', { n: b.on.length }); g.bite = null; g.row = Math.min(g.row, 1); }
+      else for (let i = 0; i < HOOKS; i++) { if (b.on.includes(i)) continue; const k = this.keen(i); if (k && r() < 1 - Math.exp(-BITE.join * k * (.3 + .3 * g.row) * dt)) { b.on.push(i); g.shake = 1; this.say('bite', { n: b.on.length }); } }
+    } else if (g.soon) { if ((g.soon.t -= dt) <= 0) { const i = g.soon.i; g.soon = null; if (this.keen(i)) this.nibble(i); } }
+    else if (!turning && !g.swing) for (let i = 0; i < HOOKS && !g.bite; i++) { const k = this.keen(i); if (k && r() < 1 - Math.exp(-RULES.take * k * alive * dt)) this.nibble(i); }
     g.shake = Math.max(0, g.shake - dt * .8);
-    // a slack line lets them off; so does hauling a heavy string flat out, and hurrying it over the rail
-    g.slack = turning || since < 1.4 ? 0 : g.slack + dt; g.near = g.wet && g.y < 2.6;
-    const risk = (g.slack > RULES.slackAfter ? RULES.slack : 0) + (wind > .85 && n >= 4 ? RULES.rip : 0) + (g.near && wind > .75 ? RULES.rail : 0);
-    if (n && r() < risk * dt * Math.sqrt(n)) { const on = g.fish.map((w, i) => w ? i : -1).filter(i => i >= 0), i = on[Math.floor(r() * on.length)]; const w = g.fish[i]; g.fish[i] = 0; this.say('off', { w, why: g.near ? 'rail' : g.slack ? 'slack' : 'rip' }); }
-    if (turning && g.y <= .35) this.landed();
+    // a line left hanging lets them off
+    g.slack = turning || g.haul || g.run || since < 1.4 ? 0 : g.slack + dt; if (n && g.slack > RULES.slackAfter && r() < RULES.slack * dt * Math.sqrt(n)) this.lose('slack');
+    if (g.swing) { if ((g.swing.t += dt) > SWING.beat * SWING.most) this.aboard(); return; }
+    if (turning && n && g.y <= SWING.from) { g.swing = { t: 0 }; g.surge = null; this.say('swing'); } else if (turning && !n && g.y <= .35) this.landed();
   }
-  landed() {
+  // how keen a shoal is on hook i, if there is nothing on it: 0 if none is there. above: metres it was lower a moment ago
+  keen(i, above = 0) { const g = this.rig, deep = g.y + above - GAP * (i + 1); return g.fish[i] || deep < .3 ? 0 : this.among(deep)[1]; }
+  nibble(i) { this.rig.bite = { t: 0, on: [i] }; this.rig.shake = 1; this.say('bite', { n: 1 }); }
+  strike(most = HOOKS) { const g = this.rig, on = g.bite.on.slice(0, most); g.bite = null; g.shake = 1; g.row = Math.max(1, g.row); for (const i of on) g.fish[i] = this.weigh(this.among(g.y + .95 - GAP * (i + 1))[0] || this.shoals[0]); this.say('on', { n: this.on.length, hit: on.length }); }
+  lose(why, most = 1) { const g = this.rig, r = this.rand; let gone = 0; while (gone < most) { const on = g.fish.map((w, i) => w ? i : -1).filter(i => i >= 0); if (!on.length) break; g.fish[on[Math.floor(r() * on.length)]] = 0; gone++; } if (gone) this.say('off', { why, n: gone }); }
+  // winding a string up: it surges to one side or the other. Lean against that and ease off, or it tears some free
+  pull(g, n, wind, lean, dt) {
+    const r = this.rand, P = PULL; if (g.surge) { if ((g.surge.t += dt) > g.surge.for) { g.surge = null; g.calm = P.calm[0] + r() * P.calm[1]; } } else if ((g.calm -= dt) < 0) { g.surge = { t: 0, for: P.surge[0] + r() * P.surge[1], side: r() < .5 ? -1 : 1 }; g.shake = 1; this.say('surge', { side: g.surge.side }); }
+    const against = g.surge ? clamp(-lean * g.surge.side) : 0; g.led = against; const to = .10 + .045 * n + clamp(wind) * (.26 + .035 * n) + (g.surge ? (.26 + .045 * n) * (1 - .55 * against) : 0);
+    g.tension += (to - g.tension) * Math.min(1, dt * 5); g.strain = g.tension > P.red ? g.strain + dt : Math.max(0, g.strain - dt * 2); if (g.strain > P.grace && r() < P.tear * dt * (1 + n * .15)) { g.strain = 0; this.lose('rip'); }
+  }
+  // at the surface: swung in over the rail, all of them if it is timed right, and fewer if not
+  aboard() {
+    const g = this.rig, k = g.swing.t / SWING.beat, off = Math.abs(k - Math.max(1, Math.round(k))) * SWING.beat, late = k >= SWING.most, n = this.on.length, lost = Math.min(n - 1, late ? 1 : off < SWING.good ? 0 : off < SWING.fair ? 1 : 2);
+    if (lost > 0) this.lose('rail', lost); else if (!late && off < SWING.good) this.say('clean'); this.landed(lost);
+  }
+  // how far the ring has closed for swinging them in: 1 is the moment
+  get swinging() { const w = this.rig?.swing; if (!w) return null; const k = w.t / SWING.beat; return k < 1.3 ? k : (k - .3) % 1 + .3; }
+  landed(lost = 0) {
     const list = this.on; this.bag.push(...list); this.best = Math.max(this.best, ...list, 0); this.rig = null; this.busy = .5 + .3 * list.length;
-    const full = list.length === HOOKS; if (full) { this.full++; if (this.left) this.left += RULES.bonus; } this.say('landed', { list, full });
+    const full = list.length === HOOKS; if (full) { this.full++; if (this.left) this.left += RULES.bonus; } this.say('landed', { list, full, lost });
   }
 }

@@ -211,7 +211,7 @@ export function createUI(root) {
     lean(way, held) {
       set('lean', way ? (way < 0 ? 'left' : 'right') + (held ? ' held' : '') : '', s => { const [to = '', on] = s.split(' '); root.dataset.lean = to; root.classList.toggle('leaning', !!on); text($('.lean b'), to ? (on ? T.leanTo.held : T.leanTo[to]) : ''); });
     },
-    fishOut(left) { set('out', left, n => text($('.tension .out'), T.fishOut(n))); },
+    fishOut(left, words) { set('out', words ?? left, n => text($('.tension .out'), words ?? T.fishOut(n))); },
     // which way to twitch to get off a snag: -1 left, 1 right, 0 not snagged
     snag(way) { set('snag', way || 0, v => { root.dataset.snag = v < 0 ? 'left' : v > 0 ? 'right' : ''; }); },
     setLure(l) {
