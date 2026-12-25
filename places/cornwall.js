@@ -6,7 +6,7 @@ import { clamp, lerp, mulberry, smooth } from '../js/strait.js';
 
 const between = (table, az) => { let i = 0; while (i < table.length - 2 && az > table[i + 1][0]) i++; const a = table[i], b = table[i + 1], t = clamp((az - a[0]) / (b[0] - a[0])); return a.map((v, k) => lerp(v, b[k], t)); };
 // table: [bearing in degrees from south, + to the east; how far off its shore is; how high the land is; how far back the top is], in order of bearing
-export function heightOn(table, x, z, sheer = 13, share = .55) { const az = Math.atan2(x, z) * 57.2958, r = Math.hypot(x, z); if (az < table[0][0] || az > table[table.length - 1][0]) return -5;
+export function heightOn(table, x, z, sheer = 13, share = .55) { let az = Math.atan2(x, z) * 57.2958; const r = Math.hypot(x, z); if (az < table[0][0]) az += 360; if (az < table[0][0] || az > table[table.length - 1][0]) return -5;
   const [, D, H, B] = between(table, az), wob = 1 + .05 * (fbm(az * .35, 2, 0, 4) - .5) * 2 + .012 * (fbm(az * 2.3, 5, 0, 3) - .5), d = r - D * wob; if (d < 0) return -5 + 5 * smooth(-40, 0, d);
   const cliff = Math.min(H * share, sheer) * (.62 + .76 * fbm(x * .012, 7, z * .012, 4)), roll = .55 + .9 * fbm(x * .0032, 3, z * .0032, 4); return cliff * smooth(0, 10 + sheer * .55, d + (8 + sheer * .5) * (fbm(x * .035, 3, z * .035, 5) - .45)) + Math.max(0, H - cliff) * smooth(4, B, d) * roll * (1 - .35 * smooth(B, B * 3, d)); }
 let mat = null; export const landMaterial = () => mat;
