@@ -79,12 +79,13 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
   let golden = 0, castAt = 0, bout = 0, hookedAt = 0, freed = false, down = false;
   function lost(why) { const f = water.fight.fish; water.release(f); mark('lost'); const most = gotAway(log, f.w); say(GAME.lost[why][0], f.w > 4 ? GAME.away(f.w, most) + ' ' + GAME.lost[why][1] : GAME.lost[why][1], f.w > 4 ? 3.4 : 2.6); sound.play(why === 'snapped' || why === 'frayed' ? 'snap' : 'slurp', .8); view.kick(.5); go('lost'); }
   // beaten, and drawn the last few feet to the net at about the pace it was being wound
-  let netted = 0;
+  let netted = 0, reeled = 0;       // reeled: how far the handle has gone round by itself, in radians
   function toNet(dt, p) {
     const f = caught, dx = p.x - f.x, dz = p.z - f.z, d = Math.hypot(dx, dz), go = Math.min(1, dt * 4);
     f.speed = lerp(f.speed, clamp(d * 2.6, .4, 2), go); const k = d ? Math.min(1, f.speed * dt / d) : 1;
     f.x += dx * k; f.z += dz * k; f.y = lerp(f.y, .04, go); if (d > .3) f.h = wrap(f.h + wrap(Math.atan2(dz, dx) - f.h) * go);
     if (!netted && (d < .25 || since > 5)) { netted = since; sound.play('net', .8); scenery.splash(f.x, f.z, .2); view.kick(.4); }
+    const turns = netted ? 0 : f.speed / PER_TURN; reeled += turns * 2 * Math.PI * dt; sound.reel(turns);      // the reel keeps going until it is in the net
     ui.fishOut(netted ? 0 : Math.max(1, feet(d))); return d;
   }
   function land() {
@@ -233,7 +234,7 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
     if (paused) dt = 0;
     since += dt; struck = Math.max(0, struck - dt * 1.6); jerked += dt; if (jerked > PULL) twitch = Math.max(0, twitch - dt * 4.5); dart = Math.max(0, dart - dt * 5);
     if (due && jerked >= PULL) { twitchNow = due; due = null; dart = 1; }       // the rod goes first, the line comes tight, and then the lure moves
-    let chart = null; const drag = input.takeLook(), s = { mode, ring: null, lure: null, mark: null, follow: null, zoom: 0, swing: 0, bend: 0, lean: 0, lift: 0, crank: input.crank, slack: .5, drag };
+    let chart = null; const drag = input.takeLook(), s = { mode, ring: null, lure: null, mark: null, follow: null, zoom: 0, swing: 0, bend: 0, lean: 0, lift: 0, crank: input.crank + reeled, slack: .5, drag };
     let wind = input.wind * PER_TURN; const from = view.from(mode === 'fight' ? input.lean : 0);
     if (mode === 'aim') {
       aim.yaw = clampYaw(aim.yaw - input.aim.x * TURN * dt * (14 / (aim.dist + 6))); aim.dist = clamp(aim.dist + input.aim.y * REEL_OUT * dt, NEAR, REACH[lureId]);

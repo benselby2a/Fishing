@@ -75,7 +75,7 @@ kbd { display: none; font: 600 11px/1 ui-monospace, Menlo, monospace; opacity: .
 .arc .needle { stroke: #fff; stroke-width: 5; stroke-linecap: round; } .arc .needleback { stroke: rgba(4,14,20,.75); stroke-width: 10; stroke-linecap: round; }
 .tension { width: min(330px, calc(100vw - 40px)); padding-top: 11px; } .tension .arc path.good, .tension .arc path.warn, .tension .arc path.bad, .tension .arc .bed { stroke-width: 13; }
 .tension em { font-size: 20px; margin-top: -29px; } .tension[data-zone=high] em { color: var(--warm); } .tension[data-zone=over] em { color: #ff8b75; } .tension[data-zone=over] { background: rgba(70,18,12,.72); }
-.stamina { display: flex; align-items: center; gap: 9px; margin-top: 9px; font-size: 13px; font-weight: 600; } .stamina .bar { flex: 1; }
+.stamina span { white-space: nowrap; } .stamina { display: flex; align-items: center; gap: 9px; margin-top: 9px; font-size: 13px; font-weight: 600; } .stamina .bar { flex: 1; }
 .interest { display: flex; align-items: center; gap: 12px; text-align: left; --keen: 0; } .interest svg { width: 40px; flex: none; opacity: calc(.3 + var(--keen) * .7); } .interest div { flex: 1; }
 .interest p { font-size: 15px; font-weight: 600; line-height: 1.25; margin-bottom: 5px !important; } .interest .bar i { transform: scaleX(var(--keen)); } .interest.hot svg { color: var(--warm); } .interest.hot .bar i { background: var(--warm); }
 .hint { max-width: min(330px, calc(100vw - 40px)); padding: 11px 15px !important; border-radius: 18px; background: var(--deep) !important; font-size: 15px !important; line-height: 1.35 !important; text-align: left; }

@@ -21,7 +21,7 @@ export const T = {
   keys: { cast: 'Space', twitch: 'T', strike: 'Enter', reel: 'R' },
   strikeNow: 'Strike!',
 
-  line: 'Line tension', fish: 'Fish',
+  line: 'Line tension', fish: 'Fish strength',
   tension: { slack: 'Slack: wind', good: 'Good', high: 'Ease off', over: 'Stop winding', let: 'Let it run' },
   power: { name: 'Casting power', soft: 'Soft', good: 'Just right', hard: 'Hard' },
   follow: 'Nothing following', interested: 'Something is following', keen: 'It’s right behind it',

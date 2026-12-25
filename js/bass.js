@@ -1,5 +1,5 @@
 // The bass and the lure: where fish lie, how a lure swims, what makes one follow and hit. No three.js here; the fight is in fight.js.
-import { shore, depth, current, cover, clamp, lerp, smooth, wrap, ROCKS, WEED, BRIDGE, TIDE, bankZ } from './strait.js';
+import { shore, depth, current, cover, clamp, lerp, smooth, wrap, ROCKS, PIERS, WEED, BRIDGE, TIDE, bankZ } from './strait.js';
 import { Fight, glide, clear } from './fight.js';
 
 // draw: how far off it turns a head, and how fast it wins one over. set: how surely a strike goes home. keep: how well it stays in. Each out of 5, 9 in all
@@ -39,7 +39,10 @@ const FISH = [ null, null,        // two of the famous; then the good ones. The 
 const COUNT = 14, AREAS = [0, 0, 0, 1, 1, 1, 2, 2, 2];       // areas: 0 Church Island, 1 the Swellies, 2 the bridge
 const areaOf = x => x < -20 ? 0 : x < 23 ? 1 : 2;
 
-const SINK = { shad: [.42, .95], soft: [.42, .7], metal: [.75, 1.15] };       // metres a second it sinks when still, and the winding speed that holds it level
+const SEEN = 1.35, TIP = 1.9;       // a rock as you see it is this much wider than its waterline; metres from the water to the rod's tip
+const BLOCKS = [...ROCKS.filter(r => r.h >= 0), ...PIERS];         // what stands in the way of the line
+const SINK = { shad: [.32, .5, .95], soft: [.42, .7, .7], metal: [.75, 1.15, 1.15] };       // metres a second it sinks when still, and the winding speeds between which it holds level
+const SWIMS = { shad: 1.3 };       // wound at that pace it does not just hold level but settles at this depth, in metres
 const LIFT = .75;           // how hard winding faster than that planes it up off the bottom
 export const HOME_AT = 2.2;       // metres from the rod tip's shadow at which the lure is lifted out
 const HURRY = 1.1;          // the last few metres come in faster by up to this much: nothing is left to fish there
@@ -213,7 +216,7 @@ export class Water {
     const d = Math.hypot(l.x - from.x, l.z - from.z), bed = Math.max(.05, depth(l.x, l.z) - .08), s = l.speed;
     if (l.id === 'surface') l.y = .02;
     else if (l.id === 'minnow') l.y += ((.2 + .95 * clamp(s / .85)) - l.y) * Math.min(1, dt * (s > .2 ? 1.1 : .35));
-    else { const [sink, hang] = SINK[l.id], up = s / hang - 1; l.y += (up < 0 ? -sink * up : -Math.min(.9, sink * up + LIFT * Math.max(0, s - hang))) * dt - (twitch && l.id !== 'metal' ? .16 : 0); }
+    else { const [sink, hang, rise] = SINK[l.id], mid = s >= hang && s <= rise && SWIMS[l.id], up = s < hang ? s / hang - 1 : Math.max(0, s / rise - 1); l.y += (mid ? clamp((mid - l.y) * .4, -.2, .22) : up < 0 ? -sink * up : -Math.min(.9, sink * up + LIFT * Math.max(0, s - rise))) * dt - (twitch && l.id !== 'metal' ? .16 : 0); }
     l.y = clamp(l.y, .02, Math.min(bed, .35 + d * .4));
     this.home = d < HOME_AT;
     // what it can catch on
@@ -224,18 +227,22 @@ export class Water {
       if (l.caught) { m.tugs = 0; l.side = r() < .5 ? -1 : 1; this.say('snag', l); }
     }
     // the line itself, laid across a rock that stands out of the water
-    if (!l.caught && wind > .1 && m.t > .6 && d > 2.5) { const over = this.across(from, .7); if (over && over.rock !== m.clear) { l.caught = 'line'; l.side = over.s > 0 ? -1 : 1; m.rock = over.rock; m.tugs = 0; l.speed = 0; this.say('snag', l); } }
+    if (!l.caught && wind > .1 && m.t > .15 && d > 2.5) { const over = this.across(from, 1, null, m); if (over) { l.caught = 'line'; l.side = over.s > 0 ? -1 : 1; m.rock = over.rock; m.tugs = 0; l.speed = 0; this.say('snag', l); } }
     // rocks, weed and the pier are where they lie up: working past one stirs them, wherever the cast came down
     const by = cover(l.x, l.z), good = d > 2 ? 1 - smooth(1, 3.4, by.d) : 0; l.stir += (good * (.35 + .65 * l.action) - l.stir) * Math.min(1, dt * (good > l.stir ? 1.6 : .5));
     this.work(dt, wind, W);
   }
-  // the rock the line crosses, if any: k, how much of its width counts. s: how far its middle is to the right of the line
-  across(from, k, only) {
+  // the rock or pier the line runs into, if any. s: how far its middle is to the right of the line. wide: how much of it counts, 1 for what you
+  // see, which is wider than its waterline. The line comes down from the rod, so close in it may pass over the top of a low one
+  across(from, wide = 1, only, m) {
     const l = this.lure, dx = l.x - from.x, dz = l.z - from.z, d = Math.hypot(dx, dz) || .01;
-    for (const rock of only ? [only] : ROCKS) {
-      if (rock.h < 0) continue;
+    for (const rock of only ? [only] : BLOCKS) {
+      if (m && m.past?.get(rock) > m.t) continue;            // just worked free of it: not again for a moment, or two rocks could keep it for ever
       const ax = rock.x - from.x, az = rock.z - from.z, along = (ax * dx + az * dz) / d, s = (az * dx - ax * dz) / d;
-      if (along > .5 && along < d - .2 && Math.abs(s) < rock.r * k) return { rock, s, along, d };
+      const r = rock.hx ? (rock.hx * Math.abs(dz) + rock.hz * Math.abs(dx)) / d : rock.r * SEEN;
+      if (along < .5 || along > d - .1 || Math.abs(s) > r * wide) continue;
+      const line = TIP * (1 - Math.min(1, along / d)) ** 2, top = rock.hx ? 9 : rock.h * Math.min(1, 1.8 * (1 - (s / (r * wide)) ** 2));
+      if (only || top > line + .04) return { rock, s, along, d };
     }
     return null;
   }
@@ -244,13 +251,13 @@ export class Water {
     const l = this.lure, m = this.held, right = way === l.side; m.tugs++;
     const free = () => { l.caught = null; m.tugs = 0; m.freed = m.t; this.say('free', l); };
     if (l.caught !== 'line') { if (right ? this.rand() < .65 || m.tugs > 2 : m.tugs > 5) free(); return; }
-    const o = this.across(from, .92, m.rock);
+    const o = this.across(from, 1.12, m.rock);
     if (o) {                                                     // swing the line across the rock, about a pace at a time
-      const go = (right ? .75 : -.3) * l.side * Math.min(2.6, o.d / o.along);
+      const go = (right ? .95 : -.3) * l.side * Math.min(2.6, o.d / o.along);
       glide(l, go * -(l.z - from.z) / o.d, go * (l.x - from.x) / o.d, .1, .3);
-      if (m.tugs < 7 && this.across(from, .92, m.rock)) return;
+      if (m.tugs < 9 && this.across(from, 1.12, m.rock)) return;
     }
-    m.clear = m.rock; free();                                    // clear of it, or it has ridden up and over
+    (m.past ||= new Map()).set(m.rock, m.t + 4); free();                                    // clear of it, or it has ridden up and over
   }
   // how well is it being worked? The band of speed first, then the pauses and twitches that make it look alive
   work(dt, wind, W) {
