@@ -51,22 +51,26 @@ export function createMenu({ root, layer, emit, open, close, esc, lbText, setMod
     for (const n of ['keydown', 'keyup']) f.addEventListener(n, e => { if (e.key !== 'Escape') e.stopPropagation(); });
     return f;
   }
+  let past = false;       // a new player has gone further than the first screen
   const menu = {
     // o: { swim: { name, time, weather, casts }, today: { left, best }, best, tutored, tables, name }
     show(o) {
       board = o; setMode('title'); $('.title')?.remove();
       const d = o.today, over = d.left <= 0, begun = d.left < o.swim.casts;
+      // somebody new sees only the lesson, and a small way past it to the rest, until they have tapped either
+      const only = !past && !o.tutored && !o.best && !begun, cog = `<button class="icon cog" data-go="settings" aria-label="${T.pause.settings}" title="${T.pause.settings}">${ICONS.cog}</button>`;
       // the two ways to play are the same size; the lit one is what to press first: the lesson until it has been played through, then the swim of the day, then going fishing
       const big = (go, cls, icon, name, more) => `<button class="play ${cls}" data-go="${go}">${icon}<span><b>${name}</b><small>${more}</small></span></button>`;
       const learn = o.tutored ? `<button class="tile" data-go="teach">${ICONS.help}<span>${M.learnFirst}</span></button>` : big('teach', 'lit new', ICONS.help, M.learnFirst, M.learnMore);
       const sky = M.skies[o.swim.time][o.swim.weather], best = d.best ? lbText(d.best) : '', swim = big(over ? 'dayout' : 'daily', over || !o.tutored ? 'day' : 'day lit', ICONS[o.swim.time], M.swim, `${over ? M.over(best) : `${esc(o.swim.name)}. ${sky}<br>${begun ? M.left(d.left, best) : M.rule(o.swim.casts)}`}`);
-      layer.insertAdjacentHTML('beforeend', `<section class="title"><button class="icon cog" data-go="settings" aria-label="${T.pause.settings}" title="${T.pause.settings}">${ICONS.cog}</button><p class="version">${M.version(COMMIT)}, ${new Date(TIME).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</p><div class="name"><button class="toast" data-go="scores" hidden></button><h1>${T.name}</h1><p>${T.strap}</p></div>
-        <nav class="setup" aria-label="${M.name}">${o.tutored ? '' : learn}
+      layer.insertAdjacentHTML('beforeend', `<section class="title">${only ? '' : cog}<p class="version">${M.version(COMMIT)}, ${new Date(TIME).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</p><div class="name">${only ? '' : '<button class="toast" data-go="scores" hidden></button>'}<h1>${T.name}</h1><p>${T.strap}</p></div>
+        <nav class="setup" aria-label="${M.name}">${only ? `${learn}<button class="past" data-go="menu">${M.name}</button>` : `${o.tutored ? '' : learn}
           ${swim}
           ${big('free', o.tutored && over ? 'lit' : '', ICONS.fish, T.go, M.freeMore)}
-          <div class="tiles">${o.tutored ? learn : ''}<button class="tile" data-go="scores">${ICONS.cup}<span>${M.scores}</span></button><button class="tile" data-go="log">${ICONS.log}<span>${T.log}</span></button></div></nav></section>`);
+          <div class="tiles">${o.tutored ? learn : ''}<button class="tile" data-go="scores">${ICONS.cup}<span>${M.scores}</span></button><button class="tile" data-go="log">${ICONS.log}<span>${T.log}</span></button></div>`}</nav></section>`);
       root.querySelectorAll('.title [data-go]').forEach(b => { b.onclick = () => {
         const go = b.dataset.go;       // these run inside the tap, so sound and motion can be asked for in them
+        past = true; if (go === 'menu') return menu.show(board);
         if (go === 'free') menu.trip(o); else if (go === 'scores') emit('scores'); else if (go === 'log') emit('log'); else if (go === 'settings') emit('settings'); else if (go === 'dayout') emit('dayout'); else emit('start', { mode: go });
       }; });
       toast();

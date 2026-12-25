@@ -7,6 +7,8 @@ const kill = setTimeout(() => { console.log('took too long'); process.exit(1); }
 try {
   await p.goto(`http://localhost:${s.address().port}/index.html?debug&q=0`); await p.waitForFunction('window.ready', null, { timeout: 60000 });
   await p.evaluate(`hold = true; T = 100; draw = () => { scenery.update(.016, T); renderer.render(scene, camera); }; run = n => { for (let i = 0; i < n; i++) game.update(1/30, T += 1/30); };`);
+  const ways = () => p.locator('.title button:visible').count(); if (await ways() !== 2) throw Error(`a new player sees ${await ways()} buttons, not 2`);       // the lesson, and the way past it
+  await p.locator('.past').click(); if (await p.locator('.title .play').count() !== 3 || await p.locator('.past').count()) throw Error('no main menu');
   await p.getByRole('button', { name: /learn to fish/i }).click(); await p.waitForTimeout(900); await p.evaluate('run(20)');
   const mid = async q => { const r = await p.locator(q).boundingBox(); if (!r) throw Error(`no ${q} on the screen in ${seen.at(-1)}, ${await p.evaluate('game.lesson.step + " " + game.mode')}`); return [r.x + r.width / 2, r.y + r.height / 2]; }, step = () => p.evaluate('game.lesson.step');
   for (let i = 0; i < 400; i++) {
