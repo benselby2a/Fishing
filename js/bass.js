@@ -75,6 +75,29 @@ export function lies(tide) {
   return out;
 }
 
+// the rock or pier the line runs into, if any. s: how far its middle is to the right of the line. wide: how much of it counts, 1 for what you
+// see, which is wider than its waterline. The line comes down from the rod, so close in it may pass over the top of a low one
+function inTheWay(from, l, wide = 1, only, m) {
+  const dx = l.x - from.x, dz = l.z - from.z, d = Math.hypot(dx, dz) || .01;
+  for (const rock of only ? [only] : BLOCKS) {
+    if (m && m.past?.get(rock) > m.t) continue;            // just worked free of it: not again for a moment, or two rocks could keep it for ever
+    const ax = rock.x - from.x, az = rock.z - from.z, along = (ax * dx + az * dz) / d, s = (az * dx - ax * dz) / d;
+    const r = rock.hx ? (rock.hx * Math.abs(dz) + rock.hz * Math.abs(dx)) / d : rock.r * SEEN;
+    if (along < .5 || along > d - .1 || Math.abs(s) > r * wide) continue;
+    const line = TIP * (1 - Math.min(1, along / d)) ** 2, top = rock.hx ? 9 : rock.h * Math.min(1, 1.8 * (1 - (s / (r * wide)) ** 2));
+    if (only || top > line + .04) return { rock, s, along, d };
+  }
+  return null;
+}
+// would a lure cast to (x, z) and wound straight in come home without its line meeting a rock? It drifts with the tide on the way
+export function clearHome(from, x, z, tide) {
+  const l = { x, z };
+  for (let i = 0; i < 160; i++) {
+    const d = Math.hypot(l.x - from.x, l.z - from.z); if (d < 2.5) return true; if (inTheWay(from, l)) return false;
+    l.x += current(l.x, l.z, tide) * SWEEP * .3; const n = Math.hypot(l.x - from.x, l.z - from.z), k = Math.min(1, (d - .25) / n); l.x = from.x + (l.x - from.x) * k; l.z = from.z + (l.z - from.z) * k;
+  }
+  return true;
+}
 export class Water {
   // ease, craft, lady: from angler() in ranks.js. meet: the names of the famous fish that are here, all within a cast of the spot at (x, z), instead of any two
   constructor(rand, time = 'dawn', { ease = 0, craft = .5, lady = 0, meet = null, x = 0, z = 0 } = {}) {
@@ -246,20 +269,7 @@ export class Water {
     const by = cover(l.x, l.z), good = d > 2 ? 1 - smooth(1, 3.4, by.d) : 0; l.stir += (good * (.35 + .65 * l.action) - l.stir) * Math.min(1, dt * (good > l.stir ? 1.6 : .5));
     this.work(dt, wind, W);
   }
-  // the rock or pier the line runs into, if any. s: how far its middle is to the right of the line. wide: how much of it counts, 1 for what you
-  // see, which is wider than its waterline. The line comes down from the rod, so close in it may pass over the top of a low one
-  across(from, wide = 1, only, m) {
-    const l = this.lure, dx = l.x - from.x, dz = l.z - from.z, d = Math.hypot(dx, dz) || .01;
-    for (const rock of only ? [only] : BLOCKS) {
-      if (m && m.past?.get(rock) > m.t) continue;            // just worked free of it: not again for a moment, or two rocks could keep it for ever
-      const ax = rock.x - from.x, az = rock.z - from.z, along = (ax * dx + az * dz) / d, s = (az * dx - ax * dz) / d;
-      const r = rock.hx ? (rock.hx * Math.abs(dz) + rock.hz * Math.abs(dx)) / d : rock.r * SEEN;
-      if (along < .5 || along > d - .1 || Math.abs(s) > r * wide) continue;
-      const line = TIP * (1 - Math.min(1, along / d)) ** 2, top = rock.hx ? 9 : rock.h * Math.min(1, 1.8 * (1 - (s / (r * wide)) ** 2));
-      if (only || top > line + .04) return { rock, s, along, d };
-    }
-    return null;
-  }
+  across(from, wide = 1, only, m) { return inTheWay(from, this.lure, wide, only, m); }
   // a twitch while it is snagged: the right way works it free, the wrong way does nothing or makes it worse
   tug(way, from) {
     const l = this.lure, m = this.held, right = way === l.side; m.tugs++;

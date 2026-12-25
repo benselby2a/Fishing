@@ -140,7 +140,7 @@ export function createView({ scene, camera }) {
     if (s.mode !== 'release') knelt = false;
     camera.updateMatrixWorld(true);
 
-    cues(s.cues, s.on, me, dt, t, cam.yaw, Math.atan(Math.tan(camera.fov * Math.PI / 360) * aspect)); ring.visible = !!s.ring;
+    cues(s.cues, s.on, me, dt, t); ring.visible = !!s.ring;
     if (s.ring) {
       ring.position.set(s.ring.x, .06, s.ring.z); const d = Math.hypot(s.ring.x - me.x, s.ring.z - me.z);
       ring.scale.setScalar(.62 + d * .022); ring.rotation.y = cam.yaw; ring.material.uniforms.t.value = t;

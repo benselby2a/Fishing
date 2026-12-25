@@ -217,7 +217,7 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
   ui.on('start', begin);
   // what a local would tell you, before the first cast. The water is stepped once so that it knows where you stand
   function advise(again) {
-    const had = daily ? daily.casts.map(c => c.name) : [], on = lureId, t = (mode === 'aim' || again && mode === 'retrieve') && !lesson.on && tipFor(water, { yaw: spot.yaw }, view.from(), had);
+    const had = daily ? daily.casts.map(c => c.name) : [], on = lureId, t = (mode === 'aim' || again && mode === 'retrieve') && !lesson.on && tipFor(water, { x: view.me.x, z: view.me.z, yaw: spot.yaw }, view.from(), had);
     if (!t) { if (!again) say(spot.name, spot.about); return false; }
     const lure = LURES.find(l => l.id === (daily ? lureId : t.lure));
     const about = daily ? swim.named : water.fish.filter(f => f.name && (f.haunt || f.name === t.named)).map(f => f.name);
