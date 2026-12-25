@@ -1,5 +1,6 @@
 // the fishing and the fights, played by the made-up anglers in angler.mjs. -v prints what they caught
 import assert from 'node:assert'; import { BRIDGE, Fight, IDS, SPOTS, TIDE, TIMES, Water, bank, clear, cover, dt, inWater, landing, lengthOf, mean, mulberry, playing, row, session, show, sum, tipOf, weightText } from './angler.mjs';
+const { goodDepth } = await import('../js/bass.js'), { depth } = await import('../js/strait.js');
 const good = [], new_ = []; let seed = 1;
 const N = process.env.N ?? (show ? 2 : 1);
 for (let k = 0; k < N; k++) for (const s of SPOTS) for (const time of TIMES) for (const id of IDS) {
@@ -73,6 +74,10 @@ for (const w of [8, 11, 14]) between(B[w + 'mad'].landed, 0, .5, w + ' lb landed
 { const s = SPOTS[0], from = tipOf(s), go = (first, then) => { const W = new Water(mulberry(8), 'midday'); for (const f of W.fish) f.wary = 1e9; W.cast(from.x - Math.sin(s.yaw) * 24, from.z - Math.cos(s.yaw) * 24, 'shad', 1);
     for (let i = 0; i < 50; i++) W.update(.05, { wind: first, from }); const told = W.lure.advice; let most = 0; for (let i = 0; i < 40; i++) { W.update(.05, { wind: then, from }); most = Math.max(most, W.lure.pleased); } return [told, most > .8]; };
   assert.deepEqual(go(.2, .9), ['faster', true]); assert.deepEqual(go(.2, .2), ['faster', false]); assert.deepEqual(go(2.2, .9), ['slower', true]); }
+// ---- the depths marked as best: within the water and the lure's reach, higher in low light, and where the fish do take more notice
+{ for (const id of IDS) for (const bed of [.3, .8, 2, 4, 8]) for (const low of [true, false]) for (const sky of ['fair', 'snow', 'still', 'mist']) { const [a, z] = goodDepth(id, bed, low, sky); assert(a >= 0 && z > a && z <= Math.max(bed, .3), `${id} over ${bed}: ${a} to ${z}`); }
+  assert(goodDepth('shad', 4, true, 'fair')[1] < goodDepth('shad', 4, false, 'fair')[1]); assert(goodDepth('minnow', 8, false, 'snow')[1] < 1.2);
+  let inside = 0, n = 0; for (let i = 0; i < 40; i++) { const W = new Water(mulberry(i), 'midday'); for (const f of W.fish) { const [a, z] = goodDepth('shad', depth(f.tx, f.tz), W.low, W.sky); n++; if (f.ty >= a - .01 && f.ty <= z + .01) inside++; } } assert(inside / n > .95, `only ${inside} of ${n} lie there`); }
 // ---- shape and odd use
 for (const time of TIMES) {
   const W = new Water(mulberry(5), time), w = W.fish.map(f => f.w);

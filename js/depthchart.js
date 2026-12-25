@@ -1,7 +1,7 @@
 // The little chart in the panel while you wind: the sea bed along your line, any weed on it, and how deep the lure is.
 import { depth, cover } from './strait.js';
 
-const FT = 3.281, W = 222, H = 54, N = 44, STEP = .1;
+const FT = 3.281, W = 222, H = 54, N = 44, STEP = .1, EDGE = .45, GREEN = 'rgba(104,196,120,', AMBER = 'rgba(236,178,84,';       // EDGE: metres of nearly right either side
 const feet = m => Math.round(m * FT);
 // bed: metres of water at N points from `from` out to (x, z) and a little beyond; weed: whether it grows there. In Node too
 export function profile(from, x, z, reach) {
@@ -10,6 +10,9 @@ export function profile(from, x, z, reach) {
   return { bed, weed, far, d };
 }
 export const words = (y, bed, T) => (y < .06 ? T.top : T.down(Math.max(1, feet(y)))) + (bed - y < .16 ? T.on : T.off(Math.max(1, feet(bed - y))));
+
+// how far outside the best depths, in metres: 0 within them
+export const off = (y, [a, z]) => Math.max(0, a - y, y - z);
 
 export function createDepthChart(root, T) {
   const box = document.createElement('div'), c = document.createElement('canvas'), p = document.createElement('p'), g = c.getContext('2d'), dpr = Math.min(3, devicePixelRatio || 1);
@@ -20,7 +23,14 @@ export function createDepthChart(root, T) {
     trail.push([d, o.y]); if (trail.length > 60) trail.shift();
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
     const sea = g.createLinearGradient(0, 9, 0, H); sea.addColorStop(0, 'rgba(120,170,190,.34)'); sea.addColorStop(1, 'rgba(20,52,70,.42)'); g.fillStyle = sea; g.fillRect(0, 9, W, H - 9);
-    const along = i => X(i / (N - 1) * far);
+    const along = i => X(i / (N - 1) * far), wide = (W - 12) / (N - 1), snap = x => Math.round(x * dpr) / dpr;        // to whole dots, or the joins show
+    // where this lure does best just now: green, shading to amber either side
+    if (o.best) bed.forEach((b, i) => {
+      const [a, z] = o.best(b), top = Y(Math.max(0, a - EDGE)), foot = Y(Math.min(b, z + EDGE)), high = foot - top; if (high <= 0) return;
+      const at = m => Math.max(0, Math.min(1, (Y(m) - top) / high)), v = g.createLinearGradient(0, top, 0, foot);
+      v.addColorStop(0, a > EDGE ? AMBER + '0)' : AMBER + '.5)'); v.addColorStop(at(a) * .7, AMBER + '.55)'); v.addColorStop(at(a), GREEN + '.72)'); v.addColorStop(at(z), GREEN + '.72)'); v.addColorStop(at(z) + (1 - at(z)) * .3, AMBER + '.55)'); v.addColorStop(1, AMBER + '0)');
+      g.fillStyle = v; const from = i ? snap(along(i) - wide / 2) : 0; g.fillRect(from, top, (i < N - 1 ? snap(along(i + 1) - wide / 2) : W) - from, high);
+    });
     g.beginPath(); g.moveTo(0, H); g.lineTo(0, Y(bed[0])); bed.forEach((b, i) => g.lineTo(along(i), Y(b))); g.lineTo(W, Y(bed[N - 1])); g.lineTo(W, H); g.closePath(); g.fillStyle = '#5b4d3c'; g.fill(); g.strokeStyle = '#c4ab84'; g.lineWidth = 1.4; g.stroke();
     g.strokeStyle = '#86a35c'; g.lineWidth = 1.6; g.beginPath(); weed.forEach((w, i) => { if (w) { g.moveTo(along(i), Y(bed[i])); g.lineTo(along(i) + (i % 2 ? 1.5 : -1.5), Y(Math.max(.1, bed[i] * .45))); } }); g.stroke();
     g.strokeStyle = 'rgba(245,241,232,.85)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(0, 9); g.lineTo(W, 9); g.stroke();
@@ -28,10 +38,11 @@ export function createDepthChart(root, T) {
     g.strokeStyle = 'rgba(245,241,232,.4)'; g.beginPath(); trail.forEach(([m, y], i) => g[i ? 'lineTo' : 'moveTo'](X(m), Y(y))); g.stroke();
     const x = X(d), y = Math.min(Y(o.y), Y(here) - 2.5); g.setLineDash([2, 3]); g.strokeStyle = 'rgba(245,241,232,.6)'; g.beginPath(); g.moveTo(x, 9); g.lineTo(x, Y(here)); g.stroke(); g.setLineDash([]);
     g.fillStyle = '#f2b35e'; g.strokeStyle = 'rgba(12,22,28,.9)'; g.lineWidth = 1.5; g.beginPath(); g.ellipse(x, y, 4, 4, 0, 0, 7); g.fill(); g.stroke();
+    const near = o.best ? off(o.y, o.best(here)) : 9, fit = near === 0 ? 'good' : near < EDGE ? 'near' : ''; if (box.dataset.fit !== fit) box.dataset.fit = fit;
     const s = words(o.y, here, T); if (s !== said) { said = s; p.textContent = s; box.setAttribute('aria-label', s); }
   }
   return {
-    // o: { from, x, z, y (metres down), cast (metres) }, or null when nothing is out
+    // o: { from, x, z, y (metres down), cast (metres), best(bed): [from, to], the best depths over a bed that deep }, or null when nothing is out
     show(o, dt) { if (!o) { if (trail.length) trail = []; due = 0; return; } if ((due -= dt) <= 0) { due = STEP; draw(o); } },
   };
 }

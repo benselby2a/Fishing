@@ -45,6 +45,13 @@ const BLOCKS = [...ROCKS.filter(r => r.h >= 0), ...PIERS];         // what stand
 const SINK = { shad: [.32, .5, .95], soft: [.42, .7, .7], metal: [.75, 1.15, 1.15] };       // metres a second it sinks when still, and the winding speeds between which it holds level
 const SWIMS = { shad: 1.3 };       // wound at that pace it does not just hold level but settles at this depth, in metres
 const LIFT = .75;           // how hard winding faster than that planes it up off the bottom
+// how far down bass lie in water this deep, in metres: nearer the top in low light and quiet weather, deeper by day and in snow. k: 0 the highest of them, 1 the lowest
+const lying = (bed, low, sky, k) => clamp(bed * (.4 + k * .3) * (low ? .85 : 1.1) * ({ snow: 1.15, mist: .92, still: .92 }[sky] ?? 1), .3, 2.6);
+// the best depths for this lure in water this deep: [from, to] in metres. A bass looks up more readily than down, so a little above them is best
+export function goodDepth(id, bed, low, sky) {
+  if (id === 'surface') return [0, .15];
+  const most = id === 'minnow' ? 1.15 : bed, to = Math.min(lying(bed, low, sky, 1), most); return [Math.min(lying(bed, low, sky, 0) * .75, Math.max(0, to - .3)), to];
+}
 export const HOME_AT = 2.2;       // metres from the rod tip's shadow at which the lure is lifted out
 const HURRY = 1.1;          // the last few metres come in faster by up to this much: nothing is left to fish there
 const SAW = .3;            // chance a second that the line parts when you wind hard against a snag, for each metre a second
@@ -115,7 +122,7 @@ export class Water {
     f.tx = p.x; f.tz = p.z; f.stuck = 0; f.state = 'cruise';
     f.patrol = this.low && big < .5 && l.kind !== 'pier';
     f.wait = f.patrol ? 5 + r() * 14 : 25 + r() * 50;
-    f.ty = clamp(depth(p.x, p.z) * (.4 + r() * .3) * (this.low ? .85 : 1.1), .3, 2.6);
+    f.ty = lying(depth(p.x, p.z), this.low, this.sky, r());
   }
   flee(f, from, wary = 35) {
     const a = Math.atan2(f.z - from.z, f.x - from.x) + (this.rand() - .5) * .8;

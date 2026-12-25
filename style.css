@@ -319,3 +319,4 @@ kbd { display: none; font: 600 11px/1 ui-monospace, Menlo, monospace; opacity: .
 .scores form { margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(238,243,244,.16); } .scores form p { margin: 0; } .scores form input { margin-top: 10px; } .panel input::placeholder { color: var(--soft); opacity: .7; }
 .typing .scrim { padding-top: calc(var(--kt) + 8px); padding-bottom: calc(var(--kb) + 8px); } .typing .panel { max-height: 100%; } .typing .panel form { padding-bottom: 4px; }
 .sky { margin: 0 0 8px; text-align: center; font-size: 14.5px; color: var(--warm); }
+.depthchart[data-fit=good] p { color: #9fe0a8; } .depthchart[data-fit=near] p { color: var(--warm); }
