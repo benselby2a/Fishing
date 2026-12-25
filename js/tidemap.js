@@ -73,6 +73,7 @@ export function createTideMap(renderer, scene) {
     renderer.setRenderTarget(before); renderer.setClearColor(col, alpha); scene.overrideMaterial = null; scene.background = back; scene.environment = env; renderer.shadowMap.needsUpdate = need; for (const m of mine) m.layers.disable(7);
   }
   function measure() { moved = true; }
+  out.again = () => { moved = turned = true; };
   function set(tide) {
     out.tide = uniforms.uTide.value = tide; turned = true;
     for (let j = 0; j < TH; j++) for (let i = 0; i < TW; i++) { const x = BOX.x + (i + .5) / TW * BOX.w, z = BOX.z + (j + .5) / TH * BOX.d, k = (j * TW + i) * 4;

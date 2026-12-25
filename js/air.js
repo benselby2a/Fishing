@@ -35,10 +35,14 @@ vec3 cells(vec2 p, float n) { vec2 i = floor(p), f = fract(p); vec3 r = vec3(9.,
   for (int y = -1; y < 2; y++) for (int x = -1; x < 2; x++) { vec2 o = vec2(x, y), h = h22(mod(i + o, n)); float d = length(o + h - f);
     if (d < r.x) r = vec3(d, r.x, h.x); else if (d < r.y) r.y = d; } return r; }`;
 
-// draws a fragment shader once into a texture. `v` runs 0..1 over it
+// draws a fragment shader once into a texture. `v` runs 0..1 over it. A phone may throw such pictures away while it does something else, so those
+// made once and for all are remembered, and bakeAgain() paints them afresh; whoever gives a `target` looks after its own
+const made = [];
+export function bakeAgain(renderer) { for (const m of made) bake(renderer, m.w, m.h, m.frag, m.uniforms, { ...m.opts, target: m.target }); }
 export function bake(renderer, w, h, frag, uniforms = {}, opts = {}) {
   const rt = opts.target || new THREE.WebGLRenderTarget(w, h, { depthBuffer: false, generateMipmaps: !!opts.mips, wrapS: THREE.RepeatWrapping,
     wrapT: opts.wrapT || THREE.RepeatWrapping, minFilter: opts.mips ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter, type: opts.type || THREE.UnsignedByteType });
+  if (!('target' in opts)) made.push({ w, h, frag, uniforms, opts, target: rt });
   if (opts.aniso) rt.texture.anisotropy = opts.aniso;
   const mat = new THREE.ShaderMaterial({ uniforms, depthTest: false, depthWrite: false, toneMapped: false, blending: THREE.NoBlending,
     vertexShader: 'varying vec2 v; void main() { v = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: 'varying vec2 v;' + frag });

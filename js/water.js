@@ -27,7 +27,7 @@ export function createWater(renderer, scene, sky) {
       shared.uSea.value.set((.55 + .45 * Math.abs(tide)) * (1 - .72 * calm) * (1 + .35 * rain), rain, calm, tide); if (map.tide !== tide) map.set(tide);
     },
     // call after rock or your ledge has moved: finds again where the water meets it
-    measure: map.measure,
+    measure: map.measure, again: map.again,
     quality(n) { level = n; mirror.scale = [.3, .42, .6][n]; mat.defines.TAPS = [3, 4, 5][n]; mat.needsUpdate = true; },
     update(camera) {
       const now = shared.uTime.value; while (old.length && now - old[old.length - 1][2] > 9) old.pop();

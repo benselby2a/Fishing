@@ -221,7 +221,7 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
     if (!t) { if (!again) say(spot.name, spot.about); return false; }
     const lure = LURES.find(l => l.id === (daily ? lureId : t.lure));
     const about = daily ? swim.named : water.fish.filter(f => f.name && (f.haunt || f.name === t.named)).map(f => f.name);
-    ui.showTips({ again, place: spot.name, when: T.menu.skies[water.time][water.sky], lure, using: on === lure.id, where: GAME.lies(t.kind, t.side, Math.round(t.away * 3.281 / 10) * 10, Math.round(t.depth * 3.281)), named: t.named, how: lure.how, keep: LURES.find(l => l.id === on).name,
+    ui.showTips({ again, begun: again || daily && daily.casts.length > 0, place: spot.name, when: T.menu.skies[water.time][water.sky], lure, using: on === lure.id, where: GAME.lies(t.kind, t.side, Math.round(t.away * 3.281 / 10) * 10, Math.round(t.depth * 3.281)), named: t.named, how: lure.how, keep: LURES.find(l => l.id === on).name,
       swim: daily && { casts: daily.left, place: GAME.swims[spot.id], sky: GAME.weather[water.sky] }, fish: about.map(n => { const f = FAMOUS.find(f => f.name === n); return { name: n, lb: Math.round(f.w), about: GAME.famousFish[n], had: had.includes(n) }; }) });
     return true;
   }

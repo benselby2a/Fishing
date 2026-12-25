@@ -1,6 +1,6 @@
 // Puts the whole place together, and is all the rest of the game sees of it.
 import * as THREE from '../lib/three.module.min.js';
-import { air, shared } from './air.js';
+import { bakeAgain, air, shared } from './air.js';
 import { createSky } from './sky.js';
 import { createWater } from './water.js';
 import { createTerrain } from './terrain.js';
@@ -46,6 +46,9 @@ export function buildScenery({ renderer, scene, camera, quality = 1 }) {
       if ((told -= dt) <= 0) { told = .4; water.weather?.(now.rain, now.calm); } for (const p of parts) p.weather?.(now);
     },
     setQuality(n) { const was = q; q = n; water.quality(n); for (const p of parts) p.quality?.(n); if (was !== n && k) { const a = age; api.setTime(time, weather, phase); age = a; } },
+    // everything painted beforehand, painted again: the phone took back the memory it was in
+    repaint() { bakeAgain(renderer); sky.forget(); water.again(); const a = age; api.setTime(time, weather, phase); age = a; },
+    get lost() { return sky.lost; },
     refreshShadows() { renderer.shadowMap.needsUpdate = true; water.measure(); },       // call after moving something large that stands still, such as your ledge
     ripple: water.ripple, splash(x, z, k = .5, way) { water.ripple(x, z, .5 + k * .5); if (k > .35) water.ripple(x + .1, z, k * .6); spray.splash(x, z, k, way); }, drip: spray.drip,
     update(dt, t) { shared.uTime.value = t; api.drift(dt); for (const p of parts) p.update?.(dt, t, camera); spray.update(); water.update(camera); },

@@ -97,7 +97,7 @@ export function createMenu({ root, layer, emit, open, close, esc, lbText, setMod
         const typed = layer.querySelector('.scores input'), had = typed?.value || '', here = typed && document.activeElement === typed;       // the board may arrive while you type
         open('scores', M.scores, `<div class="tabs" role="tablist">${tabs.map(k => `<button role="tab" aria-selected="${k === tab}" data-tab="${k}">${M.tabs[k]}</button>`).join('')}</div>
           ${tab === 'day' ? `<div class="days">${arrow(-1, M.dayBefore)}<b aria-live="polite">${then ? date(Date.parse(shown + 'T12:00')) : M.today}</b>${arrow(1, M.dayAfter)}</div><p class="sky">${sky(swimOf(shown || now()))}</p>` : ''}
-          ${byPlace ? places(top, o.places, o.name) : then ? '' : `<p class="mine">${mine ? M.yours(lbText(mine)) : M.yoursNone}</p>`}${byPlace && got ? '' : rows ? table(rows, o.name, tab === 'day' ? clock : date, tab === 'day', swimOf(shown || now()).lure) : `<p class="empty">${then ? (failed ? M.offline : M.loading) : o.waiting ? M.loading : M.offline}</p>`}${o.name ? '' : `<form class="name"><p>${M.nameHere}</p>${field(had, M.namePut)}<button class="main">${M.nameSave}</button></form>`}`);
+          ${byPlace ? places(top, o.places, o.name) : then ? '' : `<p class="mine">${tab === 'day' && o.today.left && o.today.casts?.length ? M.partWay(mine && lbText(mine), o.today.left) : mine ? M.yours(lbText(mine)) : M.yoursNone}</p>`}${byPlace && got ? '' : rows ? table(rows, o.name, tab === 'day' ? clock : date, tab === 'day', swimOf(shown || now()).lure) : `<p class="empty">${then ? (failed ? M.offline : M.loading) : o.waiting ? M.loading : M.offline}</p>`}${o.name ? '' : `<form class="name"><p>${M.nameHere}</p>${field(had, M.namePut)}<button class="main">${M.nameSave}</button></form>`}`);
         if (!o.name) { const f = nameForm(); if (here) f.n.focus(); }
         layer.querySelectorAll('[data-tab]').forEach(b => { b.onclick = () => { tab = b.dataset.tab; draw(); }; });
         layer.querySelectorAll('[data-by]').forEach(b => { b.onclick = () => go(+b.dataset.by); });
@@ -115,9 +115,10 @@ export function createMenu({ root, layer, emit, open, close, esc, lbText, setMod
     result(o) {
       shown = o;
       open('result', M.done, `<p class="swimname">${esc(o.swim.name)}. ${M.skies[o.swim.time][o.swim.weather]}</p><p class="weight">${o.best ? lbText(o.best) : M.blank}</p><p class="place">${o.best ? esc(o.title) : M.blankMore}</p><div class="up" data-up role="status"></div>${summary(o.casts)}
-        <div class="acts"><button class="main" data-close>${M.back}</button><button class="how" data-again>${M.again}</button></div><p class="note">${M.tomorrow}</p>`);
+        <div class="acts"><button class="main" data-again>${M.again}</button><button class="how blue" data-board>${M.seeBoard}</button></div><p class="note">${M.tomorrow}</p>`);
+      layer.querySelector('[data-board]').onclick = () => emit('scores');
       layer.querySelector('[data-again]').onclick = () => {
-        open('again', M.againTitle, `<p>${o.best ? M.againLose(lbText(o.best)) : M.againBlank}</p><div class="acts"><button class="main" data-yes>${M.again}</button><button class="how" data-no>${o.best ? M.againKeep : M.back}</button></div>`);
+        open('again', M.againTitle, `<p>${o.best ? M.againLose(lbText(o.best)) + `</p><p>${M.againStays}` : M.againBlank}</p><div class="acts"><button class="main" data-yes>${M.again}</button><button class="how" data-no>${o.best ? M.againKeep : M.back}</button></div>`);
         layer.querySelector('[data-yes]').onclick = () => { close(); emit('again'); }; layer.querySelector('[data-no]').onclick = () => (o.best ? menu.result(o) : close());
       };
       menu.place();

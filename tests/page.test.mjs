@@ -18,5 +18,9 @@ try {
   await until('game.mode === "retrieve"', 'lands'); assert.equal(await p.evaluate('game.water.lure.id'), 'metal');
   const far = 'Math.hypot(game.water.lure.x - view.me.x, game.water.lure.z - view.me.z)', d0 = await p.evaluate(far);
   await p.keyboard.down('r'); await until(`game.mode !== 'retrieve' || ${far} < ${d0} - 1`, 'winds in'); await p.keyboard.up('r');
-  assert.deepEqual(bad, []); console.log('page: ok');
+  assert.deepEqual(bad, []);
+  // a phone takes back the memory the sky was painted in: it is painted again
+  assert.equal(await p.evaluate('scenery.lost'), false); await p.evaluate(`(async () => { const e = renderer.getContext().getExtension('WEBGL_lose_context'); e.loseContext(); await new Promise(r => setTimeout(r, 200)); e.restoreContext(); })()`);
+  await until('!renderer.getContext().isContextLost() && !scenery.lost', 'paints the sky again');
+  assert.deepEqual(bad.filter(m => !/delete: object does not belong to this context/.test(m)), []); console.log('page: ok');        // what is left of the lost sky is let go of
 } finally { await b.close(); s.close(); }

@@ -79,6 +79,9 @@ export function createSky(renderer, scene) {
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(10, 48, 24), mat); mesh.frustumCulled = false; mesh.renderOrder = 5; mesh.layers.set(1); scene.add(mesh);
   return {
     texture: tex, noise,
+    forget() { drawn = ''; },        // the next set() paints it whatever it was
+    // has the phone thrown it away? No sky is quite black
+    get lost() { try { const px = new Uint16Array(4); renderer.readRenderTargetPixels(dome, width >> 1, width >> 3, 1, 1, px); return !px[0] && !px[1] && !px[2]; } catch { return false; } },
     set(time, quality, weather) {
       const t = lookOf(time, weather), w = [1536, 2560, 4096][quality];
       air.uHor.value.copy(t.hor); air.uMid.value.copy(t.mid); air.uTop.value.copy(t.top); air.uGlow.value.copy(t.glow); air.uHaze.value = t.haze; air.uMist.value.set(t.mist[0], t.mist[1], 0, t.mist[2]);

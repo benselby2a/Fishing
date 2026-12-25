@@ -65,6 +65,16 @@ for (const w of [2, 5, 8, 11, 14, 18]) for (const skill of ['good', 'mad']) {
   const kept = (w, lead) => { let n = 0, all = 0; for (let i = 0; i < 90; i++) { const b = bout(i * 31 + w, w, lead ? 'good' : 'straight'); if (b) { all++; n += b.end === 'landed'; } } return n / all; };
   const big = kept(12, true), bent = kept(12, false), small = kept(2, false); if (show) console.log('12 lb led', big, 'straight', bent, '; 2 lb straight', small); assert(big > bent + .2, `leaning on a big one: ${big} against ${bent}`); assert(small > .75, 'small ones without leaning: ' + small);
 }
+{ // time to stop: winding hard, nothing is lost until it has been wrong to wind for RIG.react seconds. Somebody who takes a second to act keeps nearly all; somebody who never stops does not
+  const { RIG } = await import('../js/fight.js'), play = (w, lag, seed) => { const s = SPOTS[seed % 3], from = tipOf(s), F = new Fight({ w, x: from.x - Math.sin(s.yaw) * 12, z: from.z - Math.cos(s.yaw) * 12, y: 1, h: 0 }, from, mulberry(seed * 7 + 1), .3), past = []; let t = 0, wrong = 0;
+      while (!F.result && !F.canLand && t < 200) { const bad = F.mood === 'thrash' || F.over > 0; past.push([bad, F.mood === 'run' ? -Math.sign(F.side) * .8 : 0]); wrong = bad ? wrong + .05 : Math.max(0, wrong - .1); const k = past[Math.max(0, past.length - 1 - Math.round((lag ?? 0) / .05))]; if (lag != null) F.lean = k[1]; F.update(.05, lag != null && k[0] ? 0 : 1.3); t += .05; }
+      return { end: F.result || 'landed', wrong }; };
+  for (const w of [2, 5, 9, 14]) { const slow = [], never = []; for (let i = 0; i < 60; i++) { slow.push(play(w, 1, i)); never.push(play(w, null, i)); }
+    for (const b of never) if (['tore', 'snapped'].includes(b.end)) assert(b.wrong > RIG.react - .15, `${w} lb ${b.end} after only ${b.wrong.toFixed(2)} s`);
+    const kept = a => a.filter(b => b.end === 'landed').length / a.length; if (show) console.log(w + ' lb, a second to act', kept(slow), 'never stops', kept(never)); assert(kept(slow) > .7, `${w} lb, a second to act: ${kept(slow)}`); if (w > 4) assert(kept(never) < .4, `${w} lb, never stops: ${kept(never)}`); } }
+{ // leaning the right way in a run gives you more green; leaning the wrong way, or not at all, gives none
+  const at = way => { const s = SPOTS[0], from = tipOf(s), F = new Fight({ w: 6, x: from.x - Math.sin(s.yaw) * 12, z: from.z - Math.cos(s.yaw) * 12, y: 1, h: 0 }, from, mulberry(5), .3); let most = 0; for (let t = 0; t < 1.4 && F.mood === 'run'; t += .02) { F.lean = -Math.sign(F.side) * way; F.update(.02, 0); if (t > .6 && Math.abs(F.side) > .2) most = Math.max(most, F.safe); } return most; };
+  const right = at(1), none = at(0), wrong = at(-1); assert(right > none + .12 && Math.abs(wrong - none) < .03, `green: right ${right}, none ${none}, wrong ${wrong}`); }
 const between = (v, a, b, what) => assert(v >= a && v <= b, `${what}: ${v}`);
 between(B['2good'].t, 9, 22, '2 lb takes'); between(B['5good'].t, 16, 40, '5 lb takes'); between(B['11good'].t, 40, 95, '11 lb takes'); between(B['14good'].t, 55, 115, '14 lb takes');
 for (const w of [2, 5, 8, 11, 14]) between(B[w + 'good'].landed, w > 9 ? .5 : .7, .99, w + ' lb landed');
