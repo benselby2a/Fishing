@@ -58,7 +58,7 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
     scenery.splash(f.x, f.z, lureId === 'metal' ? .3 : .16); sound.play(lureId === 'metal' ? 'splash' : 'plop', .5, pan(f.x));
     say(f.hit ? GAME.blocked[f.hit] || GAME.good : neat > .97 ? GAME.perfect : f.word, f.hit ? '' : neat > .97 ? GAME.perfectMore : c.d < 2.2 ? GAME.beside[c.kind] : '');
     if (!f.hit && neat > .97) { golden = 1; sound.play('click', .5); navigator.vibrate?.(20); }
-    if (daily) { daily.left--; daily.casts.push({ ft: feet(castAt), oz: 0, name: '', end: 'none' }); water.sure = owed(daily.day, daily.casts, daily.left); log.daily = daily; store(log); ui.casts(daily); }
+    if (daily) { daily.left--; daily.casts.push({ ft: feet(castAt), oz: 0, name: '', end: 'none', neat: Math.round(neat * 100) / 100 }); water.sure = owed(daily.day, daily.casts, daily.left); log.daily = daily; store(log); ui.casts(daily); }
     go('retrieve');
   }
   // how the cast went, for the end of the day

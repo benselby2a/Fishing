@@ -206,12 +206,12 @@ export class Water {
     this.bite = { fish: f, t: 0, window: Infinity }; this.say('hit', l, f.w);
   }
 
-  // sure: this cast is owed a bite, however it is wound. An ordinary bass comes after the lure as it nears home, and takes it in the last few metres at the latest
+  // sure: this cast is owed a bite, however it is wound. An ordinary bass, the best of them after a very neat cast, comes after the lure as it nears home, and takes it in the last few metres at the latest
   owe(dt, at) {
     const l = this.lure, m = this.held, d = Math.hypot(l.x - at.x, l.z - at.z), plain = f => !f.name && f.w < 6; m.far ??= d; if (l.caught) return;
     let f = this.fish.find(f => f.state === 'follow' && plain(f));
     if (!f && (d < m.far * .7 || d < 5.5)) {
-      const gap = f => Math.hypot(f.x - l.x, f.z - l.z), all = this.fish.filter(f => plain(f) && f.state !== 'landed' && f.state !== 'follow'), calm = all.filter(f => this.free(f)); f = (calm.length ? calm : all).sort((a, b) => gap(a) - gap(b))[0];
+      const gap = f => Math.hypot(f.x - l.x, f.z - l.z), all = this.fish.filter(f => plain(f) && f.state !== 'landed' && f.state !== 'follow'), calm = all.filter(f => this.free(f)); f = (calm.length ? calm : all).sort((a, b) => l.neat > .9 ? b.w - a.w : gap(a) - gap(b))[0];
       if (gap(f) > 5) { const p = { x: l.x, z: l.z }; glide(p, (l.x - at.x) / d * 3.2, (l.z - at.z) / d * 3.2, .25); f.x = p.x; f.z = p.z; f.y = Math.max(.1, Math.min(l.y + 1.2, depth(p.x, p.z) - .2)); }
       this.follow(f, .3);
     }
