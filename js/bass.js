@@ -282,8 +282,13 @@ export class Water {
     if (m.still > W.hold) a *= Math.exp(-(m.still - W.hold) * .9);
     if (sunk) a = Math.max(a, .3);
     l.action = clamp(l.action + (a - l.action) * Math.min(1, dt * 1.8));
-    l.advice = sunk ? 'good' : m.still > W.hold || m.run < lo * .85 ? 'faster' : m.run > hi * 1.12 ? 'slower' : lively > 6 ? 'pause'
+    const was = l.advice; l.advice = sunk ? 'good' : m.still > W.hold || m.run < lo * .85 ? 'faster' : m.run > hi * 1.12 ? 'slower' : lively > 6 ? 'pause'
       : m.ran > 4 && !paused ? 'pause' : W.twitch > .2 && !lively && l.action < .8 ? 'twitch' : 'good';
+    // doing what the tip says pays: whatever is following grows keener, others are likelier to come and look, and the bar shows it. Not over and over
+    l.pleased = Math.max(0, (l.pleased || 0) - dt / 5); if (was === l.advice) { m.told = (m.told || 0) + dt; return; }
+    const did = was === 'pause' ? paused || lively && lively < 7 : was === 'twitch' ? lively : was === 'faster' || was === 'slower', well = !['faster', 'slower'].includes(l.advice);
+    if (did && well && m.told > .3 && m.t - (m.heeded ?? -9) > 3) { m.heeded = m.t; l.pleased = 1; for (const f of this.fish) if (f.state === 'follow') f.keen = Math.max(f.keen, Math.min(.95, f.keen + .1)); }
+    m.told = 0;
   }
 
   // ---- what the fish make of it
@@ -301,7 +306,7 @@ export class Water {
       if (l.caught || this.home || !this.free(f)) return;
       const dy = f.y - l.y, d = Math.hypot(f.x - l.x, f.z - l.z, dy * (dy > 0 ? .7 : 1.3));
       if (d > 7 || this.fish.filter(o => o.state === 'follow').length > 1) return;
-      const rate = KEEN.notice * POWER[l.id].draw * this.taste(f) * (.25 + l.action) * (.8 + .9 * l.stir) / (1 + (d / (KEEN.near + (f.w < 5 ? 1.6 * this.ease : 0))) ** 4);
+      const rate = KEEN.notice * POWER[l.id].draw * this.taste(f) * (.25 + l.action) * (1 + .4 * (l.pleased || 0)) * (.8 + .9 * l.stir) / (1 + (d / (KEEN.near + (f.w < 5 ? 1.6 * this.ease : 0))) ** 4);
       if (r() < 1 - Math.exp(-rate * dt)) this.follow(f, .1 + r() * .15);
       return;
     }
@@ -331,7 +336,7 @@ export class Water {
     return clamp(best);
   }
   // what the bar shows: how keen the nearest follower is or, with none, how good the water is that the lure is passing
-  get interest() { return Math.max(this.followed, this.lure ? .34 * this.lure.stir : 0); }
+  get interest() { return Math.max(this.followed, this.lure ? .34 * this.lure.stir + .18 * (this.lure.pleased || 0) : 0); }
   // it felt the hooks and let go. It may come again
   spat(f, again) {
     this.bite = null; this.say('miss', this.lure || f, f.w);

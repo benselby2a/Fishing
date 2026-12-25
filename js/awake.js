@@ -31,6 +31,9 @@ export function createAwake({ make, use, fresh = false, doc = document, win = wi
   }
   function sleep() { stale = fresh; if (c && c.state === 'running') try { c.suspend()?.catch?.(() => {}); } catch { /* closed */ } }
   return {
+    // called now and then while it should be playing: a thumb held on the reel is no new touch, so it must not wait for one
+    nudge() { if (c && !doc.hidden && c.state !== 'running') ask(); },
+    renew() { stale = true; },            // the next touch makes a new one
     start() {
       if (c) return wake({ type: 'click' });
       open();

@@ -27,4 +27,5 @@ const life = (fresh = false) => {
   c.stuck = true; l.pass(100); l.say('pointerdown'); l.say('pointerup'); l.pass(WAIT + 50); assert.equal(l.made.length, 2); assert.equal(l.c.state, 'running'); assert.equal(c.state, 'closed');      // says it is running, but is not
   l.pass(2000); l.say('keydown'); l.pass(WAIT + 50); assert.equal(l.made.length, 2); }
 { const l = life(true); l.say('click'); assert.equal(l.made.length, 1); l.hide(true); l.pass(1000); l.hide(false); assert.equal(l.c.state, 'running'); l.say('pointerdown'); assert.equal(l.made.length, 1); l.say('pointerup'); l.say('touchend'); l.say('click'); assert.equal(l.made.length, 2); }      // Safari: a new one at the first touch
+{ const l = life(), c = l.c; c.set('interrupted'); l.pass(100); if (c.state !== 'running') l.a.nudge(); l.pass(100); assert.equal(c.state, 'running', 'comes back without a touch'); l.a.renew(); l.say('pointerup'); assert.equal(l.made.length, 2); }
 console.log('sound: ok');

@@ -82,6 +82,7 @@ const FRONT = GUIDES.length + 3;              // points of line from the reel to
 const spring = (stiff, damp) => ({ x: 0, v: 0, step(dt) { for (let k = 0; k < 3; k++) { this.v += (-stiff * this.x - damp * this.v) * dt / 3; this.x += this.v * dt / 3; } return this.x; } });
 
 export function createTackle({ scene, camera }) {
+  let mirror = 1;           // -1 for a left-handed angler: everything here is worked out for a right-handed one, and drawn the other way round
   const rig = new THREE.Group(), grip = new THREE.Group(), uCurve = { value: Array.from({ length: N + 2 }, () => V()) }, uUp = { value: V(0, 1, 0) };
   const metal = shaded(partsMaterial(), [0, 0, 0, 1]), moving = shaded(partsMaterial(), [1, 0, 0, 1]), rodMat = partsMaterial({ clearcoat: .9 }, { uniforms: { uCurve, uUp }, head: `uniform vec3 uCurve[${N + 2}]; uniform vec3 uUp;`, vertex: `{
     float t = clamp(-position.z / ${(REACH - START).toFixed(4)}, 0., 1.) * ${N}., i = min(floor(t), ${N - 1}.), f = t - i; int k = int(i);
@@ -112,7 +113,7 @@ export function createTackle({ scene, camera }) {
     tip,
     update(dt, s) {
       dt = Math.min(dt, .1); const ease = k => fresh ? 1 : 1 - Math.exp(-dt * k), f = s.fovScale || 1, aspect = s.aspect || camera.aspect, base = Math.tan(camera.fov * Math.PI / 360) / f;
-      swing += (clamp(s.swing || 0) - swing) * ease(26); lift += (clamp(s.lift || 0, -1, 1) - lift) * ease(12 + 25 * (s.snap || 0)); lean += (clamp(s.lean || 0, -1, 1) - lean) * ease(9 + 28 * (s.snap || 0)); bend += (clamp(s.bend || 0) - bend) * ease(14);
+      swing += (clamp(s.swing || 0) - swing) * ease(26); lift += (clamp(s.lift || 0, -1, 1) - lift) * ease(12 + 25 * (s.snap || 0)); lean += (clamp((s.lean || 0) * mirror, -1, 1) - lean) * ease(9 + 28 * (s.snap || 0)); bend += (clamp(s.bend || 0) - bend) * ease(14);
       // a bite jerks at the hands; a fish shaking its head shakes the rod; holding a heavy fish makes the arms strain
       now += dt; const jerk = dt && !fresh ? (bend - load) / dt : 0; load = bend; if (jerk > .8) { const hit = Math.min(jerk - .8, 5) * dt; jolt.v += hit * 80; shoulder.v += hit * 45; } jolt.step(dt); shoulder.step(dt); shake += ((s.shake ? +s.shake : 0) - shake) * ease(9);
       const strain = smooth(.25, .9, bend), breath = Math.sin(now * 1.55) * (1 - .5 * strain), quiver = strain * (Math.sin(now * 53) + Math.sin(now * 71 + 1)) * .5, nod = Math.sin(now * 39 + 1.3 * Math.sin(now * 7)) * shake;
@@ -129,8 +130,8 @@ export function createTackle({ scene, camera }) {
       at.copy(dir).multiplyScalar(REACH).add(grip.position); if (fresh) last.copy(at); for (let k = 0, h = dt / 3; k < 3; k++) { P.lerpVectors(last, at, (k + 1) / 3); lagV.addScaledVector(lag, -h * 260).multiplyScalar(Math.exp(-h * 9)); lag.addScaledVector(lagV, h); }
       lag.addScaledVector(n.subVectors(last, at), .55); lag.addScaledVector(dir, -lag.dot(dir)); const far2 = lag.length(); if (far2 > .8) lag.multiplyScalar(.8 / far2); last.copy(at);
       // the pull of the line
-      rig.scale.set(f, f, 1); rig.updateMatrix(); camera.updateWorldMatrix(true, false); world.copy(camera.matrixWorld).multiply(rig.matrix);
-      inverse.copy(camera.matrixWorld).invert(); to.copy(s.target || tip).applyMatrix4(inverse); to.x /= f; to.y /= f; to.sub(at).normalize();
+      rig.scale.set(f * mirror, f, 1); rig.updateMatrix(); camera.updateWorldMatrix(true, false); world.copy(camera.matrixWorld).multiply(rig.matrix);
+      inverse.copy(camera.matrixWorld).invert(); to.copy(s.target || tip).applyMatrix4(inverse); to.x /= f * mirror; to.y /= f; to.sub(at).normalize();
       const open = Math.acos(clamp(to.dot(dir), -1, 1)); n.copy(to).addScaledVector(dir, -to.dot(dir)); if (n.lengthSq() > 1e-8) n.normalize(); else n.set(0, -1, 0);
       side.copy(n).multiplyScalar(Math.min(open * .92, 1.75) * bend ** .8); side.y -= .035 * (1 - swing); side.addScaledVector(lag, 1.25); 
       // the rod is alive under load: tail beats, and shakes of the head; and a lure winding makes the tip tremble
@@ -151,6 +152,7 @@ export function createTackle({ scene, camera }) {
         P.applyMatrix4(grip.matrix).applyMatrix4(rig.matrix); T.applyMatrix4(grip.matrix).applyMatrix4(rig.matrix); caps.uCapA.value[i].set(P.x, P.y, seen ? P.z : 9, r * f); caps.uCapB.value[i].set(T.x, T.y, seen ? T.z : 9.1, 0); });
       fresh = false;
     },
+    set hand(h) { mirror = h === 'left' ? -1 : 1; fresh = true; },
     setVisible(b) { rig.visible = b; line.setVisible(b); if (!b) fresh = true; },
     lineColor: line.color,
     dispose() { camera.remove(rig); line.dispose(); rig.traverse(m => { m.geometry?.dispose(); m.material?.dispose(); }); },

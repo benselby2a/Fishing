@@ -2,7 +2,7 @@
 import { T } from './text.js';
 import { ICONS, LURE_PICS } from './icons.js';
 import { SPOTS } from './strait.js';
-import { LURES } from './bass.js';
+import { LURES } from './bass.js'; import { swimOf } from './daily.js';
 import { COMMIT, TIME } from './version.js';
 import { SCENARIOS } from './scenarios.js'; import { clock, date } from './dates.js';
 
@@ -22,7 +22,7 @@ export function createMenu({ root, layer, emit, open, close, esc, lbText, setMod
     line = 0; show(); if (all.length > 1) turning = setInterval(() => ($('.title .toast') ? show() : clearInterval(turning)), SHOWS);
   }
   const where = r => (r.fish ? r.fish + '. ' : '') + [T.lureNames[r.lure], T.spotNames[r.spot]].filter(Boolean).join(', ');
-  const table = (rows, me, when) => rows.length ? `<ol class="board">${rows.map((r, i) => `<li class="${r.name === me ? 'me' : ''} ${r.oz >= 128 ? 'big' : ''}"><i>${i + 1}</i><b>${esc(r.name)}</b><span>${oz(r.oz)}</span><small>${esc([where(r), r.ts && when(r.ts)].filter(Boolean).join(', '))}</small></li>`).join('')}</ol>` : `<p class="empty">${M.nobody}</p>`;
+  const table = (rows, me, when) => rows.length ? `<ol class="board">${rows.map((r, i) => `<li class="${r.name === me ? 'me' : ''} ${r.oz >= 128 ? 'big' : ''}"><i>${i + 1}</i><b>${esc(r.name)}</b><span>${oz(r.oz)}</span><small>${esc([where(r), r.ts && when(r.ts)].filter(Boolean).join(', '))}</small>${r.n ? `<small>${M.haul(r.n, oz(r.total))}</small>` : ''}</li>`).join('')}</ol>` : `<p class="empty">${M.nobody}</p>`;
   // the biggest from each place: the board's, or yours if it is bigger or there is no board to be had
   function places(top, own = {}, me) {
     return `<ul class="places">${SCENARIOS.map(s => {
@@ -38,6 +38,13 @@ export function createMenu({ root, layer, emit, open, close, esc, lbText, setMod
     return `<ol class="eight">${casts.map((c, i) => `<li class="${c.end === 'caught' ? 'got' : ''} ${c.oz && c.oz === best ? 'best' : ''}"><i>${i + 1}</i><b>${c.end === 'caught' ? oz(c.oz) : M.ends[c.end]}</b><small>${esc(c.name) || M.castOf(c.ft)}</small></li>`).join('')}</ol><p class="sum">${M.sum(got.length, casts.length, oz(got.reduce((a, c) => a + c.oz, 0)))}</p>`;
   }
 
+  const sky = s => `${esc(SPOTS.find(p => p.id === s.spot).name)}. ${M.skies[s.time][s.weather]}`;        // the same for everybody, as it comes from the date
+  const field = (was, hint = '') => `<input name="n" maxlength="14" autocomplete="nickname" autocapitalize="words" spellcheck="false" aria-label="${M.nameTitle}" placeholder="${hint}" value="${esc(was)}"><p class="wrong" role="alert"></p>`;
+  function nameForm() {
+    const f = layer.querySelector('form'); f.onsubmit = e => { e.preventDefault(); emit('name', f.n.value, s => { f.querySelector('.wrong').textContent = s; }); };
+    for (const n of ['keydown', 'keyup']) f.addEventListener(n, e => { if (e.key !== 'Escape') e.stopPropagation(); });
+    return f;
+  }
   const menu = {
     // o: { swim: { name, time, weather, casts }, today: { left, best }, best, tutored, tables, name }
     show(o) {
@@ -85,9 +92,11 @@ export function createMenu({ root, layer, emit, open, close, esc, lbText, setMod
       const draw = failed => {
         const t = o.tables, tabs = ['day', 'all', ...(SCENARIOS.length > 1 ? ['place'] : [])], byPlace = tab === 'place', top = t?.places, got = byPlace ? top : t, all = days(), at = all.indexOf(shown || now()), then = tab === 'day' && shown;
         const mine = tab === 'day' ? o.today.best : o.best, rows = then ? old[shown] : t?.[tab], arrow = (by, name) => `<button data-by="${by}" aria-label="${name}" ${all[at + by] ? '' : 'disabled'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${by < 0 ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'}"/></svg></button>`;
+        const typed = layer.querySelector('.scores input'), had = typed?.value || '', here = typed && document.activeElement === typed;       // the board may arrive while you type
         open('scores', M.scores, `<div class="tabs" role="tablist">${tabs.map(k => `<button role="tab" aria-selected="${k === tab}" data-tab="${k}">${M.tabs[k]}</button>`).join('')}</div>
-          ${tab === 'day' ? `<div class="days">${arrow(-1, M.dayBefore)}<b aria-live="polite">${then ? date(Date.parse(shown + 'T12:00')) : M.today}</b>${arrow(1, M.dayAfter)}</div>` : ''}
-          ${byPlace ? places(top, o.places, o.name) : then ? '' : `<p class="mine">${mine ? M.yours(lbText(mine)) : M.yoursNone}</p>`}${byPlace && got ? '' : rows ? table(rows, o.name, tab === 'day' ? clock : date) : `<p class="empty">${then ? !failed : o.waiting ? M.loading : M.offline}</p>`}`);
+          ${tab === 'day' ? `<div class="days">${arrow(-1, M.dayBefore)}<b aria-live="polite">${then ? date(Date.parse(shown + 'T12:00')) : M.today}</b>${arrow(1, M.dayAfter)}</div><p class="sky">${sky(swimOf(shown || now()))}</p>` : ''}
+          ${byPlace ? places(top, o.places, o.name) : then ? '' : `<p class="mine">${mine ? M.yours(lbText(mine)) : M.yoursNone}</p>`}${byPlace && got ? '' : rows ? table(rows, o.name, tab === 'day' ? clock : date) : `<p class="empty">${then ? (failed ? M.offline : M.loading) : o.waiting ? M.loading : M.offline}</p>`}${o.name ? '' : `<form class="name"><p>${M.nameHere}</p>${field(had, M.namePut)}<button class="main">${M.nameSave}</button></form>`}`);
+        if (!o.name) { const f = nameForm(); if (here) f.n.focus(); }
         layer.querySelectorAll('[data-tab]').forEach(b => { b.onclick = () => { tab = b.dataset.tab; draw(); }; });
         layer.querySelectorAll('[data-by]').forEach(b => { b.onclick = () => go(+b.dataset.by); });
       };
@@ -96,10 +105,8 @@ export function createMenu({ root, layer, emit, open, close, esc, lbText, setMod
     redraw() {},
     // first: asked by the game itself, after the first fish, so it says what the name is for
     askName(taken, first, later) {
-      open('name', first && !later ? M.nameFirst : M.nameTitle, `<form><p>${later ? M.nameLate : first ? M.nameUpload : M.nameWhy}</p><input name="n" maxlength="14" autocomplete="nickname" autocapitalize="words" spellcheck="false" aria-label="${M.nameTitle}" value="${esc(taken)}"><p class="wrong" role="alert"></p><button class="main">${M.nameSave}</button><button type="button" class="how" data-close>${M.later}</button></form>`);
-      const f = layer.querySelector('form'); f.onsubmit = e => { e.preventDefault(); emit('name', f.n.value, s => { f.querySelector('.wrong').textContent = s; }); };
-      for (const n of ['keydown', 'keyup']) f.addEventListener(n, e => { if (e.key !== 'Escape') e.stopPropagation(); });
-      if (byKeys()) f.n.focus();
+      open('name', first && !later ? M.nameFirst : M.nameTitle, `<form><p>${later ? M.nameLate : first ? M.nameUpload : M.nameWhy}</p>${field(taken)}<button class="main">${M.nameSave}</button><button type="button" class="how" data-close>${M.later}</button></form>`);
+      const f = nameForm(); if (byKeys()) f.n.focus();
     },
     // the day's casts are used up. o: { best, casts, title, swim, day }. Starting again is asked about first, as it costs them the day's score
     // standing(): { is: 'name' | 'waiting' | 'up' | '', rank }, how its score stands on the board

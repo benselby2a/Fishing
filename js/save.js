@@ -13,8 +13,8 @@ export function store(log) { try { localStorage.setItem(KEY, JSON.stringify(log)
 // the biggest you have hooked and lost. Returns true if this is it
 export function gotAway(log, w) { const most = w > log.away; if (most) { log.away = w; store(log); } return most; }
 // returns { best: a new best?, by: how much over the old best (or under it, less than 0), goals: ids of those just reached }
-export function record(log, fish, where, lure, scenario = HOME) {
-  const old = log.best, best = fish.w > old, kept = { weight: fish.w, name: fish.name || '', when: Date.now() };
+export function record(log, fish, where, lure, scenario = HOME, lesson = false) {      // lesson: caught in the tutorial, so not one for the high scores
+  const old = log.best, best = fish.w > old, kept = { weight: fish.w, name: fish.name || '', when: Date.now(), ...(lesson && { lesson }) };
   log.count++; if (fish.w >= LUNKER) log.lunkers++;
   if (best) { log.best = fish.w; log.bestName = fish.name || ''; }
   log.places[scenario] = Math.max(log.places[scenario] || 0, fish.w);
@@ -22,7 +22,7 @@ export function record(log, fish, where, lure, scenario = HOME) {
   log.spots[where] = (log.spots[where] || 0) + 1; log.lures[lure] = (log.lures[lure] || 0) + 1;
   log.top.push(kept); log.top.sort((a, b) => b.weight - a.weight); log.top.length = Math.min(log.top.length, 10);
   const goals = GOALS.filter(g => !log.goals[g.id] && g.done(log, fish)).map(g => g.id); for (const id of goals) log.goals[id] = Date.now();
-  log.last.unshift({ weight: fish.w, length: fish.len, name: fish.name || '', spot: where, lure, when: Date.now() });
+  log.last.unshift({ weight: fish.w, length: fish.len, name: fish.name || '', spot: where, lure, when: Date.now(), ...(lesson && { lesson }) });
   log.last.length = Math.min(log.last.length, 20);
   store(log); return { best, by: old ? fish.w - old : 0, goals };
 }

@@ -25,9 +25,10 @@ export function createBoard(api = API) {
     // the table of a day gone by, or null
     async past(day) { const r = await call(`/scores?day=${day}`); return r?.status === 200 && Array.isArray(r.data.day) ? r.data.day : null; },
     // a catch: kept only if it beats your best for the day or the place
-    add({ w, lure, spot, day, scenario = HOME, fish = '', at = Date.now() }) {
+    add({ w, lure, spot, day, scenario = HOME, fish = '', at = Date.now(), n = 0, total = 0 }) {
       const oz = Math.round(w * 16), waits = k => Math.max(me.sent[k] || 0, ...me.waiting.filter(e => slot(e) === k).map(e => e.oz));
-      for (const d of day ? [day, null] : [null]) { const k = d || scenario; if (oz > waits(k)) me.waiting = me.waiting.filter(e => slot(e) !== k).concat({ oz, lure, spot, day: d, scenario, fish, at }); }
+      for (const d of day ? [day, null] : [null]) { const k = d || scenario; const bare = d && n && oz === waits(k) && tables?.days && tables.day.some(r => r.name === me.name && r.oz === oz && !r.n);       // sent before the board kept count
+        if (oz > waits(k) || bare) me.waiting = me.waiting.filter(e => slot(e) !== k).concat({ oz, lure, spot, day: d, scenario, fish, at, ...(d && n && { n, total }) }); }
       keep(); return me.waiting.length > 0;
     },
     // starting the day's swim again: that day's score goes, here and on the board. The all-time ones stay

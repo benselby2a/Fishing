@@ -13,7 +13,7 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 
 export function createSound(given) {      // given: an audio context to use instead (the tests render to a file)
   const real = createRecordings(), kept = {};
-  let c = null, out, master, room, beds = {}, noise, hiss, time = 'dawn', muted = false, turns = 0, nextClick = 0, tooth = 0, pull = 0, dragOn = null, purr = null, clicker = null, live = {}, birdAt = 0, askAt = 60, timer = 0;
+  let c = null, out, master, room, beds = {}, noise, hiss, time = 'dawn', muted = false, turns = 0, nextClick = 0, tooth = 0, pull = 0, dragOn = null, purr = null, clicker = null, live = {}, birdAt = 0, askAt = 60, timer = 0, ticks = 0, quiet = 0, cures = 0, ear = null; const heard = new Float32Array(1024);
 
   // ---- building blocks ----
   const once = (name, make) => kept[name] ||= make();      // these take a moment to make, and serve a new context as well as the old
@@ -121,7 +121,7 @@ export function createSound(given) {      // given: an audio context to use inst
   // ---- the background ----
   function build() {
     out = c.createDynamicsCompressor(); out.threshold.value = -14; out.knee.value = 12; out.ratio.value = 8; out.attack.value = .004; out.release.value = .22;
-    master = c.createGain(); master.gain.value = given && !muted ? .85 : 0; live = {}; out.connect(master); master.connect(c.destination); master.gain.linearRampToValueAtTime(muted ? 0 : .85, c.currentTime + (birdAt ? .3 : 1.2));
+    master = c.createGain(); master.gain.value = given && !muted ? .85 : 0; live = {}; quiet = 0; ear = !given && c.createAnalyser?.() || null; if (ear) { ear.fftSize = 1024; out.connect(ear); if (!ear.getFloatTimeDomainData) ear = null; } out.connect(master); master.connect(c.destination); master.gain.linearRampToValueAtTime(muted ? 0 : .85, c.currentTime + (birdAt ? .3 : 1.2));
     noise = once('noise', () => buffer(5, pink, 2)); hiss = once('hiss', () => buffer(3, d => { for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }));
     const far = c.createConvolver(); far.buffer = once('far', () => buffer(1.8, (d, sr) => { for (let i = 0; i < d.length; i++) { const t = i / sr; d[i] = (Math.random() * 2 - 1) * Math.exp(-3.4 * t) * (t < .03 ? .2 : 1); } }, 2));
     room = c.createGain(); room.gain.value = .5; room.connect(filter('lowpass', 2600, .3, far)); far.connect(out);
@@ -150,9 +150,18 @@ export function createSound(given) {      // given: an audio context to use inst
   }
   function setBeds(secs = 3) { if (c) for (const k of ['lap', 'run', 'trickle', 'wind']) beds[k].gain.setTargetAtTime(k === 'trickle' && live.lap ? 0 : BEDS[time][k] * .42, c.currentTime, secs / 3); }
 
+  // There is always water to be heard, so silence for three seconds with the clock running means something inside has died, as filters can on
+  // phones (one bad number and nothing comes out again). First everything is built afresh; if that is no use, the next touch gets a new context
+  function listen() {
+    if (c.state !== 'running') { quiet = 0; return awake?.nudge(); }
+    if (!ear) return; ear.getFloatTimeDomainData(heard); let top = 0; for (const v of heard) { if (!(Math.abs(v) <= 100)) { top = 0; break; } top = Math.max(top, Math.abs(v)); }
+    if (top > 1e-6) { quiet = 0; cures = 0; return; }
+    if (++quiet < 3) return; quiet = 0; if (cures++) awake?.renew(); else { try { master.disconnect(); out.disconnect(); } catch { /* gone */ } build(); }
+  }
   // clicks and birds are booked a little ahead, so a slow frame does not make them stutter
   function ahead() {
-    if (!c || c.state !== 'running') return;
+    if (!c) return; if (++ticks % 25 === 0) listen();
+    if (c.state !== 'running') return;
     const now = c.currentTime, till = now + .12;
     if (turns > .04 && real.has('clicks')) {        // the real reel: one click for each tooth, a little uneven as a hand is, and heavier on the way down
       const gap = 1 / (turns * TEETH); if (nextClick < now) nextClick = now + .005; if (nextClick - now > gap) nextClick = now + gap;
@@ -180,12 +189,12 @@ export function createSound(given) {      // given: an audio context to use inst
     },
     setTime(t) { if (BEDS[t]) { time = t; setBeds(); } },
     play(name, volume = 1, pan = 0) {
-      if (!c || !MAKE[name] || c.state !== 'running' && !given) return;
+      volume = Number.isFinite(volume) ? volume : 1; pan = Number.isFinite(pan) ? pan : 0; if (!c || !MAKE[name] || c.state !== 'running' && !given) return;
       const to = gain(Math.max(0, Math.min(1, volume)), panned(pan)), t = c.currentTime + .005; if (!REAL[name]?.(to, t, volume)) MAKE[name](to, t);
       if (!given) setTimeout(() => to.disconnect(), 6000);
     },
     reel(t) {
-      turns = Math.max(0, +t || 0); if (!live.purr) return;
+      turns = Math.min(12, Math.max(0, +t || 0)); if (!live.purr) return;
       const v = turns > .04 ? LEVEL.purr * (.4 + .6 * Math.min(1, turns / 2.5)) : 0; if (Math.abs(v - (purr.was || 0)) < .002) return; purr.was = v;
       purr.gain.setTargetAtTime(v, c.currentTime, v ? .05 : .03); live.purr.playbackRate.setTargetAtTime(Math.max(.5, Math.min(1.25, .45 + .28 * turns)), c.currentTime, .06);
     },

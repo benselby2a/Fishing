@@ -30,7 +30,7 @@ export const GAME = {
   },
   showing: 'That splash was a bass. Cast just past it, not on its head.',
   on: 'Fish on', famous: 'Easy does it. Everyone wants this one.', slipped: 'Didn’t take hold', slippedMore: 'Keep winding. It may come again.', early: 'Too soon', earlyMore: 'Wait for the thump',
-  miss: 'Missed it', missMore: 'Keep winding. It may come again.', jump: 'Stop winding!', run: 'It\u2019s running', dive: 'One more dive', fishOn: 'You\u2019ve a fish on', leaveIt: 'Tap Menu again to let it go and leave',
+  miss: 'Missed it', missMore: 'Keep winding. It may come again.', jump: 'Stop winding!', run: 'It\u2019s running', dive: 'One more dive',
   making: 'It\u2019s in the snags', caughtUp: 'Caught up', free: 'Twitch to pull it free',
   ease: 'Thrashing: stop winding', leanOut: 'Snagged: lean the rod to pull it clear', slackLine: 'Slack line: wind!', tooHard: 'Too tight: ease off',
   leanLeft: 'Going right: lean left', leanRight: 'Going left: lean right', letRun: 'Let it run', stop: 'Running: stop winding', windNow: 'It\u2019s tiring: wind',

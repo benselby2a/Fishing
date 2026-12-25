@@ -1,7 +1,7 @@
 // node tests/board.test.mjs : the swim of the day, what the score board lets on, and the server itself with a real database behind it
 import assert from 'node:assert'; import { DatabaseSync } from 'node:sqlite'; import { register } from 'node:module';
 register('data:text/javascript,' + encodeURIComponent("export async function resolve(s, c, n) { return s === 'cloudflare:workers' ? { url: 'data:text/javascript,export class DurableObject { constructor(ctx, env) { this.ctx = ctx; this.env = env; } }', shortCircuit: true } : n(s, c); }"));
-const { swimOf, dayOf, today, SKIES } = await import('../js/daily.js'), { validEntry, cleanName, isRude } = await import('../js/boardrules.js');
+const { swimOf, dayOf, today, SKIES, CASTS } = await import('../js/daily.js'), { validEntry, cleanName, isRude, DAY_CASTS } = await import('../js/boardrules.js');
 const { default: worker, Board } = await import('../server/worker.js');
 const { SCENARIOS } = await import('../js/scenarios.js'), { createBoard } = await import('../js/board.js');
 const { Water } = await import('../js/bass.js'), { SPOTS, mulberry } = await import('../js/strait.js');
@@ -10,7 +10,7 @@ const kinds = new Set(), who = new Set(); let was, reach = 0;
 for (let i = 0; i < 200; i++) { const d = dayOf(Date.UTC(2026, 0, 1 + i)), s = swimOf(d); assert.deepEqual(s, swimOf(d)); assert(SKIES[s.time].includes(s.weather)); assert(!was || was.spot !== s.spot); kinds.add(s.spot + s.time); was = s; assert.equal(new Set(s.named).size, 2); s.named.forEach(n => who.add(n));
   const at = SPOTS.find(p => p.id === s.spot), w = new Water(mulberry(s.seed + 8), s.time, { meet: s.named, x: at.x, z: at.z }); assert.deepEqual(w.fish.filter(f => f.name).map(f => f.name), s.named); reach += w.fish.filter(f => f.name && Math.hypot(f.x - at.x, f.z - at.z) < 30).length; }
 assert.equal(who.size, 7); assert(reach === 400, `only ${reach} of 400 famous fish within a cast`);
-assert.equal(kinds.size, 9); assert.equal(today({ daily: { day: '2020-01-01', left: 0 } }).left, 8); assert.equal(today({ daily: { day: dayOf(), left: 11 } }).left, 8);
+assert.equal(DAY_CASTS, CASTS); assert.equal(kinds.size, 9); assert.equal(today({ daily: { day: '2020-01-01', left: 0 } }).left, 8); assert.equal(today({ daily: { day: dayOf(), left: 11 } }).left, 8);
 const now = Date.now(), good = { name: ' Sian ', oz: 148, lure: 'soft', spot: 'bridge', day: dayOf(now) };
 assert.equal(validEntry(good).name, 'Sian'); assert.equal(cleanName('<b>Siân  O\'Neill!'), "bSiân O'Neill"); assert(isRude('sh1t') && !isRude('Penny'));
 for (const bad of [null, {}, { ...good, oz: 400 }, { ...good, oz: 40.5 }, { ...good, name: '' }, { ...good, lure: 'maggot' }, { ...good, day: '2020-01-01' }, { ...good, day: 'x' }, { ...good, scenario: 'loch' }, { ...good, scenario: '' }]) assert.equal(validEntry(bad), null);
@@ -35,6 +35,9 @@ put('Sian', 150, 'menai'); put('Sian', 60, 'loch'); put('Huw', 40, 'loch'); asse
 // the famous fish go up by name, but only at their own weight
 put('Gwen', 243, 'menai'); const louise = { ...good, day: null, oz: 243, fish: 'Fierce Louise' }; assert.equal(validEntry(louise).fish, 'Fierce Louise'); assert.equal(validEntry({ ...louise, oz: 60 }).fish, ''); assert.equal(validEntry({ ...louise, fish: '<b>' }).fish, '');
 two.add(validEntry({ ...louise, name: 'Mair', oz: 245 }), 'mair', 'mair', now); assert.deepEqual([two.tables('').all[0].fish, two.tables('').places.menai.fish, two.tables('').all[1].fish], ['Fierce Louise', 'Fierce Louise', '']);
+// the day's count and total weight go with its biggest, if they add up
+{ const d = { ...good, n: 3, total: 260 }; assert.deepEqual([validEntry(d).n, validEntry(d).total], [3, 260]); for (const bad of [{ n: 9 }, { n: 1 }, { total: 100 }, { total: 999 }, { day: null }]) assert.equal(validEntry({ ...d, ...bad }).n, 0);
+  const s = open(new DatabaseSync(':memory:')), go = (e, i) => s.add(validEntry(e), 'x', 'x' + i, now); go(good, 1); assert.equal(s.table(good.day)[0].n, 0); go(d, 2); assert.deepEqual([s.table(good.day)[0].n, s.table(good.day)[0].total], [3, 260]); go(good, 3); assert.equal(s.table(good.day)[0].n, 3); }
 // a database from before there were places is brought up to date, once
 const old = new DatabaseSync(':memory:'); old.exec("CREATE TABLE best (key TEXT, day TEXT, name TEXT, oz INTEGER, lure TEXT, spot TEXT, ts INTEGER, PRIMARY KEY (key, day)); INSERT INTO best VALUES ('sian', '', 'Sian', 148, 'soft', 'bridge', 5), ('sian', '2026-01-01', 'Sian', 90, 'soft', 'bridge', 5), ('huw', '', 'Huw', 99, 'shad', 'church', 6)");
 for (let i = 0; i < 2; i++) { const s = open(old).tables(''); assert.deepEqual({ ...s.places.menai }, { name: 'Sian', oz: 148, lure: 'soft', spot: 'bridge', ts: 5, fish: '' }); assert.equal(s.all.length, 2); assert.equal(s.all[0].scenario, 'menai'); }

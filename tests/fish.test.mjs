@@ -69,6 +69,10 @@ between(B['2good'].t, 9, 22, '2 lb takes'); between(B['5good'].t, 16, 40, '5 lb 
 for (const w of [2, 5, 8, 11, 14]) between(B[w + 'good'].landed, w > 9 ? .5 : .7, .99, w + ' lb landed');
 for (const w of [8, 11, 14]) between(B[w + 'mad'].landed, 0, .5, w + ' lb landed by winding hard'); between(B['18good'].landed, .2, .75, '18 lb landed');
 
+// ---- doing what the tip says raises the interest; ignoring it does not
+{ const s = SPOTS[0], from = tipOf(s), go = (first, then) => { const W = new Water(mulberry(8), 'midday'); for (const f of W.fish) f.wary = 1e9; W.cast(from.x - Math.sin(s.yaw) * 24, from.z - Math.cos(s.yaw) * 24, 'shad', 1);
+    for (let i = 0; i < 50; i++) W.update(.05, { wind: first, from }); const told = W.lure.advice; let most = 0; for (let i = 0; i < 40; i++) { W.update(.05, { wind: then, from }); most = Math.max(most, W.lure.pleased); } return [told, most > .8]; };
+  assert.deepEqual(go(.2, .9), ['faster', true]); assert.deepEqual(go(.2, .2), ['faster', false]); assert.deepEqual(go(2.2, .9), ['slower', true]); }
 // ---- shape and odd use
 for (const time of TIMES) {
   const W = new Water(mulberry(5), time), w = W.fish.map(f => f.w);

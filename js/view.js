@@ -205,5 +205,5 @@ export function createView({ scene, camera }) {
     renderer.compile(scene, camera); b.group.removeFromParent(); b.dispose();
   }
   return { surface, warm, photograph, shade, screen, tackle, me, cam, setLure, resize, stand, from, putOnMat, clearMat, update, kick: v => { cam.kick = v; },
-    get tip() { return tackle.tip; }, get settled() { return pose < .05; }, forget() { for (const b of bass.values()) { scene.remove(b.group); b.dispose(); } bass.clear(); rolls.clear(); } };
+    set hand(h) { tackle.hand = h; }, get tip() { return tackle.tip; }, get settled() { return pose < .05; }, forget() { for (const b of bass.values()) { scene.remove(b.group); b.dispose(); } bass.clear(); rolls.clear(); } };
 }
