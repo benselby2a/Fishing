@@ -1,7 +1,7 @@
 // 'Post my fish': a picture of it on the mat with its weight, made as soon as it is landed so that it is ready when the button is pressed
 // (an iPhone only opens its share sheet inside the tap itself). Portrait, 1080 by 1350, which WhatsApp shows whole.
 import { T } from './text.js';
-export const W = 1080, H = 1350, SITE = 'benselby2a.github.io/misc/menai-bass';
+export const W = 1080, H = 1350, SITE = 'benselby2a.github.io/Fishing';
 const FONT = 'Inter, system-ui, -apple-system, "Segoe UI", sans-serif', WARM = '#f2b35e', INK = '#f5f1e8';
 
 // shot: a canvas of the fish. c: { lb, oz, kg, cm, name, lure, spot, tide, best, lunker, daily }. A canvas back

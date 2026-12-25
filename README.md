@@ -2,7 +2,7 @@
 
 First-person bass fishing on the Menai Strait, in winter. For phones and computers, in the browser.
 
-- Play it: `index.html`, served as it is. There is no build step.
+- Play it: https://benselby2a.github.io/Fishing/ (`index.html`, served as it is; there is no build step)
 - How it works: `DESIGN.md`
 - Checks: `node tests/run.mjs` (only what your changes touch; `all` for everything)
 - Before each commit: `node tools/stamp.mjs`, so that phones notice the new version
