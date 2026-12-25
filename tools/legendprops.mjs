@@ -79,18 +79,12 @@ function shirt(b, f) {     // blue and white halves
   const bump = weave(), halves = mat(0xffffff, { roughness: .78, bumpMap: bump, bumpScale: .25, sheen: .4, map: picture(1024, 256, (g, w, h) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); g.fillStyle = '#0b4ea8'; g.fillRect(0, 0, w * .5, h); }) }), blue = mat(0x0b4ea8, { roughness: .78, bumpMap: bump, bumpScale: .25 }), white = mat(0xf7f8f8, { roughness: .78 }), red = mat(0xc4152a, { roughness: .7 }), g = new THREE.Group(), fold = creases(.0022, 62);
   g.add(cloth(b, f, .272, .62, .0085, halves, { fold }), cloth(b, f, .264, .283, .0125, white), cloth(b, f, .283, .287, .0118, red), cloth(b, f, .609, .622, .0112, blue, { fold }), sleeve(b, blue, white)); return g;
 }
-function gown(b, f) {      // tartan wool, quilted satin at the collar, and a cord
-  const tartan = picture(512, 512, (g, w) => { g.fillStyle = '#5a1020'; g.fillRect(0, 0, w, w); for (const [x, t, c] of [[60, 120, 'rgba(12,28,58,.72)'], [330, 60, 'rgba(12,48,38,.7)'], [215, 9, 'rgba(232,196,96,.75)'], [450, 9, 'rgba(240,235,220,.6)']]) { g.fillStyle = c; g.fillRect(x, 0, t, w); g.fillRect(0, x, w, t); } }); tartan.wrapS = tartan.wrapT = THREE.RepeatWrapping;
-  const wool = mat(0xffffff, { map: tartan, roughness: .95, bumpMap: weave(), bumpScale: .5, sheen: .6, sheenRoughness: .6 }), quilt = picture(256, 256, (g, w) => { g.fillStyle = '#808080'; g.fillRect(0, 0, w, w); g.strokeStyle = '#000'; g.lineWidth = 9; g.filter = 'blur(4px)'; for (let i = -4; i < 8; i++) { g.beginPath(); g.moveTo(i * 64, 0); g.lineTo(i * 64 + w, w); g.moveTo(i * 64 + w, 0); g.lineTo(i * 64, w); g.stroke(); } }); quilt.wrapS = quilt.wrapT = THREE.RepeatWrapping; quilt.repeat.set(1, 6);
-  const satin = mat(0x1b2a4d, { roughness: .32, bumpMap: quilt, bumpScale: 1.6, sheen: 1, sheenColor: new THREE.Color(0x5a75b8) }), cord = mat(0xd9b45a, { roughness: .7 }), g = new THREE.Group(), waist = .50, fold = (s, v, near) => creases(.0032, 48)(s, v, near) * ease(0, .06, Math.abs(s - waist)) - .006 * Math.exp(-(((s - waist) / .022) ** 2)) + .012 * ease(.56, .74, s);
-  g.add(cloth(b, f, .268, .745, .013, wool, { fold, repeat: [2.6, 1.5] }), cloth(b, f, .260, .318, .0185, satin, { repeat: [1, 1] }), cloth(b, f, .728, .748, .0165, satin, { fold }));
-  for (const o of [-.007, .007]) g.add(cloth(b, f, waist + o - .0062, waist + o + .0062, .0165, cord));
-  const z = b.bend(waist).z + .083, k = [.0, -.035]; g.add(new THREE.Mesh(new THREE.TorusKnotGeometry(.0105, .0052, 60, 10), cord).translateX(k[0]).translateY(k[1]).translateZ(z));
-  for (const [dx, len] of [[-.022, .082], [.016, .066]]) { g.add(new THREE.Mesh(tube([V(k[0], k[1], z), V(k[0] + dx * .6, k[1] - len * .5, z + .004), V(k[0] + dx, k[1] - len, z - .002)], .0042, { seg: 10, smooth: 12 }), cord)); const t = new THREE.Mesh(cyl(.0055, .0105, .026, 14), cord); t.position.set(k[0] + dx * 1.08, k[1] - len - .012, z - .003); g.add(t); }
-  g.add(sleeve(b, wool, satin, .043, .086)); return g;
+function hoops(b, f) {     // a rugby shirt in cherry and white hoops
+  const bump = weave(), knit = mat(0xffffff, { roughness: .85, bumpMap: bump, bumpScale: .4, sheen: .4, map: picture(1024, 64, (g, w, h) => { for (let i = 0; i < 7; i++) { g.fillStyle = i % 2 ? '#ffffff' : '#b3122e'; g.fillRect(Math.round(i * w / 7), 0, Math.ceil(w / 7), h); } }) }), cherry = mat(0xb3122e, { roughness: .85, bumpMap: bump, bumpScale: .4 }), white = mat(0xf7f8f8, { roughness: .8 }), g = new THREE.Group(), fold = creases(.0024, 58);
+  g.add(cloth(b, f, .272, .635, .0088, knit, { fold }), cloth(b, f, .262, .284, .0135, white), cloth(b, f, .624, .637, .0114, cherry, { fold }), sleeve(b, cherry, white)); return g;
 }
 // at: how far left of the fish's middle, in lengths of the fish; back: behind it, metres; turn, lean: radians
 export const PROPS = {
   'Tall Paul': { make: chablis, at: .565, turn: .1, size: 1.12 }, 'Jumping Jojo': { make: handbag, at: .53, turn: .32 }, 'Big Ben': { make: ale, at: .55 }, 'Fierce Louise': { make: easel, at: .60, turn: .30 },
-  'Terrible Trevor': { make: rod, at: .60, back: -.10, lean: -1.02 }, 'Cheeky Charlie': { wear: shirt }, 'Mighty Jude': { wear: gown, make: rose, at: .545, size: 1.45 },
+  'Terrible Trevor': { wear: hoops, make: rod, at: .60, back: -.10, lean: -1.02 }, 'Cheeky Charlie': { wear: shirt }, 'Mighty Jude': { make: rose, at: .545, size: 1.45 },
 };
