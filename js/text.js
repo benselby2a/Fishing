@@ -58,7 +58,7 @@ export const T = {
   helpReal: 'For real',
   safety: 'Real tides in the Menai Strait are among the fiercest in Britain, and rocks cut off fast. Check tide times, wear a lifejacket and tell someone where you are. Check the current bass rules too: they change.',
 
-  spotShort: { church: 'Church Island', swellies: 'The Swellies', bridge: 'The Bridge' },
+  spotShort: { church: 'Church Island', swellies: 'Swellies', bridge: 'Bridge' },
   lureNames: { shad: 'Paddletail shad', surface: 'Surface walker', minnow: 'Shallow minnow', metal: 'Metal spoon', soft: 'Soft sandeel' }, spotNames: { church: 'Church Island', swellies: 'The Swellies', bridge: 'Under the Bridge' },
   post: { button: 'Post my fish', saved: 'Picture saved', play: 'Fish for yours', dare: 'Swim of the day. Beat that', words: c => `${c.name ? `${c.name}: ` : ''}${c.lb} lb ${c.oz} oz bass${c.spot ? `, ${c.spot}` : ''}.${c.daily ? ' My swim of the day.' : ''} Beat that.` },
   loading: {
@@ -74,7 +74,7 @@ export const T = {
   updating: 'New version. Back in a moment',
   pause: {
     title: 'Paused', settings: 'Settings', done: 'Done', scores: 'High scores', forget: 'Remove my high scores', forgotten: 'Your scores are off the board.', on: 'Carry on', leave: 'Main menu', fish: 'You’ve a fish on. It gets away if you go to the main menu.',
-    hand: { name: 'Hands', right: 'Right-handed', left: 'Left-handed', about: { right: 'Rod in your right hand, Cast and reel on the right.', left: 'Rod in your left hand, Cast and reel on the left.' } },
+    hand: { name: 'Hands', right: 'Right-handed', left: 'Left-handed', about: { right: 'Rod, Cast and reel on the right.', left: 'Rod, Cast and reel on the left.' } },
     graphics: { name: 'Graphics', high: 'High', low: 'Low', about: { high: 'The full scenery.', low: 'Plainer scenery, but smoother and easier on the battery.' } },
   },
   menu: {

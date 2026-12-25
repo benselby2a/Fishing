@@ -18,10 +18,10 @@ export function tipFor(water, spot, from, had = []) {
   return { lure: hot(water, at.x, at.z, kind, f.likes), kind, side: Math.abs(turn) < .3 ? 0 : turn > 0 ? -1 : 1, away: d, depth: clamp(depth(at.x, at.z), 0, 20), named: f.name || null, x: at.x, z: at.z };
 }
 
-// up to three good places to aim for, to mark on the water: the one in the tip first, then the best cover in reach, well apart. They say where bass lie, not where one is now
-export function goodSpots(water, spot, from, reach, had = []) {
-  const tip = tipFor(water, spot, from, had), seen = o => { const d = Math.hypot(o.x - spot.x, o.z - spot.z), turn = Math.abs(wrap(Math.atan2(-(o.x - spot.x), -(o.z - spot.z)) - spot.yaw)); return d > 7 && d < reach - 1 && turn < 1 && !landing(o.x, o.z); };
-  const all = water.lies.filter(seen).sort((a, b) => b.q - a.q); if (tip && seen(tip)) all.unshift(tip);
+// up to three good places to aim for, to mark on the water: the one in the tip first, then the best in front of you, looking along facing, then the best cover in reach, well apart. They say where bass lie, not where one is now
+export function goodSpots(water, spot, from, reach, had = [], facing = spot.yaw) {
+  const ahead = o => Math.abs(wrap(Math.atan2(-(o.x - spot.x), -(o.z - spot.z)) - facing)) < .26 ? 1 : 0, tip = tipFor(water, spot, from, had), seen = o => { const d = Math.hypot(o.x - spot.x, o.z - spot.z), turn = Math.abs(wrap(Math.atan2(-(o.x - spot.x), -(o.z - spot.z)) - spot.yaw)); return d > 7 && d < reach - 1 && turn < 1 && !landing(o.x, o.z); };
+  const all = water.lies.filter(seen).sort((a, b) => ahead(b) - ahead(a) || b.q - a.q); if (tip && seen(tip)) all.unshift(tip);
   const out = []; for (const o of all) if (out.length < 3 && out.every(p => Math.hypot(p.x - o.x, p.z - o.z) > 4.5)) out.push({ x: o.x, z: o.z });
   return out;
 }

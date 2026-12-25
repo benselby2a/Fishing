@@ -8,7 +8,7 @@ try {
   await p.goto(`http://localhost:${s.address().port}/index.html?debug&q=0`); await p.waitForFunction('window.ready', null, { timeout: 60000 });
   await p.evaluate(`hold = true; T = 100; draw = () => { scenery.update(.016, T); renderer.render(scene, camera); }; run = n => { for (let i = 0; i < n; i++) game.update(1/30, T += 1/30); };`);
   await p.getByRole('button', { name: /learn to fish/i }).click(); await p.waitForTimeout(900); await p.evaluate('run(20)');
-  const mid = async q => { const r = await p.locator(q).boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2]; }, step = () => p.evaluate('game.lesson.step');
+  const mid = async q => { const r = await p.locator(q).boundingBox(); if (!r) throw Error(`no ${q} on the screen in ${seen.at(-1)}, ${await p.evaluate('game.lesson.step + " " + game.mode')}`); return [r.x + r.width / 2, r.y + r.height / 2]; }, step = () => p.evaluate('game.lesson.step');
   for (let i = 0; i < 400; i++) {
     const st = await step(); if (!st) break;
     if (seen.at(-1) !== st) { seen.push(st); await p.waitForTimeout(450); await p.evaluate(`run(${st === 'catch' ? 60 : 4}); draw()`); await p.screenshot({ path: `${dir}/lesson-${w}-${seen.length}-${st}.png` }); }
@@ -17,7 +17,8 @@ try {
     else if (st === 'cast') { const [x, y] = await mid('.pad'); await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x, y + 50, { steps: 5 }); await p.mouse.move(x, y - 70, { steps: 4 }); await p.mouse.up(); await p.evaluate('run(60)'); }
     else if (st === 'wind' || st === 'fight') { const [x, y] = await mid('.reel'); await p.mouse.move(x, y); await p.mouse.down(); await p.waitForTimeout(700); console.log(st, 'wind', await p.evaluate('input.wind.toFixed(2)')); await p.evaluate(`(() => { const now = game.lesson.step; for (let i = 0; i < 600 && game.lesson.step === now && document.getElementById('ui').dataset.fight !== 'stop'; i++) run(1); })()`); await p.mouse.up(); await p.evaluate('run(20)'); }
     else if (st === 'depth') { if (await p.evaluate('document.getElementById("ui").dataset.depth') === 'deep') { const [x, y] = await mid('.reel'); await p.mouse.move(x, y); await p.mouse.down(); await p.waitForTimeout(500); await p.evaluate('run(20)'); await p.mouse.up(); } await p.evaluate('run(20)'); }
-    else if (st === 'twitch' || st === 'strike') { await p.evaluate('run(25)'); const [x, y] = await mid(st === 'twitch' ? (i % 2 ? '.twitch.to-left' : '.twitch.to-right') : '.strike.round'); await p.mouse.click(x, y); await p.evaluate('run(30)'); }
+    else if (st === 'twitch' || st === 'strike') { await p.evaluate('run(25)'); if (await step() !== st || st === 'twitch' && await p.evaluate('game.mode') !== 'retrieve') continue;       // it may have moved on meanwhile
+      const [x, y] = await mid(st === 'twitch' ? (i % 2 ? '.twitch.to-left' : '.twitch.to-right') : '.strike.round'); await p.mouse.click(x, y); await p.evaluate('run(30)'); }
     else if (st === 'catch') { await p.getByRole('button', { name: /put it back/i }).click(); await p.evaluate('run(110)'); }
     else if (st === 'done' && await p.locator('.panel.name').count()) { seen.push('name'); await p.waitForTimeout(450); await p.evaluate('draw()'); await p.screenshot({ path: `${dir}/lesson-${w}-name.png` }); await p.locator('.panel.name .how').click(); }      // asked once, after the first fish
     else if (st === 'done') await p.locator('.teach .main').click();
