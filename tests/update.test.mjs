@@ -9,7 +9,7 @@ let u = make('new'); await u.look(); assert.equal(u.ready, null);               
 u = make('old'); down = true; await u.look(); assert.equal(u.ready, null); down = false;           // no signal
 t += CHECK.soonest; site['js/a.js'] = 'half way'; await u.look(); assert.equal(u.ready, null); site['js/a.js'] = 'new a';      // the site is still changing over
 t += CHECK.soonest; asked = []; await u.look(); assert.equal(u.ready, 'new'); assert.equal(went, 0); assert(!asked.some(a => a[0] === 'lib/three.js')); assert(asked.some(a => a[0] === 'js/a.js' && a[1] === 'reload'));
-assert(u.offered); u.dismiss(); assert(!u.offered); free = true; u.step(); assert.equal(went, 0, 'turned down'); await u.look(); assert(!u.offered);
+assert(u.offered); u.dismiss(); assert(!u.offered); free = 'late'; t += CHECK.patience + 1; u.step(); assert.equal(went, 0, 'turned down'); await u.look(); assert(!u.offered);
 free = false; u = make('old'); await u.look(); assert(u.offered); free = 'late'; u.step(); assert.equal(went, 0); t += CHECK.patience + 1; u.step(); u.step(); assert.equal(went, 1);            // waits, then goes, once
 free = true; u = make('old'); await u.look(); assert.equal(went, 1); t += CHECK.again + 1; await u.look(); assert.equal(went, 2);        // came back old: no going round and round
 free = false; t += CHECK.again + 1; u = make('old'); await u.look(); u.restart(); u.restart(); assert.equal(went, 3, 'the button, whatever else is going on');

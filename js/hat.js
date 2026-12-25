@@ -1,22 +1,21 @@
-// The Christmas hat every fish wears while it is measured: felt, with a brim and bobble of white fur. Made once and shared, in the fish's own
+// The Christmas hat every fish wears while it is measured, and swims off in: felt, with a brim and bobble of white fur. Made once and shared, in the fish's own
 // measure: its nose at x .5, its back up y, its length 1. It lies on the mat with z down
 import * as THREE from '../lib/three.module.min.js';
-import { mulberry } from './strait.js';
+import { mulberry } from './strait.js'; import { murk } from './murk.js';
 
-const up = -1, AT = .335, K = -.215;       // where along the fish it sits, and that place from the middle of its bend (bassBend in bassdetail.js)
+const up = -1, AT = .335;       // where along the fish it sits
 let hat = null;
-// lift: how far head and tail are off the mat, as it flaps
 export function wear(bass) {
   if (!hat) { const g = make(); g.position.x = -AT; hat = new THREE.Group(); hat.add(g); }
   bass.group.add(hat); hat.scale.setScalar(bass.length);
-  return { move(lift) { hat.position.set(AT * bass.length, 0, up * lift * 1.05 * K * K * bass.length); hat.rotation.y = up * lift * 2.1 * K; }, off() { hat.removeFromParent(); } };
+  return { move() { const { z, slope } = bass.bend(.5 - AT); hat.position.set(AT * bass.length, 0, z * bass.length); hat.rotation.y = slope; }, off() { hat.removeFromParent(); } };
 }
 function make() {
   const g = new THREE.Group(), V = (x, y, z) => new THREE.Vector3(x, y, z), rnd = mulberry(7);
   const c = document.createElement('canvas'); c.width = c.height = 256; const q = c.getContext('2d'); q.fillStyle = '#808080'; q.fillRect(0, 0, 256, 256);
   for (let i = 0; i < 9000; i++) { q.fillStyle = `rgba(${rnd() > .5 ? '255,255,255' : '0,0,0'},.16)`; q.fillRect(rnd() * 256, rnd() * 256, 1 + rnd() * 2, 1 + rnd() * 2); }
   const bump = new THREE.CanvasTexture(c); bump.wrapS = bump.wrapT = THREE.RepeatWrapping; bump.repeat.set(5, 4);
-  const felt = new THREE.MeshPhysicalMaterial({ color: 0x86080f, roughness: .95, bumpMap: bump, bumpScale: .6, sheen: 1, sheenRoughness: .5, sheenColor: new THREE.Color(0xff5a55).multiplyScalar(.22), side: THREE.DoubleSide });
+  const felt = murk(new THREE.MeshPhysicalMaterial({ color: 0x86080f, roughness: .95, bumpMap: bump, bumpScale: .6, sheen: 1, sheenRoughness: .5, sheenColor: new THREE.Color(0xff5a55).multiplyScalar(.22), side: THREE.DoubleSide }));
   // the cone: up from the brim, folding over and falling back beside the fin
   const line = new THREE.CatmullRomCurve3([V(.338, .076, 0), V(.349, .118, 0), V(.349, .160, -.002 * up), V(.324, .194, -.008 * up), V(.282, .204, -.018 * up), V(.243, .190, -.030 * up)]);
   const N = 40, M = 32, pos = [], uv = [], idx = [], side = V(0, 0, 1);
@@ -26,7 +25,7 @@ function make() {
   for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) { const a = i * (M + 1) + j, b = a + M + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals(); g.add(new THREE.Mesh(geo, felt));
   // white fur: a soft core with thousands of short hairs
-  const wool = new THREE.MeshStandardMaterial({ color: 0xe9e6df, roughness: 1 }), hair = new THREE.ConeGeometry(.0007, .0088, 3, 1, true).translate(0, .0036, 0), hairs = [], m = new THREE.Matrix4(), y = V(0, 1, 0), Q = new THREE.Quaternion();
+  const wool = murk(new THREE.MeshStandardMaterial({ color: 0xe9e6df, roughness: 1 })), hair = new THREE.ConeGeometry(.0007, .0088, 3, 1, true).translate(0, .0036, 0), hairs = [], m = new THREE.Matrix4(), y = V(0, 1, 0), Q = new THREE.Quaternion();
   const tuft = (P, n, s) => { n.x += (rnd() - .5) * 1.1; n.y += (rnd() - .5) * 1.1; n.z += (rnd() - .5) * 1.1; hairs.push(m.compose(P, Q.setFromUnitVectors(y, n.normalize()), V(1.3, s, 1.3)).clone()); };
   const tilt = .29, ring = a => V(.338 + .058 * Math.cos(a), .076 - .058 * Math.cos(a) * tilt, .046 * Math.sin(a)), R = .0135, core = new THREE.CatmullRomCurve3(Array.from({ length: 40 }, (_, i) => ring(i / 40 * Math.PI * 2)), true);
   g.add(new THREE.Mesh(new THREE.TubeGeometry(core, 64, R, 9, true), wool));

@@ -86,22 +86,26 @@ export function createView({ scene, camera }) {
     for (const f of water.fish) {
       let b = bass.get(f.id);
       const near = f !== matFish?.fish && (f.y < 1.9 || rolls.has(f)) && Math.hypot(f.x - me.x, f.z - me.z) < FAR;
-      if (!near) { if (b) b.group.visible = false; continue; }
-      if (b && b.w !== f.w) { b.group.removeFromParent(); b.dispose(); b = null; }       // another fish has moved in
+      if (!near) { if (b) b.group.visible = false; if (worn?.hat && worn.fish === f) unhat(); continue; }
+      if (b && b.w !== f.w) { if (worn?.fish === f) unhat(); b.group.removeFromParent(); b.dispose(); b = null; }       // another fish has moved in
       if (!b) { b = createBass(f.w, { id: f.face ?? f.id + (f.changed || 0) * 31, name: f.name }); b.w = f.w; bass.set(f.id, b); scene.add(b.group); }
       const up = leap(f, water.fight);
       b.group.visible = true; b.group.position.set(f.x, up.y, f.z);
       const F = f.state === 'hooked' ? water.fight : null, roll = F ? clamp(1 - F.stamina * 2.5) * (1 + .45 * Math.sin(F.t * 2.3)) : 0;      // beaten, it lies over and rights itself
       b.group.rotation.set(roll + up.roll, -f.h, up.pitch, 'YXZ');
       b.update(dt, { speed: f.speed || 0, turn: f.turn || 0, mouth: f.state === 'hooked' ? .5 : .08, limp: 0, flap: 0 });
+      if (worn?.fish === f) { worn.hat ||= wear(b); worn.hat.move(); }
     }
   }
+  let worn = null;        // the last one put back swims off in its hat, until it is out of sight
+  const unhat = () => { worn?.hat?.off(); worn = null; };
   function putOnMat(fish) {
+    unhat();
     const b = createBass(fish.w, { id: fish.face ?? fish.id + (fish.changed || 0) * 31, name: fish.name }); matFish = { fish, b, t: 0, at: ledge.group.localToWorld(ledge.matPos.clone()) };
     const wild = bass.get(fish.id); if (wild) wild.group.visible = false;
-    ledge.lay(b); matFish.hat = wear(b); matFish.hat.move(0); b.group.getWorldPosition(matFish.at);
+    ledge.lay(b); matFish.hat = wear(b); matFish.hat.move(); b.group.getWorldPosition(matFish.at);
   }
-  function clearMat() { if (matFish) { ledge.clear(); matFish.hat.off(); matFish.b.group.removeFromParent(); matFish.b.dispose(); matFish = null; } }
+  function clearMat() { if (matFish) { ledge.clear(); matFish.hat.off(); worn = { fish: matFish.fish, hat: null }; matFish.b.group.removeFromParent(); matFish.b.dispose(); matFish = null; } }
 
   // s: { mode, ring {x,z,ok}|null, cues [{x,z}]|null (good places to aim for), on: the one the ring is over, lure {x,y,z,h,speed,action,twitch}|null (y up), follow {x,y,z}|null, zoom, swing, bend, lean, lift, crank, slack }
   function update(dt, t, s, water) {
@@ -171,7 +175,7 @@ export function createView({ scene, camera }) {
     const m = matFish, len = m.fish.len, seen = .8 * (len / .8) ** .62;       // the camera comes in for a small one, but not all the way: a big fish should look it
     m.t += dt;
     const flap = Math.max(0, Math.sin(m.t * 1.3 - 1)) ** 12 + (m.t < .8 ? 1 - m.t / .8 : 0);
-    m.b.update(dt, { speed: 0, turn: 0, mouth: .25 + .2 * Math.sin(m.t * 2.1), limp: 1, flap }); m.hat.move(m.b.lift);
+    m.b.update(dt, { speed: 0, turn: 0, mouth: .25 + .2 * Math.sin(m.t * 2.1), limp: 1, flap }); m.hat.move();
     // fit the fish across the frame, leaving room for the card: below it on a tall screen, to its right on a wide one
     const tall = aspect < .9, half = Math.tan(camera.fov * Math.PI / 360), across = tall ? 2 * half : 2 * half * aspect;
     const h = clamp(seen * (tall ? 2.5 : 1.95) / across, .6, tall ? 2.5 : 1.7), yaw = me.yaw + ledge.matYaw, back = h * (tall ? .12 : .3);
@@ -189,7 +193,7 @@ export function createView({ scene, camera }) {
   function photograph(renderer, w, h) {
     const m = matFish, len = m.fish.len, half = Math.tan(20 * Math.PI / 180), H = clamp(len * 1.85, .7, 2.2) / (2 * half), yaw = me.yaw + ledge.matYaw, cx = Math.cos(yaw), sx = -Math.sin(yaw), A = H * half * .24;
     lens.aspect = w / h; lens.updateProjectionMatrix(); lens.position.set(m.at.x + cx * A, m.at.y + H, m.at.z + sx * A); lens.rotation.set(-Math.PI / 2, yaw, Math.PI / 2, 'YXZ'); lens.layers.mask = camera.layers.mask; lens.updateMatrixWorld();
-    m.b.update(.016, { speed: 0, turn: 0, mouth: .2, limp: 1, flap: 0 }); m.hat.move(m.b.lift);
+    m.b.update(.016, { speed: 0, turn: 0, mouth: .2, limp: 1, flap: 0 }); m.hat.move();
     const size = renderer.getSize(new THREE.Vector2()), ratio = renderer.getPixelRatio(), out = document.createElement('canvas'); out.width = w; out.height = h; tackle.setVisible(false);
     const light = renderer.toneMappingExposure; renderer.toneMappingExposure *= 1.4;
     try { renderer.setPixelRatio(1); renderer.setSize(w, h, false); renderer.render(scene, lens); out.getContext('2d').drawImage(renderer.domElement, 0, 0); }
@@ -204,5 +208,5 @@ export function createView({ scene, camera }) {
     renderer.compile(scene, camera); hat.off(); b.group.removeFromParent(); b.dispose();
   }
   return { surface, warm, photograph, shade, screen, tackle, me, cam, setLure, resize, stand, from, putOnMat, clearMat, update, kick: v => { cam.kick = v; },
-    set hand(h) { tackle.hand = h; }, get tip() { return tackle.tip; }, get settled() { return pose < .05; }, forget() { for (const b of bass.values()) { scene.remove(b.group); b.dispose(); } bass.clear(); rolls.clear(); } };
+    set hand(h) { tackle.hand = h; }, get tip() { return tackle.tip; }, get settled() { return pose < .05; }, forget() { unhat(); for (const b of bass.values()) { scene.remove(b.group); b.dispose(); } bass.clear(); rolls.clear(); } };
 }

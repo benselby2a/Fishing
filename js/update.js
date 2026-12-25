@@ -1,5 +1,5 @@
 // Picks up a new version by itself: looks now and then, fetches every file of it past the browser's own stale copies, makes sure
-// each is the right one, and offers a restart. Unanswered for a while, it restarts when nothing would be lost; turned down, it leaves that version be. No page or three.js here, so it can be tested in Node.
+// each is the right one, and offers a restart. Unanswered for a while, it restarts when nothing would be lost; turned down, it waits for the main menu. No page or three.js here, so it can be tested in Node.
 import { BUILD, FILES } from './version.js';
 export const CHECK = { first: 4e3, every: 60e3, soonest: 20e3, patience: 3 * 60e3, again: 10 * 60e3 };
 const KEY = 'menai-updated';
@@ -35,7 +35,7 @@ export function createUpdates({ free, go, get = (...a) => fetch(...a), now = Dat
     },
     // call often
     step() {
-      if (!up.offered || !free(now() - since > CHECK.patience)) return;
+      if (!ready || gone || !free(up.offered && now() - since > CHECK.patience)) return;
       if (leave()) go();      // without a memory of it, it might never stop
     },
     restart() { if (up.offered) { leave(); go(); } },        // asked for, so whatever else is going on
