@@ -77,6 +77,7 @@ function buildCrank() {   // the handle: axle along x, the arm up +y
   return p.build();
 }
 
+const CLEAR = .10;             // metres the rod is kept above rock
 const FRONT = GUIDES.length + 3;              // points of line from the reel to the tip
 // a spring that settles: kicked, it swings a little and stops
 const spring = (stiff, damp) => ({ x: 0, v: 0, step(dt) { for (let k = 0; k < 3; k++) { this.v += (-stiff * this.x - damp * this.v) * dt / 3; this.x += this.v * dt / 3; } return this.x; } });
@@ -97,7 +98,7 @@ export function createTackle({ scene, camera }) {
   for (const m of front) extend(m, 'front', s => { s.vertexShader = s.vertexShader.replace(/}\s*$/, 'gl_Position.z = (gl_Position.z + gl_Position.w) * .08 - gl_Position.w; }'); });
 
   const tip = V(), lag = V(), lagV = V(), last = V(), dir = V(), to = V(), n = V(), side = V(), T = V(), P = V(), at = V(), q = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ'), FWD = V(0, 0, -1), world = new THREE.Matrix4(), inverse = new THREE.Matrix4(), still = new THREE.Quaternion(), back1 = new THREE.Quaternion();
-  const jolt = spring(260, 13), shoulder = spring(90, 12), elbow = V(), aim = V();
+  const up = V(), hinge = V(), jolt = spring(260, 13), shoulder = spring(90, 12), elbow = V(), aim = V();
   // the shapes that shade the others (js/handlook.js), in their own places
   const SHAPES = [[V(0, 0, -.25), V(0, 0, .24), .012, grip], [V(0, SPOOL_Y, -.07), V(0, SPOOL_Y, .03), .026, grip], [V(.016, -.002, -.04), V(.022, -.002, .05), .026, grip], [V(-.035, .012, .005), V(-.060, .002, .11), .027, left]];
   // the forearm runs from the wrist to an elbow that hardly moves, whatever the hand is doing
@@ -107,10 +108,10 @@ export function createTackle({ scene, camera }) {
     elbow.sub(grip.position).applyQuaternion(back1).sub(hand.position).applyQuaternion(q.copy(hand.quaternion).invert()).sub(hand.arm.position).normalize(); hand.arm.quaternion.setFromUnitVectors(hand.reach, elbow);
     const w = Math.abs(hand.arm.quaternion.w), most = .955; if (w < most) hand.arm.quaternion.slerp(q.identity(), 1 - Math.acos(most) / Math.acos(w));      // no wrist bends further than this
   }
-  let now = 0, load = 0, shake = 0, spun = 0, rest = V();
+  let now = 0, raised = 0, load = 0, shake = 0, spun = 0, rest = V();
   let swing = 0, lift = 0, lean = 0, bend = 0, fresh = true, leftAway = 0, twist = 0;
   return {
-    tip, get middle() { return line.points[2]; },
+    tip, get middle() { return line.points[2]; }, get rings() { return line.points.slice(2, FRONT); },
     update(dt, s) {
       dt = Math.min(dt, .1); const ease = k => fresh ? 1 : 1 - Math.exp(-dt * k), f = s.fovScale || 1, aspect = s.aspect || camera.aspect, base = Math.tan(camera.fov * Math.PI / 360) / f;
       swing += (clamp(s.swing || 0) - swing) * ease(26); lift += (clamp(s.lift || 0, -1, 1) - lift) * ease(12 + 25 * (s.snap || 0)); lean += (clamp((s.lean || 0) * mirror, -1, 1) - lean) * ease(9 + 28 * (s.snap || 0)); bend += (clamp(s.bend || 0) - bend) * ease(14);
@@ -139,6 +140,13 @@ export function createTackle({ scene, camera }) {
       const most = side.length(); if (most > 1e-5) n.copy(side).divideScalar(most); n.addScaledVector(dir, -n.dot(dir)).normalize();
       const C = uCurve.value, L = REACH - START; P.copy(dir).multiplyScalar(START).add(grip.position); C[0].copy(P); const curl = lerp(2.5, 1.65, smooth(.1, 1.1, most));      // a light load bends only the tip, a heavy one the whole rod
       for (let i = 1; i <= N + 1; i++) { const a = Math.min(most, 1.9) * ((i - .5) / N) ** curl; T.copy(dir).multiplyScalar(Math.cos(a)).addScaledVector(n, Math.sin(a)); P.addScaledVector(T, L / N); C[i].copy(P); }
+      // held up over the ground: tilted about the hands by as much as the lowest part of it needs, at once, and let down again gently
+      if (s.ground) {
+        up.set(0, 1, 0).applyQuaternion(q.setFromRotationMatrix(inverse)); up.x *= mirror; hinge.crossVectors(dir, up).normalize(); let need = 0;
+        for (let k = 0; k < 4; k++) { let more = 0; for (let i = 4; i <= N; i++) { P.copy(C[i]).sub(grip.position).applyAxisAngle(hinge, need); const l = P.length(); P.add(grip.position).applyMatrix4(world); const low = s.ground(P.x, P.z) + CLEAR - P.y; if (low > 0) more = Math.max(more, low / l); } if (!more) break; need = Math.min(1.5, need + more * 1.1); }
+        raised += (need - raised) * (need > raised ? ease(40) : ease(4));
+        if (raised > .001) { q.setFromAxisAngle(hinge, raised); for (const c of C) c.sub(grip.position).applyQuaternion(q).add(grip.position); grip.quaternion.premultiply(q); back1.copy(grip.quaternion).invert(); uUp.value.applyQuaternion(q); }
+      }
       // the reel turns; the left hand keeps hold of the knob, and lets go for a cast
       const turn = s.crank || 0; crank.rotation.x = -turn; rotor.rotation.z = turn * 5.2 % (Math.PI * 2) + .9; spun += dt * (s.giving ? (s.giving === true ? 1 : s.giving) * (15 + 6 * Math.sin(now * 9)) : 0); spool.position.set(0, SPOOL_Y, .0035 * Math.sin(turn * .83)); spool.rotation.z = -spun; leftAway += ((swing > .04 ? 1 : 0) - leftAway) * ease(swing > .04 ? 14 : 5);
       const cy = Math.cos(turn), sy = Math.sin(turn); left.position.set(KNOB_X, AXLE.y + ARM * cy - .20 * leftAway, AXLE.z - ARM * sy + .10 * leftAway); left.rotation.set(-.13 * Math.sin(turn + .6), .035 * sy, .07 * cy); left.visible = leftAway < .97;

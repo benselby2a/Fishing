@@ -24,6 +24,11 @@ try {
   await p.keyboard.down('r'); await until(`game.mode !== 'retrieve' || ${far} < ${d0} - 1`, 'winds in'); await p.keyboard.up('r');
   assert.deepEqual(bad, []);
   // a phone takes back the memory the sky was painted in: it is painted again
+  // the rod never dips into the rock, however near the lure or low the hands
+  const low = await p.evaluate(`(async () => { const { heightAt } = await import('./js/drape.js'), m = view.me; let least = 9; window.hold = true;
+    for (const [d, bend, lift] of [[3, .06, 0], [3.5, .9, 0], [8, .3, -1]]) for (const a of [-.9, 0, .6]) { const yaw = m.yaw + a, lure = { x: m.x - Math.sin(yaw) * d, y: -.4, z: m.z - Math.cos(yaw) * d, h: 0, speed: 0 };
+      for (let i = 0; i < 80; i++) view.update(.05, i * .05, { mode: 'fight', follow: lure, lure, zoom: 0, swing: 0, bend, lean: 0, lift, crank: 0, slack: 0 }, null); for (const q of view.tackle.rings) least = Math.min(least, q.y - heightAt(q.x, q.z)); }
+    window.hold = false; return least; })()`); assert(low > .03, `the rod goes ${(-low).toFixed(2)} m into the rock`);
   assert.equal(await p.evaluate('scenery.lost'), false); await p.evaluate(`(async () => { const e = renderer.getContext().getExtension('WEBGL_lose_context'); e.loseContext(); await new Promise(r => setTimeout(r, 200)); e.restoreContext(); })()`);
   await until('!renderer.getContext().isContextLost() && !scenery.lost', 'paints the sky again');
   assert.deepEqual(bad.filter(m => !/delete: object does not belong to this context/.test(m)), []); console.log('page: ok');        // what is left of the lost sky is let go of
