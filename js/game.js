@@ -169,7 +169,7 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
   }
   // everything in the logbook that belongs on the board: your best ever, and the day's best once its eight casts are made. What is there already is not sent again
   function gather() {
-    const find = w => log.last.find(c => c.weight === w && !c.lesson), entry = (w, c = {}) => ({ w, lure: c.lure || log.lure, spot: SPOTS.find(s => s.name === c.spot)?.id || log.spot, fish: c.name || '', at: c.when || Date.now(), scenario: HOME });
+    const find = w => log.last.find(c => c.weight === w && !c.lesson), entry = (w, c = {}) => ({ w, lure: c.lure || log.lure, spot: SPOTS.find(s => s.name === c.spot)?.id || log.spot, fish: c.name || '', at: c.when || Date.now(), since: c.when || 0, scenario: HOME });
     const d = log.daily, top = log.top.find(c => !c.lesson), got = d?.casts?.filter(c => c.oz) || []; if (!board) return;
     if (top) board.add(entry(top.weight, { ...top, ...find(top.weight) }));
     if (d?.best && !d.left) board.add({ ...(d.top || entry(d.best, find(d.best))), scenario: HOME, day: d.day, n: got.length, total: got.reduce((a, c) => a + c.oz, 0) });
@@ -234,7 +234,7 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
   // again: today's score is given up for eight new casts
   ui.on('again', () => { if (mode !== 'title' || today(log).left) return; const day = today(log).day; delete log.daily; store(log); board?.restart(day); post(); begin({ mode: 'daily' }); });
   ui.on('dayout', () => { if (mode === 'title') ui.menu.result(dayOut(today(log))); });
-  const tellScores = () => { const o = { tables: board?.tables, name: board?.name, today: today(log), best: log.best, places: log.places, waiting: true, tab: 'day', past: d => board.past(d) }; ui.menu.scores(o); (board?.load() || Promise.resolve(null)).then(t => ui.menu.redraw({ tables: t, name: board?.name })); };
+  const tellScores = () => { const o = { tables: board?.tables, name: board?.name, today: today(log), best: log.best, places: log.places, waiting: true, tab: 'day', past: d => board.past(d), board: () => board.tables, remove: async d => { const ok = await board.remove(d); if (ok) ui.menu.fresh(board.tables, board.name); return ok; } }; ui.menu.scores(o); (board?.load() || Promise.resolve(null)).then(t => ui.menu.redraw({ tables: t, name: board?.name })); };
   ui.on('scores', tellScores);
   ui.on('name', (s, wrong) => { const n = cleanName(s); if (!n || isRude(n)) return wrong(T.menu.badName); board.setName(n); gather(); ui.closePanel(); post().then(() => { if (mode === 'title' && board.name) tellScores(); }); });
   // the first cast is a lesson, always at the same place

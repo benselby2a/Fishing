@@ -18,7 +18,7 @@ vec3 finish(vec3 c) {
   return linearToOutputTexel(vec4(c, 1.)).rgb; }
 float ph1, ph2, wgt; vec2 mv1, mv2;
 vec4 fl(sampler2D t, vec2 q, vec2 s, vec2 wind) { q -= wind * uTime;                 // a pattern carried by the tide: two copies, each fading out as it wears thin
-  return mix(texture2D(t, (q - mv1) * s + ph1), texture2D(t, (q - mv2) * s + ph2 + .37), wgt); }
+  return mix(texture2D(t, (q - mv1) * s + ph1, .6), texture2D(t, (q - mv2) * s + ph2 + .37, .6), wgt); }
 // rings from drops of rain: each cell of the pattern has its own moment
 vec2 drip(vec2 p, float t, float hard) { vec4 q = texture2D(tRain, p); float a = fract(q.g * 7. + t), x = (q.r - a) * 9.;
   return (q.ba - .5) * 2. * sin(x * 2.2) * exp(-x * x) * (1. - a) * (1. - smoothstep(.8, 1., q.r)) * step(fract(q.g * 13. + floor(q.g * 7. + t) * .618), hard); }
@@ -32,7 +32,7 @@ void main() {
   wgt = abs(f1 - .5) * 2.; mv1 = vel * (f1 - .5) * T; mv2 = vel * (f2 - .5) * T;
   // calmer and rougher water: long cat's paws, slack behind rocks, sheltered edges, the smooth tops of boils
   float ruff = uSea.x * mix(.34, 1.25, smoothstep(.32, .68, n1.r)) * wk.z * 1.5 * (.75 + .4 * fast);
-  vec4 w1 = fl(tWave, p, vec2(.115), vec2(.10, -.16)), w2 = fl(tWave, p.yx + 3., vec2(.41), vec2(-.12, .17)), w3 = texture2D(tWave, p * mat2(1.10, .82, -.82, 1.10) - vec2(.20, .11) * uTime);
+  vec4 w1 = fl(tWave, p, vec2(.115), vec2(.10, -.16)), w2 = fl(tWave, p.yx + 3., vec2(.41), vec2(-.12, .17)), w3 = texture2D(tWave, p * mat2(1.10, .82, -.82, 1.10) - vec2(.20, .11) * uTime, .6);
   vec4 bo = fl(tBoil, p, vec2(.041), vec2(0.)), st = fl(tWave, p, vec2(.030, .17), vec2(0.));
   vec2 s = ((w1.xy - .5) * .30 + (w2.yx - .5) * .34 + (w3.xy - .5) * mix(.08, .32, near)) * ruff;
   float slick = 1. - .85 * bo.z * boil; s *= slick; ruff *= slick; s += (bo.xy - .5) * .34 * boil; s += (wk.xy - .5) * (.8 + .8 * w1.b);
@@ -53,7 +53,9 @@ void main() {
   vec3 N = normalize(vec3(-s.x, 1., -s.y)); float rough = mix(.018, .085, smoothstep(3., 80., L)) * (.35 + .75 * ruff) + rain * .035;
   float nv = max(dot(N, V), .015), F = .02 + .98 * pow(1. - nv, 5. * exp(-2.69 * rough)) / (1. + 22.7 * pow(rough, 1.5));
   vec3 R = reflect(-V, N); R.y = abs(R.y) + rough * .8; R = normalize(R);
-  vec3 sky = textureLod(tSky, domeUv(R), 1.5 + rough * 22.).rgb;
+  // the sky is blurred by how far apart neighbouring pixels look into it, or the edges of the clouds glitter on every ripple as you turn
+  float turn = length(fwidth(R)) * float(textureSize(tSky, 0).x) * .19;
+  vec3 sky = textureLod(tSky, domeUv(R), clamp(log2(turn + 1.) + 1.6 + rough * 22., 1.5, 7.)).rgb;
   vec2 away = -normalize(V.xz), sd = vec2(-away.y, away.x), nx = -s * mix(.62, 1., near); vec2 ruv = vR.xy / vR.w; float up = -dot(nx, away), side = dot(nx, sd);
   up = clamp(up, -.16, .2); ruv += vec2(side * .35, up * .8 + rough * .35) * uK;
   // the reflection is drawn out towards you: more reads up and down than across, their places jittered by the smallest waves

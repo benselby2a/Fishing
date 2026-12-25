@@ -8,7 +8,7 @@ export function createMirror(renderer, scene) {
   function reflect(camera) {
     camera.updateMatrixWorld(); renderer.getDrawingBufferSize(size);
     const W = Math.max(64, Math.round(size.x * out.scale)), Ht = Math.max(64, Math.round(size.y * out.scale));
-    if (!rt) { rt = new THREE.WebGLRenderTarget(W, Ht, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); out.texture = rt.texture; } else if (rt.width !== W || rt.height !== Ht) rt.setSize(W, Ht);
+    if (!rt) { rt = new THREE.WebGLRenderTarget(W, Ht, { type: THREE.HalfFloatType, samples: 4, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); out.texture = rt.texture; } else if (rt.width !== W || rt.height !== Ht) rt.setSize(W, Ht);
     pos.setFromMatrixPosition(camera.matrixWorld); rot.extractRotation(camera.matrixWorld); to.set(0, 0, -1).applyMatrix4(rot).add(pos); eye.up.set(0, 1, 0).applyMatrix4(rot); eye.up.y *= -1;
     // a mirror turns left and right about: the picture is taken with the mirrored view and looked up by where each point falls in it
     eye.up.multiplyScalar(-1); eye.position.set(pos.x, -pos.y, pos.z); eye.lookAt(to.x, -to.y, to.z); eye.far = camera.far; eye.near = camera.near; eye.updateMatrixWorld(); eye.matrixWorldInverse.copy(eye.matrixWorld).invert();

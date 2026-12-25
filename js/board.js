@@ -3,7 +3,7 @@ import { cleanName } from './boardrules.js';
 import { dayOf } from './daily.js';
 import { HOME } from './scenarios.js';
 const API = 'https://menai-bass-scores.benselby2a.workers.dev', KEY = 'menai-board';
-const blank = () => ({ device: '', name: '', sent: {}, waiting: [], drop: null, asked: false });
+const blank = () => ({ device: '', name: '', sent: {}, waiting: [], drop: null, gone: {}, asked: false });
 // your best so far is kept for each day and each place. The all-time table takes the best of the places by itself
 const slot = e => e.day || e.scenario || HOME, isDay = k => /^\d/.test(k);
 
@@ -24,15 +24,22 @@ export function createBoard(api = API) {
     async load() { const r = await call(`/scores?day=${dayOf()}`); if (r?.status === 200 && Array.isArray(r.data.all) && Array.isArray(r.data.day)) tables = r.data; return tables; },
     // the table of a day gone by, or null
     async past(day) { const r = await call(`/scores?day=${day}`); return r?.status === 200 && Array.isArray(r.data.day) ? r.data.day : null; },
+    // takes your score off a day, or off 'all' time, for good: what was caught before now doesn't go back up. False if there is no getting through
+    async remove(day) {
+      const r = await call('/scores', { drop: day, name: me.name, device: me.device }); if (r?.status !== 200) return false;
+      const mine = k => day === 'all' ? !isDay(k) : k === day; me.gone[day] = Date.now(); for (const k in me.sent) if (mine(k)) delete me.sent[k];
+      me.waiting = me.waiting.filter(e => !mine(slot(e))); keep(); await board.load(); return true;
+    },
     // a catch: kept only if it beats your best for the day or the place
-    add({ w, lure, spot, day, scenario = HOME, fish = '', at = Date.now(), n = 0, total = 0 }) {
+    add({ w, lure, spot, day, scenario = HOME, fish = '', at = Date.now(), n = 0, total = 0, since = at }) {
       const oz = Math.round(w * 16), waits = k => Math.max(me.sent[k] || 0, ...me.waiting.filter(e => slot(e) === k).map(e => e.oz));
-      for (const d of day ? [day, null] : [null]) { const k = d || scenario; const bare = d && n && oz === waits(k) && tables?.days && tables.day.some(r => r.name === me.name && r.oz === oz && !r.n);       // sent before the board kept count
+      for (const d of day ? [day, null] : [null]) { if (since <= (me.gone[d || 'all'] || 0)) continue;       // you took it off yourself
+        const k = d || scenario, bare = d && n && oz === waits(k) && tables?.days && tables.day.some(r => r.name === me.name && r.oz === oz && !r.n);       // sent before the board kept count
         if (oz > waits(k) || bare) me.waiting = me.waiting.filter(e => slot(e) !== k).concat({ oz, lure, spot, day: d, scenario, fish, at, ...(d && n && { n, total }) }); }
       keep(); return me.waiting.length > 0;
     },
     // starting the day's swim again: that day's score goes, here and on the board. The all-time ones stay
-    restart(day) { me.waiting = me.waiting.filter(e => e.day !== day); delete me.sent[day]; me.drop = me.name ? day : null; keep(); },
+    restart(day) { me.waiting = me.waiting.filter(e => e.day !== day); delete me.sent[day]; delete me.gone[day]; me.drop = me.name ? day : null; keep(); },
     get waiting() { return me.waiting.length + (me.drop ? 1 : 0); },
     // how your score for that day stands: is: 'name' (wants one before it can go up), 'waiting', 'up' or ''. rank: its place in today's table, if it is there
     standing(day) {
@@ -61,6 +68,7 @@ export function createBoard(api = API) {
           if (e.day) rank.day = r.data.rank; else if (e.oz > most) rank.all = r.data.rank;       // best for a place, but not your best of all: nothing to say
         }
         for (const d in me.sent) if (isDay(d) && d < dayOf(Date.now() - 1728e5)) delete me.sent[d];
+        for (const d in me.gone) if (isDay(d) && d < dayOf(Date.now() - 1728e5)) delete me.gone[d];
         keep(); if (ok) await board.load(); return ok ? { ok, rank } : null;
       } finally { sending = false; }
     },
