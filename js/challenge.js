@@ -1,7 +1,7 @@
 // The daily challenge as it moves between the places: which place a day is at, its water, and how it is scored. The same for everybody, new at midnight (UTC). No page or three.js here.
 // On Menai days it is the game's own three casts for bass (js/daily.js); the others are played on places/index.html?daily
 import { mulberry } from './strait.js';
-import { SKIES, dayOf, hash, swimOf } from './daily.js';
+import { CASTS, SKIES, dayOf, hash, swimOf } from './daily.js';
 import { OPEN, HOME } from './scenarios.js';
 export { dayOf };
 // the first day it moved. Every day before was at the Menai Strait
@@ -22,6 +22,17 @@ export function challengeOf(day = dayOf()) {
 export const practiceOf = day => { const c = challengeOf(day), seed = Math.floor(Math.random() * 1e9); return { ...c, seed, practice: true, ...(c.opts?.fish && { opts: { fish: 240 + seed % 420 } }), ...(c.opts?.day && { opts: { ...c.opts, day: 'practice ' + seed } }) }; };
 // how you did at the places on this phone, in points (js/scenarios.js): the day's, and your best at each
 const KEY = 'cbc-places-daily', read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } }, write = o => { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch { /* private browsing: it is not remembered */ } };
-export const kept = c => { const k = read(); return k.day === c.day && k.place === c.place ? k : null; }, bests = () => read().best || {};
+export const bests = () => read().best || {}, forget = () => write({ best: bests() });
+// where you are in it, as today() in js/daily.js: { day, place, left, best (lb), casts }. points: a score from before casts were noted down, or a time
+export function runOf(c) {
+  const k = read(), mine = k.day === c.day && k.place === c.place, casts = mine && k.casts || [], done = mine && k.points !== undefined;
+  return { day: c.day, place: c.place, casts, left: done ? 0 : CASTS - casts.length, best: Math.max(0, done ? k.points / 16 : 0, ...casts.map(o => o.oz / 16)), points: done ? k.points : undefined };
+}
+export const kept = c => { const r = runOf(c); return r.left ? null : { ...r, points: r.points ?? Math.round(r.best * 16) }; };
+export const saveRun = (c, casts) => write({ day: c.day, place: c.place, casts, best: bests() });
 export function keep(c, points) { const best = bests(); write({ day: c.day, place: c.place, points, best: { ...best, [c.place]: Math.max(best[c.place] || 0, points) } }); }
-export const forget = () => write({ best: bests() });
+// what goes on the board once all the casts are made, as on the Menai Strait: the biggest, how many and their weight together. Null if there is nothing to send
+export function dayEntry(c) {
+  const r = runOf(c), got = r.casts.filter(o => o.oz); if (r.left || !got.length) return null; const top = got.reduce((a, b) => (b.oz > a.oz ? b : a));
+  return { points: top.oz, big: top.oz, fish: top.name, lure: '', spot: '', day: c.day, scenario: c.place, n: got.length, total: got.reduce((a, o) => a + o.oz, 0) };
+}

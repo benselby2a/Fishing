@@ -1,7 +1,7 @@
 // The high scores, which fill the screen: every day's table (biggest, how many, and their weight together), and all time by area, with a choice of fish.
 import { T } from './text.js';
 import { HOME, OPEN, LEGEND, kindsOf, pointsText, scenarioOf, tallyOf } from './scenarios.js';
-import { bests, challengeOf, kept } from './challenge.js'; import { clock, date } from './dates.js';
+import { challengeOf, runOf } from './challenge.js'; import { clock, date } from './dates.js';
 const M = T.menu, TOP = 25;
 // a day's scores in order: 'big' the biggest fish, 'total' everything together, 'pts' the day's own way of scoring
 export const ranked = (rows, by) => rows.map(r => ({ ...r, ...tallyOf(r) })).sort((a, b) => b[by] - a[by] || b.oz - a.oz || a.ts - b.ts).slice(0, TOP);
@@ -29,12 +29,12 @@ export function createScoreboard({ root, layer, open, esc, oz, sky, field, nameF
       const n = ++seq, t = await o.past(to); if (t) old[to] = t; if (shown === to && n === seq && root.dataset.modal === 'scores') draw(!t);
     };
     const today = failed => {
-      const t = o.tables, all = days(), day = shown || now(), at = all.indexOf(day), c = challengeOf(day), home = c.place === HOME, timed = scenarioOf(c.place).score === 'time', order = !timed && by || (timed ? 'pts' : home ? 'big' : 'total');
-      const list = shown ? old[shown] : t?.day, rows = list?.filter(r => (r.scenario || HOME) === c.place), ours = rows?.find(r => r.name === o.name), casts = o.today.casts || [], got = casts.reduce((a, c) => a + (c.oz || 0), 0), sum = ours && tallyOf(ours);
-      const mine = home ? (order === 'big' ? Math.max(sum?.big || 0, Math.round((o.today.best || 0) * 16)) : Math.max(sum?.total || 0, got)) : Math.max(kept(c)?.points || 0, ours?.oz || 0), text = mine && (home ? oz(mine) : pointsText(c.place, mine));
+      const t = o.tables, all = days(), day = shown || now(), at = all.indexOf(day), c = challengeOf(day), home = c.place === HOME, timed = scenarioOf(c.place).score === 'time', order = !timed && by || (timed ? 'pts' : 'big');
+      const list = shown ? old[shown] : t?.day, rows = list?.filter(r => (r.scenario || HOME) === c.place), ours = rows?.find(r => r.name === o.name), run = home ? o.today : { ...runOf(c), ...(o.gone && { best: 0, casts: [] }) }, casts = run.casts || [], got = casts.reduce((a, c) => a + (c.oz || 0), 0), sum = ours && tallyOf(ours);
+      const mine = !timed ? (order === 'big' ? Math.max(sum?.big || 0, Math.round((run.best || 0) * 16)) : Math.max(sum?.total || 0, got)) : ours?.oz || 0, text = mine && (timed ? pointsText(c.place, mine) : oz(mine));
       const arrow = (way, name) => `<button data-by="${way}" aria-label="${name}" ${all[at + way] ? '' : 'disabled'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${way < 0 ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'}"/></svg></button>`;
       return `<div class="days">${arrow(-1, M.dayBefore)}<b aria-live="polite">${shown ? date(Date.parse(shown + 'T12:00')) : M.today}</b>${arrow(1, M.dayAfter)}</div><p class="sky">${sky(c)}</p>${timed ? `<p class="sky">${M.timed}</p>` : chips('order', M.order, Object.entries(M.orders), order)}
-        ${shown ? '' : `<p class="mine">${home && o.today.left && casts.length ? M.partWay(text, o.today.left) : text ? M.yours(text) : M.yoursNone}</p>`}${rows ? (rows.length ? daily(rows, o.name, order, c.place) : `<p class="empty">${M.nobody}</p>`) : off(failed)}`;
+        ${shown ? '' : `<p class="mine">${run.left && casts.length ? M.partWay(text, run.left) : text ? M.yours(text) : M.yoursNone}</p>`}${rows ? (rows.length ? daily(rows, o.name, order, c.place) : `<p class="empty">${M.nobody}</p>`) : off(failed)}`;
     };
     const always = () => {
       const top = o.tables && (o.tables.top || { [HOME]: { bass: o.tables.all } }), rows = top && allTime(top, area, kind), ours = Math.max(rows?.find(r => r.name === o.name)?.oz || 0, area === HOME && !kind ? Math.round((o.best || 0) * 16) : 0), kinds = kindsOf(area), pick = [...(kinds.length > 1 ? kinds : []), ...(area === 'falmouth' ? [] : [LEGEND])];

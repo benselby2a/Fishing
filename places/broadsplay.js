@@ -35,7 +35,7 @@ export function playBroads({ stage, scene, camera, panel, sound, tackle, time })
       if (at && !fly) { const dx = at.x - YOU.x, dz = at.z - YOU.z, d = Math.hypot(dx, dz), a = clamp(Math.atan2(-dx, Math.max(.8, dz)), -1.35, 1.35), near = d < 6; away += (a * (g.eight ? .25 : 1) - away) * Math.min(1, dt * 2.5); pitch += ((near ? lerp(-.66, -.2, clamp((d - 2) / 4)) : -.13) - pitch) * Math.min(1, dt * 3); if (!F && !g.eight) { aim = aiming.at.a = away; } aiming.pitch = pitch; } else { away = aim; if (!g.ready) pitch += (-.12 - pitch) * Math.min(1, dt * 3); }
       if (!l || F) chart.show(null);
       // the screen
-      const left = g.most - g.casts, f = g.follower || g.eight?.fish, e = g.eight, far = at ? Math.hypot(at.x - YOU.x, at.z - YOU.z) : 0; panel.chip(W.left_(left), g.caught.length ? `${W.best} ${weightText(Math.max(...g.caught))}` : '');
+      const f = g.follower || g.eight?.fish, e = g.eight, far = at ? Math.hypot(at.x - YOU.x, at.z - YOU.z) : 0;
       if (!g.ready) aiming.out(dt, t, at && !fly && far > 3.4 && F?.mood !== 'walk' ? { x: at.x, z: at.z, a: F ? .55 : .8, warm: !F && f ? clamp(f.keen / wants(f.w)) : 0 } : null);
       const side = e?.side ? -e.side : 0, now = side && e.run > e.best[0]; panel.ui.snag(now ? side : 0);
       if (l && !F) { const a = l.advice; panel.ui.interest(g.interest, a, e ? W.sweep[now ? (side < 0 ? 'left' : 'right') : ''] : W.twitch[a]); chart.show({ from, x: l.x, z: l.z, y: l.y, cast: castAt, best: bed => goodDepth(bed, time) }, dt); panel.ui.far(aiming.feet(Math.max(0, far - EIGHT.from))); }
@@ -46,6 +46,6 @@ export function playBroads({ stage, scene, camera, panel, sound, tackle, time })
       }
       return { yaw: YOU.yaw - (g.ready ? aim : away), pitch, zoom: aiming.zoom(g.ready ? aiming.at.d : far), bend, crank, lift: g.eight ? -.5 : 0, lean: g.eight ? clamp(-(g.eight && l ? (l.x - YOU.x) : 0)) : lean, swing, slack: l || F || g.bite ? 0 : .2, target, giving: !!F?.giving, shake: F?.mood === 'sulk' ? .6 : 0 };
     },
-    score: () => g.caught.reduce((a, w) => a + w, 0), get over() { return g.over && !g.fight; }, result: () => ({ title: W.done, rows: [[W.fish, String(g.caught.length)], [W.biggest, g.caught.length ? weightText(Math.max(...g.caught)) : W.none], ...(g.named.length ? [[W.legends, g.named.join(', ')]] : [])] }),
+    score: () => g.caught.reduce((a, w) => a + w, 0), get over() { return g.over && !g.fight; },
   };
 }

@@ -2,23 +2,23 @@
 import { T } from './text.js';
 import { ICONS, LURE_PICS } from './icons.js';
 import { SPOTS } from './strait.js';
-import { LURES } from './bass.js'; import { SKIES } from './daily.js';
+import { LURES } from './bass.js'; import { CASTS, SKIES } from './daily.js';
 import { COMMIT, TIME } from './version.js';
-import { OPEN, HOME, pointsText, scenarioOf } from './scenarios.js'; import { bests, challengeOf, dayAfter, kept } from './challenge.js'; import { createScoreboard, ranked } from './scoreboard.js';
+import { OPEN, HOME, scenarioOf } from './scenarios.js'; import { challengeOf, dayAfter, runOf } from './challenge.js'; import { createScoreboard, ranked } from './scoreboard.js';
 
 const M = T.menu, SHOWS = 5200;      // how long each line of the toast stays up, in ms
 export function createMenu({ root, layer, emit, open, close, esc, lbText, setMode, byKeys }) {
   const $ = q => root.querySelector(q), oz = n => lbText(n / 16); let turning = 0, board = null, line = 0, shown = null; const chosen = { time: 'dawn', loc: HOME };
   // the other places have a page to themselves, and come back to this one
-  const off = to => location.assign('places/index.html?' + to), title = id => scenarioOf(id).name, score = (id, n) => (id === HOME ? oz(n) : pointsText(id, n));
-  // today's challenge, if it is away from the Menai Strait, with how you did (had: points, or undefined)
-  const awayToday = () => { const c = challengeOf(); return c.place === HOME ? null : { ...c, had: kept(c)?.points }; }, atPlace = (rows, id) => rows.filter(r => (r.scenario || HOME) === id);
+  const off = to => location.assign('places/index.html?' + to), title = id => scenarioOf(id).name;
+  // today's challenge, if it is away from the Menai Strait, with how far you have got
+  const awayToday = () => { const c = challengeOf(); return c.place === HOME ? null : { ...c, ...runOf(c) }; }, atPlace = (rows, id) => rows.filter(r => (r.scenario || HOME) === id);
   const lead = (rows, key) => rows?.[0] && { what: M[key], name: rows[0].name, oz: rows[0].oz };
   // whoever has caught most today, all told
   const haul = rows => { const r = rows?.length && ranked(rows, 'total')[0]; return r?.total ? { what: M.topHaul, name: r.name, oz: r.total } : null; };
   // the lines of the toast: the board's leaders, or your own best while there is no board to be had
   function lines(o) {
-    const c = awayToday(); if (c) { const t = o.tables, top = t && atPlace(t.day, c.place)[0]; return [top ? { what: M.topAway, name: top.name, text: score(c.place, top.oz) } : t && { what: M.topAway, none: M.nobody }, t && lead(t.all, 'topAll')].filter(Boolean); }
+    const c = awayToday(); if (c) { const t = o.tables, rows = t && ranked(atPlace(t.day, c.place), 'big').map(r => ({ ...r, oz: r.big || r.oz })); return [t && (lead(rows, 'topDay') || { what: M.topDay, none: M.nobody }), haul(rows), t && lead(t.all, 'topAll')].filter(Boolean); }
     const t = o.tables; if (t) return [lead(t.day, 'topDay') || { what: M.topDay, none: M.nobody }, haul(t.day), lead(t.all, 'topAll')].filter(Boolean);
     return [o.today.best && { what: M.yourDay, oz: Math.round(o.today.best * 16) }, o.best && { what: M.yourAll, oz: Math.round(o.best * 16) }].filter(Boolean);
   }
@@ -29,9 +29,9 @@ export function createMenu({ root, layer, emit, open, close, esc, lbText, setMod
     line = 0; show(); if (all.length > 1) turning = setInterval(() => ($('.title .toast') ? show() : clearInterval(turning)), SHOWS);
   }
   // every cast of the day: what it brought, and how far it went
-  function summary(casts) {
+  function summary(casts, kind) {
     const got = casts.filter(c => c.end === 'caught'), best = Math.max(0, ...got.map(c => c.oz)); if (!casts.length) return '';
-    return `<ol class="eight">${casts.map((c, i) => `<li class="${c.end === 'caught' ? 'got' : ''} ${c.oz && c.oz === best ? 'best' : ''}"><i>${i + 1}</i><b>${c.end === 'caught' ? oz(c.oz) : M.ends[c.end]}</b><small>${esc(c.name) || M.castOf(c.ft)}</small></li>`).join('')}</ol><p class="sum">${M.sum(got.length, casts.length, oz(got.reduce((a, c) => a + c.oz, 0)))}</p>`;
+    return `<ol class="eight">${casts.map((c, i) => `<li class="${c.end === 'caught' ? 'got' : ''} ${c.oz && c.oz === best ? 'best' : ''}"><i>${i + 1}</i><b>${c.end === 'caught' ? oz(c.oz) : M.ends[c.end]}</b><small>${esc(c.name) || M.castOf(c.ft)}</small></li>`).join('')}</ol><p class="sum">${M.sum(got.length, casts.length, oz(got.reduce((a, c) => a + c.oz, 0)), kind)}</p>`;
   }
 
   const sky = s => s.place !== HOME ? `${esc(title(s.place))}. ${M.skies[s.time][s.weather]}` : `${esc(SPOTS.find(p => p.id === s.spot).name)}. ${M.skies[s.time][s.weather]}. ${T.lureNames[s.lure]}`;        // the same for everybody, as it comes from the date
@@ -47,18 +47,18 @@ export function createMenu({ root, layer, emit, open, close, esc, lbText, setMod
     // o: { swim: { name, time, weather, casts }, today: { left, best }, best, tutored, tables, name }
     show(o) {
       board = o; setMode('title'); $('.title')?.remove();
-      const d = o.today, over = d.left <= 0, begun = d.left < o.swim.casts;
+      const away = awayToday(), d = away || o.today, over = d.left <= 0, begun = d.left < CASTS;
       // somebody new sees only the lesson, and a small way past it to the rest, until they have tapped either
       const only = !past && !o.tutored && !o.best && !begun, cog = `<button class="icon cog" data-go="settings" aria-label="${T.pause.settings}" title="${T.pause.settings}">${ICONS.cog}</button>`;
       // the two ways to play are the same size; the lit one is what to press first: the lesson until it has been played through, then the daily challenge, then going fishing
       const big = (go, cls, icon, name, more) => `<button class="play ${cls}" data-go="${go}">${icon}<span><b>${name}</b><small>${more}</small></span></button>`;
       const learn = o.tutored ? `<button class="tile" data-go="teach">${ICONS.help}<span>${M.learnFirst}</span></button>` : big('teach', 'lit new', ICONS.help, M.learnFirst, M.learnMore);
-      const sky = M.skies[o.swim.time][o.swim.weather], best = d.best ? lbText(d.best) : '', away = awayToday(), done = away?.had !== undefined, next = challengeOf(dayAfter(challengeOf().day)).place;
-      const swim = away ? big('away', done || !o.tutored ? 'day' : 'day lit', ICONS[away.time], M.away, done ? M.overAway(away.had ? score(away.place, away.had) : '') : `${esc(title(away.place))}. ${M.skies[away.time][away.weather]}<br>${M.rules[away.place]}`) : big(over ? 'dayout' : 'daily', over || !o.tutored ? 'day' : 'day lit', ICONS[o.swim.time], M.swim, `${over ? M.over(best) : `${esc(o.swim.name)}. ${sky}<br>${begun ? M.left(d.left, best) : M.rule(o.swim.casts)}`}`);
+      const sky = M.skies[o.swim.time][o.swim.weather], best = d.best ? lbText(d.best) : '', next = challengeOf(dayAfter(challengeOf().day)).place;
+      const swim = big(over ? 'dayout' : away ? 'away' : 'daily', over || !o.tutored ? 'day' : 'day lit', ICONS[(away || o.swim).time], M.swim, `${over ? M.over(best) : `${esc(away ? title(away.place) : o.swim.name)}. ${away ? M.skies[away.time][away.weather] : sky}<br>${begun ? M.left(d.left, best) : M.rule(CASTS)}`}`);
       layer.insertAdjacentHTML('beforeend', `<section class="title">${only ? '' : cog}<p class="version">${M.version(COMMIT)}, ${new Date(TIME).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</p><div class="name">${only ? '' : '<button class="toast" data-go="scores" hidden></button>'}<h1>${T.name}</h1><p>${T.strap}</p></div>
         <nav class="setup" aria-label="${M.name}">${only ? `${learn}<button class="past" data-go="menu">${M.name}</button>` : `${o.tutored ? '' : learn}
           ${swim}<button class="next" data-go="practice">${M.tomorrow(M.locations[next][0])}<b>${M.tryIt}</b></button>
-          ${big('free', o.tutored && (away ? done : over) ? 'lit' : '', ICONS.fish, T.go, M.freeMore)}
+          ${big('free', o.tutored && over ? 'lit' : '', ICONS.fish, T.go, M.freeMore)}
           <div class="tiles">${o.tutored ? learn : ''}<button class="tile" data-go="scores">${ICONS.cup}<span>${M.scores}</span></button><button class="tile" data-go="log">${ICONS.log}<span>${T.log}</span></button></div>`}</nav></section>`);
       root.querySelectorAll('.title [data-go]').forEach(b => { b.onclick = () => {
         const go = b.dataset.go;       // these run inside the tap, so sound and motion can be asked for in them
@@ -103,22 +103,23 @@ export function createMenu({ root, layer, emit, open, close, esc, lbText, setMod
       open('name', first && !later ? M.nameFirst : M.nameTitle, `<form><p>${later ? M.nameLate : first ? M.nameUpload : M.nameWhy}</p>${field(taken)}<button class="main">${M.nameSave}</button><button type="button" class="how" data-close>${M.later}</button></form>`);
       const f = nameForm(); if (byKeys()) f.n.focus();
     },
-    // the day's casts are used up. o: { best, casts, title, swim, day }. Starting again is asked about first, as it costs them the day's score
+    // the day's casts are used up. o: { best, casts, title, swim, day }, and away from the Menai Strait kind, again() and scores(). practice: what to say in place of any score. Starting again is asked about first, as it costs them the day's score
     // standing(): { is: 'name' | 'waiting' | 'up' | '', rank }, how its score stands on the board
     result(o) {
       shown = o;
-      open('result', M.done, `<p class="swimname">${esc(o.swim.name)}. ${M.skies[o.swim.time][o.swim.weather]}</p><p class="weight">${o.best ? lbText(o.best) : M.blank}</p><p class="place">${o.best ? esc(o.title) : M.blankMore}</p><div class="up" data-up role="status"></div>${summary(o.casts)}
-        <div class="acts"><button class="main" data-again>${M.again}</button><button class="how wide" data-board>${M.seeBoard}</button></div><p class="note">${M.midnight}</p>`);
-      layer.querySelector('[data-board]').onclick = () => emit('scores');
+      open('result', M.done, `<p class="swimname">${esc(o.swim.name)}. ${M.skies[o.swim.time][o.swim.weather]}</p><p class="weight">${o.best ? lbText(o.best) : M.blank}</p><p class="place">${o.best ? esc(o.title) : M.blankMore}</p><div class="up" data-up role="status"></div>${summary(o.casts, o.kind)}
+        <div class="acts"><button class="main" data-again>${M.again}</button><button class="how wide" data-board>${o.practice ? M.name : M.seeBoard}</button></div><p class="note">${o.practice || M.midnight}</p>`);
+      const again = o.again || (() => { close(); emit('again'); }); layer.querySelector('[data-board]').onclick = o.practice ? close : () => (o.scores ? o.scores() : emit('scores'));
       layer.querySelector('[data-again]').onclick = () => {
+        if (o.practice) return again();
         open('again', M.againTitle, `<p>${o.best ? M.againLose(lbText(o.best)) + `</p><p>${M.againStays}` : M.againBlank}</p><div class="acts"><button class="main" data-yes>${M.again}</button><button class="how" data-no>${o.best ? M.againKeep : M.back}</button></div>`);
-        layer.querySelector('[data-yes]').onclick = () => { close(); emit('again'); }; layer.querySelector('[data-no]').onclick = () => (o.best ? menu.result(o) : close());
+        layer.querySelector('[data-yes]').onclick = again; layer.querySelector('[data-no]').onclick = () => (o.best ? menu.result(o) : close());
       };
       menu.place();
     },
 // how the day's score is getting on with the high scores. late: the board could not be reached
     place(late) {
-      const el = layer.querySelector('[data-up]'); if (!el || !shown?.best) return; const at = shown.standing();
+      const el = layer.querySelector('[data-up]'); if (!el || !shown?.best || shown.practice) return; const at = shown.standing();
       el.innerHTML = at.rank ? M.placed(at.rank) : at.is === 'up' ? M.isUp : at.is === 'waiting' ? (late ? M.upLater : M.goingUp) : at.is === 'name' ? `${M.upNoName}<button class="main" data-naming>${M.nameAdd}</button>` : '';
       const b = el.querySelector('[data-naming]'); if (b) b.onclick = () => emit('naming');
     },

@@ -2,7 +2,7 @@
 .over { position: absolute; inset: 0; } .over .scrim { place-items: center; pointer-events: auto; } .leaving { z-index: 9; background: #0e1c24; pointer-events: auto; } .wait { position: absolute; inset: 0; display: grid; place-items: center; font-size: 18px; }
 .box header { padding: 18px 22px 0; } .box .scroll { padding: 2px 22px 20px; } .box .sub { margin-bottom: 12px; color: var(--soft); } .box ol { margin-bottom: 16px; padding-left: 1.3em; display: grid; gap: 7px; } .box:not(.tips) dl { display: grid; grid-template-columns: 1fr auto; gap: 6px 16px; margin-bottom: 16px; } .box:not(.tips) dt { color: var(--soft); } .box:not(.tips) dd { font-weight: 650; }
 .box .note { margin-bottom: 14px; color: var(--soft); } .box .more { display: block; width: 100%; min-height: 46px; margin-top: 9px; }
-[data-place]:not([data-lures][data-mode=aim]) .lurechip, [data-place] .casts { display: none !important; }
+[data-place]:not([data-lures]) .lurechip { display: none !important; }
 .chip { min-height: 44px; padding: 5px 13px 4px; border-radius: 13px; background: var(--deep); white-space: nowrap; font-variant-numeric: tabular-nums; display: grid; align-content: center; } .chip span:empty { display: none; } .chip b { display: block; font-size: 18px; line-height: 1.15; font-weight: 700; } .chip span { display: block; font-size: 14px; line-height: 1.2; color: var(--soft); }
 /* the left thumb's own buttons */
 .extra { width: 168px; height: 176px; } .extra:empty { display: none; } .extra .round { position: absolute; font-size: 15px !important; } .extra .strike { font-size: 18px !important; left: 0; bottom: 84px; } .extra .x-lift:only-child { width: 120px; height: 120px; bottom: 24px; font-size: 21px !important; }
@@ -13,4 +13,3 @@
 .lefty .left > .extra { left: auto; right: 0; }
 @media (max-width: 350px) { .chip b { font-size: 16px; } .chip span { font-size: 13px; } }
 @media (max-height: 460px) { .box { max-width: 640px !important; } .box header { padding-top: 10px; } .box ol { gap: 2px; margin-bottom: 10px; font-size: 15px; } }
-@media (max-width: 480px) { [data-lures][data-mode=aim] .chip { max-width: 76px; padding: 3px 9px; white-space: normal; text-align: center; } [data-lures][data-mode=aim] .chip b { font-size: 15px; line-height: 1.1; } [data-lures][data-mode=aim] .chip span { display: none; } }

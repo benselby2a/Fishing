@@ -111,9 +111,9 @@ export function createUI(root) {
   const choose = event => layer.querySelectorAll('[data-id]').forEach(b => { b.onclick = () => { const id = b.dataset.id; close(); emit(event, id); }; });
   const idOf = v => v && typeof v === 'object' ? v.id : v;
 
-  function showHelp() {
-    const keys = byKeys(), list = keys ? T.helpKeys : T.helpTouch;
-    open('help', T.help, `<dl>${list.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>${mode === 'aim' ? `<button class="how" data-teach-me>${T.teach.again}</button>` : ''}<p>${T.helpSpots}</p><div class="safety"><h3>${T.helpReal}</h3><p>${T.safety}</p></div>`, { wide: true });
+  function showHelp() {      // ui.guide: { kind, spots, safety }, away from the Menai Strait
+    const G = ui.guide, keys = byKeys(), list = keys ? T.helpKeys : T.helpTouch;
+    open('help', T.help, `<dl>${list.map(([a, b]) => `<dt>${a}</dt><dd>${G ? b.replace('a bass', 'a ' + G.kind) : b}</dd>`).join('')}</dl>${mode === 'aim' && !G ? `<button class="how" data-teach-me>${T.teach.again}</button>` : ''}<p>${G?.spots || T.helpSpots}</p><div class="safety"><h3>${T.helpReal}</h3><p>${G?.safety || T.safety}</p></div>`, { wide: true });
   }
   root.addEventListener('click', e => {
     if (e.target.closest('[data-help]') && !ui.advice?.()) showHelp();      // while fishing, the tips come first, with a way on to the rest
@@ -231,7 +231,7 @@ export function createUI(root) {
     showTips(o) {
       const M = T.tips, row = (k, v) => `<div><dt>${k}</dt><dd>${v}</dd></div>`;
       const s = o.swim, who = (o.fish || []).map(f => `<li class="${f.had ? 'had' : ''}"><b>${esc(f.name)}</b><i>${f.had ? M.had : M.about(f.lb)}</i><span>${esc(f.about)}</span></li>`).join('');
-      open('tips', s ? T.menu.swim : M.title, `<p class="when">${esc(o.place)}. ${esc(o.when)}</p>${s ? `<p class="intro">${esc(s.place)} ${esc(s.sky)} ${M.casts(s.casts)}</p>` : ''}${who ? `<h3>${M.who}</h3><ul class="who">${who}</ul>` : ''}<dl>${row(M.where, esc(o.where) + (o.named ? ' <b>' + esc(M.named(o.named)) + '</b>' : ''))}${row(s ? M.set : M.lure, `<span class="hotlure"><span class="pic">${(LURE_PICS[o.lure.id]?.() || '').replace(/(id="|url\(#|href="#)/g, '$1tip-')}</span><b>${esc(o.lure.name)}</b></span>${esc(o.how)}`)}${s ? '' : row(M.big, M.lean)}</dl>
+      open('tips', o.title || (s ? T.menu.swim : M.title), `<p class="when">${esc(o.place)}. ${esc(o.when)}</p>${s ? `<p class="intro">${esc(s.place)} ${esc(s.sky)} ${M.casts(s.casts, o.kind)}</p>` : ''}${who ? `<h3>${M.who}</h3><ul class="who">${who}</ul>` : ''}<dl>${row(M.where, esc(o.where) + (o.named ? ' <b>' + esc(M.named(o.named)) + '</b>' : ''))}${row(s && !o.title ? M.set : M.lure, `<span class="hotlure"><span class="pic">${(LURE_PICS[o.lure.id]?.() || '').replace(/(id="|url\(#|href="#)/g, '$1tip-')}</span><b>${esc(o.lure.name)}</b></span>${esc(o.how)}`)}${s ? '' : row(M.big, o.big || M.lean)}</dl>
         <div class="acts"><button class="main" data-lure="${o.using ? '' : o.lure.id}">${o.using ? (o.begun ? M.goOn : M.go) : M.use(o.lure.name)}</button>${o.using ? '' : `<button class="how" data-lure="">${M.keep(o.keep)}</button>`}${o.again ? `<button class="how full" data-full-help>${M.full}</button>` : ''}</div>`);
       layer.querySelectorAll('.tips [data-lure]').forEach(b => { b.onclick = () => { const id = b.dataset.lure; if (id) emit('lure', id); else close(); }; });
     },

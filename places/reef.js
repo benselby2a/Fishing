@@ -21,8 +21,8 @@ export const weightText = w => { const oz = Math.round(w * 16); return `${Math.f
 export const lengthOf = f => .345 * Math.cbrt(f.w);
 
 export class Reef {
-  constructor(seed = 1, { time = 'dawn', casts = CASTS, near = null, day = null, lure = null } = {}) {
-    this.fixed = near; this.use(lure || 'soft'); const r = this.rand = mulberry(seed); Object.assign(this, { time, most: casts, day, sure: false, made: [], t: 0, casts: 0, events: [], caught: [], named: [], landed: [], lure: null, bite: null, fight: null, over: false }); this.way = r() < .5 ? -1 : 1; this.boat = { x: MID, z: OFF };
+  constructor(seed = 1, { time = 'dawn', casts = CASTS, near = null, day = null, lure = null, made = [] } = {}) {
+    this.fixed = near; this.use(lure || 'soft'); const r = this.rand = mulberry(seed); Object.assign(this, { time, most: casts, day, sure: false, made: made.map(c => ({ ...c })), t: 0, casts: made.length, events: [], caught: [], named: [], landed: [], lure: null, bite: null, fight: null, over: false }); this.way = r() < .5 ? -1 : 1; this.boat = { x: MID, z: OFF };
     // reefs all along the drift, both ways, each with fish of its own: pollack low down beside it, bass over the top of the shallow ones
     this.reefs = []; this.fish = []; const from = Math.ceil((DRIFT.far + 40) / EVERY); for (let i = -from; i <= from; i++) this.reefs.push({ x: MID + (i + (r() - .5) * .45) * EVERY, z: OFF - 11.5 - 11 * ((i & 1) ? .1 + .35 * r() : .55 + .45 * r()), r: 3.8 + r() * 2.4, up: 2.4 + r() * 5, flat: .08 + r() * .75, spur: { a: r() * 6.28, d: 3.5 + r() * 4, r: 1.6 + r() * 2.4, up: r() * 4.5 } }); this.bed = [r() * 6.28, r() * 6.28, .7 + r() * 1.3];
     for (const reef of this.reefs) for (let n = 3 + (r() < .4), i = 0; i < n; i++) {
@@ -32,8 +32,11 @@ export class Reef {
     // the three with names, each on one of the first three reefs along the drift
     const own = mulberry(seed ^ 0x2f1b), next = this.reefs.filter(q => (q.x - MID) * this.way > -5).sort((a, b) => (a.x - b.x) * this.way).slice(0, 3);
     reefLegendsOf(seed).forEach((p, i) => { const q = next.splice(Math.floor(own() * next.length), 1)[0], f = this.fish.find(f => f.reef === q), a = own() * 6.28, d = q.r * (p.haunt === 'top' ? .25 : .8); Object.assign(f, { kind: p.kind, w: p.w + (own() - .5) * .7, name: p.name, haunt: p.haunt, likes: p.likes, face: p.face, tone: p.tone, stout: p.stout, dx: Math.cos(a) * d, dz: Math.sin(a) * d }); f.x = q.x + f.dx; f.z = q.z + f.dz; });
+    const had = made.map(c => c.name).filter(Boolean); this.fish = this.fish.filter(f => !had.includes(f.name));      // made: casts already used up today, and the ones with names caught on them
     for (const f of this.fish) f.y = this.lies(f);
   }
+  // how the last cast went, as in js/daily.js
+  mark(end, f) { const c = this.made.at(-1); if (c) { c.end = end; if (f) { c.oz = Math.round(f.w * 16); c.name = f.name || ''; } } }
   use(id) { this.k = { ...LURE, ...LURES[id] }; this.near = this.fixed ?? this.k.notice; }
   say(type, o = {}) { this.events.push({ type, ...o }); }
   get you() { return { x: this.boat.x + STAND.x, z: this.boat.z + STAND.z }; }
@@ -54,7 +57,7 @@ export class Reef {
   }
   // a: to your right is +. neat: how good the cast was, 0..1. On a daily challenge (day) it may be owed a bite, by the Menai Strait's own rule (js/daily.js)
   cast(a, d, neat = AVERAGE) {
-    if (!this.ready || this.casts >= this.most) return false; const u = this.you, x = u.x + Math.sin(a) * d, z = u.z - Math.cos(a) * d; this.casts++; this.made.push({ neat: this.spots().some(s => Math.hypot(s.x - x, s.z - z) < s.r) ? Math.min(1, neat + .1) : neat * .75, end: 'none' }); this.sure = !!this.day && owed(this.day, this.made, this.most - this.casts);
+    if (!this.ready || this.casts >= this.most) return false; const u = this.you, x = u.x + Math.sin(a) * d, z = u.z - Math.cos(a) * d; this.casts++; this.made.push({ neat: this.spots().some(s => Math.hypot(s.x - x, s.z - z) < s.r) ? Math.min(1, neat + .1) : neat * .75, end: 'none', ft: Math.round(d * 3.281), oz: 0, name: '' }); this.sure = !!this.day && owed(this.day, this.made, this.most - this.casts);
     this.lure = { neat: this.made.at(-1).neat, x, z, y: .1, h: 0, speed: 0, action: 0, pace: 0, even: 1, t: 0, last: -9, pull: 0, way: 0, stuck: 0, rub: 0, sunk: false, advice: 'sink', next: 'sink', held: 0, told: 0, heeded: -9, pleased: 0 }; this.say('splash', { x, z }); return true;
   }
   leave(f, wary = 12) { f.state = 'hold'; f.keen = 0; f.wary = wary; }
@@ -68,7 +71,7 @@ export class Reef {
     dt = Math.min(dt, .1); if (!(dt > 0) || this.over) return; this.t += dt; const b = this.boat; b.x += this.way * DRIFT.speed * dt; if ((b.x - MID) * this.way > DRIFT.far) this.way *= -1;          // out of range of nothing: the skipper turns for another drift
     for (const f of this.fish) { f.wary = Math.max(0, f.wary - dt); if (f.state === 'hold' && Math.abs(f.x - b.x) < 45) { const a = this.t * .12 + f.id; this.swim(f, f.reef.x + f.dx + Math.cos(a), f.reef.z + f.dz + Math.sin(a), this.lies(f), f.wary > 8 ? 2.4 : .5, dt); } }
     if (this.fight) { const F = this.fight; F.lean = lean; F.update(dt, wind); this.events.push(...F.events.splice(0)); return; }
-    if (this.bite) { const q = this.bite; q.t += dt; if (q.t > q.window) { this.bite = null; this.say('spat', { name: q.fish.name }); this.leave(q.fish, 60); this.end(); } return; }
+    if (this.bite) { const q = this.bite; q.t += dt; if (q.t > q.window) { this.bite = null; this.mark('missed'); this.say('spat', { name: q.fish.name }); this.leave(q.fish, 60); this.end(); } return; }
     if (this.lure) this.working(dt, wind, twitch);
   }
   working(dt, wind, twitch) {
@@ -112,5 +115,5 @@ export class Reef {
     if (this.bite) { const f = this.bite.fish; this.bite = null; this.lure = null; f.state = 'hooked'; this.fight = new ReefFight(f, this); this.say('hooked', { kind: f.kind, name: f.name }); return 'hooked'; }
     if (this.lure && this.follower) { const f = this.follower; f.keen -= .25; if (f.keen < .1) this.leave(f, 30); return 'early'; } return 'nothing';
   }
-  finish() { const F = this.fight; if (!F?.result) return null; this.fight = null; const f = F.fish; if (F.result === 'netted') { this.landed.push({ kind: f.kind, w: f.w, name: f.name || '', fish: f, t: F.t, from: F.hookedAt }); this.caught.push({ kind: f.kind, w: f.w, name: f.name }); if (f.name) this.named.push(f.name); } this.leave(f, 200); this.end(); return { result: F.result, w: f.w, kind: f.kind }; }
+  finish() { const F = this.fight; if (!F?.result) return null; this.fight = null; const f = F.fish; this.mark(F.result === 'netted' ? 'caught' : F.result === 'snapped' ? 'snapped' : 'lost', F.result === 'netted' ? f : null); if (F.result === 'netted') { this.landed.push({ kind: f.kind, w: f.w, name: f.name || '', fish: f, t: F.t, from: F.hookedAt }); this.caught.push({ kind: f.kind, w: f.w, name: f.name }); if (f.name) this.named.push(f.name); } this.leave(f, 200); this.end(); return { result: F.result, w: f.w, kind: f.kind }; }
 }

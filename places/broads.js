@@ -45,16 +45,19 @@ export function goodSpots(g) {
 }
 
 export class Broads {
-  constructor(seed = 1, { time = 'dawn', casts = CASTS, near = null, day = null, lure = null } = {}) {
-    this.most = casts; this.fixed = near; this.use(lure || 'surface'); this.day = day; this.made = []; this.sure = false;       // near: from how far off a pike will come to a lure
-    const r = this.rand = mulberry(seed); Object.assign(this, { time, t: 0, casts: 0, events: [], caught: [], named: [], landed: [], lure: null, eight: null, bite: null, fight: null, over: false });
+  constructor(seed = 1, { time = 'dawn', casts = CASTS, near = null, day = null, lure = null, made = [] } = {}) {
+    this.most = casts; this.fixed = near; this.use(lure || 'surface'); this.day = day; this.made = made.map(c => ({ ...c })); this.sure = false;       // near: from how far off a pike will come to a lure
+    const r = this.rand = mulberry(seed); Object.assign(this, { time, t: 0, casts: made.length, events: [], caught: [], named: [], landed: [], lure: null, eight: null, bite: null, fight: null, over: false });
     this.fish = [24 + r() * 9, 17 + r() * 5, 13 + r() * 3, 11 + r() * 2, 9, 7.5, 6.5, 5.5, 4.5, 3.8, 3.2].map((w, id) => ({ id, w: w * (.94 + r() * .12), state: 'hold', name: '', keen: 0, wary: 0, h: r() * 6.28, speed: 0, turn: 0, y: .8 }));
     const free = [...LIES]; for (const f of this.fish) { const i = Math.floor(r() * free.length), l = free.splice(i, 1)[0]; Object.assign(f, { x: l.x, z: l.z, lie: l }); }
     // the three biggest are ones with names, each somewhere that it likes and that you can reach
     legendsOf(seed).forEach((p, i) => { const own = mulberry((seed ^ p.face * 7919) >>> 0), f = this.fish[i], to = LIES.filter(l => l.at === p.haunt && within(l) && !this.fish.some(o => o.name && o.lie === l)), l = to[Math.floor(own() * to.length)], o = this.fish.find(o => o.lie === l);
       if (o && o !== f) Object.assign(o, { x: f.lie.x, z: f.lie.z, lie: f.lie });          // whatever was there is turned out
       Object.assign(f, { w: p.w + (own() - .5) * .7, name: p.name, face: p.face, tone: p.tone, stout: p.stout, beat: p.beat, x: l.x, z: l.z, lie: l }); });
+    const had = made.map(c => c.name).filter(Boolean); this.fish = this.fish.filter(f => !had.includes(f.name));      // made: casts already used up today, and the ones with names caught on them
   }
+  // how the last cast went, as in js/daily.js
+  mark(end, f) { const c = this.made.at(-1); if (c) { c.end = end; if (f) { c.oz = Math.round(f.w * 16); c.name = f.name || ''; } } }
   use(id) { this.k = { ...LURE, ...LURES[id] }; this.near = this.fixed ?? this.k.notice; }
   say(type, o = {}) { this.events.push({ type, ...o }); }
   get follower() { return this.fish.filter(f => f.state === 'follow').sort((a, b) => b.keen - a.keen)[0]; }
@@ -76,7 +79,7 @@ export class Broads {
   // neat: how good the cast was, 0..1. On a daily challenge (day) it may be owed a bite, by the Menai Strait's own rule (js/daily.js)
   cast(bearing, d, neat = AVERAGE) {
     if (!this.ready || this.casts >= this.most) return false; const a = bearing + (this.rand() - .5) * .02; let x = YOU.x - Math.sin(a) * d, z = YOU.z + Math.cos(a) * d;
-    const deep = shore(x, z); this.casts++; this.made.push({ neat: LIES.some(l => Math.hypot(l.x - x, l.z - z) < 2) ? Math.min(1, neat + .1) : neat * .75, end: 'none' }); this.sure = !!this.day && owed(this.day, this.made, this.most - this.casts); if (deep < -.6) { this.say('reeds', { x, z }); this.end(); return true; } [x, z] = push(x, z, .15);
+    const deep = shore(x, z); this.casts++; this.made.push({ neat: LIES.some(l => Math.hypot(l.x - x, l.z - z) < 2) ? Math.min(1, neat + .1) : neat * .75, end: 'none', ft: Math.round(d * 3.281), oz: 0, name: '' }); this.sure = !!this.day && owed(this.day, this.made, this.most - this.casts); if (deep < -.6) { this.say('reeds', { x, z }); this.end(); return true; } [x, z] = push(x, z, .15);
     this.lure = { cast: this.made.at(-1).neat, x, z, y: .1, h: 0, speed: 0, action: 0, way: 0, last: this.t, pull: 0, pace: .5, advice: 'good', next: 'good', held: 0, told: 0, heeded: -9, pleased: 0, neat: 1 - smooth(.4, 4, shore(x, z)) , t: 0 }; this.beats = [];
     for (const f of this.fish) if (f.state === 'hold' && Math.hypot(f.x - x, f.z - z) < 1) this.flee(f, 20);
     this.say('splash', { x, z }); return true;
@@ -92,7 +95,7 @@ export class Broads {
     dt = Math.min(dt, .1); if (!(dt > 0) || this.over) return; this.t += dt;
     for (const f of this.fish) { f.wary = Math.max(0, f.wary - dt); if (f.state === 'hold') this.swim(f, f.lie.x, f.lie.z, .9, f.wary > 5 ? 3 : .5, dt); }
     if (this.fight) { const F = this.fight; F.lean = lean || twitch * .8; F.update(dt, wind); this.events.push(...F.events.splice(0)); return; }
-    if (this.bite) { const b = this.bite, f = b.fish; b.t += dt; if (b.t > b.window) { this.bite = null; this.say('spat', { w: f.w, name: f.name }); this.flee(f, 60); this.end(); } return; }
+    if (this.bite) { const b = this.bite, f = b.fish; b.t += dt; if (b.t > b.window) { this.bite = null; this.mark('missed'); this.say('spat', { w: f.w, name: f.name }); this.flee(f, 60); this.end(); } return; }
     if (this.eight) return this.turning(dt, twitch); if (this.lure) this.working(dt, wind, twitch);
   }
   working(dt, wind, twitch) {
@@ -141,5 +144,5 @@ export class Broads {
     if (this.lure && this.follower) { const f = this.follower; f.keen -= .25; if (f.keen < .1) { this.flee(f, 30); if (this.eight) this.end(); } return 'early'; } return 'nothing';
   }
   // the fight is over: the fish goes back, and swims off
-  finish() { const F = this.fight; if (!F?.result) return null; this.fight = null; const f = F.fish; if (F.result === 'netted') { this.landed.push({ kind: 'pike', w: f.w, name: f.name || '', fish: f, t: F.t, from: F.hookedAt }); this.caught.push(f.w); if (f.name) this.named.push(f.name); } this.flee(f, 200); this.end(); return { result: F.result, w: f.w, name: f.name }; }
+  finish() { const F = this.fight; if (!F?.result) return null; this.fight = null; const f = F.fish; this.mark(F.result === 'netted' ? 'caught' : F.result === 'snapped' ? 'snapped' : 'lost', F.result === 'netted' ? f : null); if (F.result === 'netted') { this.landed.push({ kind: 'pike', w: f.w, name: f.name || '', fish: f, t: F.t, from: F.hookedAt }); this.caught.push(f.w); if (f.name) this.named.push(f.name); } this.flee(f, 200); this.end(); return { result: F.result, w: f.w, name: f.name }; }
 }

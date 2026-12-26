@@ -57,7 +57,7 @@ export function playReef({ stage, scene, camera, panel, sound, tackle, time }) {
       const far = at ? Math.hypot(at.x - you.x, at.z - you.z) : 0;
       if (at && !fly && !hung) { const a = clamp(Math.atan2(at.x - you.x, Math.max(.8, you.z - at.z)), -1.25, 1.25), want = far < 9 ? lerp(-.46, -.2, clamp((far - 3) / 6)) : -.14; away += (a - away) * Math.min(1, dt * 2.5); pitch += (want - pitch) * Math.min(1, dt * 3); if (!F) aim = aiming.at.a = away; aiming.pitch = pitch; } else { if (!hung) away = aim; if (!g.ready) pitch += ((hung ? -.1 : -.13) - pitch) * Math.min(1, dt * 3); }
       // the screen
-      const left = g.most - g.casts, f = g.follower, best = g.caught.length ? Math.max(...g.caught.map(f => f.w)) : 0; panel.chip(W.left_(left), best ? `${W.best} ${weightText(best)}` : '');
+      const f = g.follower;
       if (!g.ready) aiming.out(dt, t, at && !fly && !hung && !F?.result && far > 3.4 ? { x: at.x, z: at.z, a: F ? .55 : .8, warm: !F && f ? clamp(f.keen / wants(f)) : 0 } : null);
       if (l && !F) { const a = l.advice; panel.ui.interest(g.interest, a, W.tell[a]); chart.show({ from, x: l.x, z: l.z, y: l.y, cast: castAt, best: bed => g.band(bed) }, dt); panel.ui.far(aiming.feet(Math.max(0, far - HOME))); } else chart.show(null);
       if (F && !F.result) {
@@ -68,6 +68,5 @@ export function playReef({ stage, scene, camera, panel, sound, tackle, time }) {
       return { yaw: YOU.yaw - (g.ready ? aim : away), pitch, zoom: hung ? 0 : aiming.zoom(g.ready ? aiming.at.d : far) * .8, bend, crank, lift: hung ? 1.15 : 0, lean, swing, slack: l || F || g.bite ? 0 : .2, target, giving: !!F?.giving, shake: F?.mood === 'dive' && !F.warn ? .5 : 0 };
     },
     score: () => g.caught.reduce((a, f) => a + f.w, 0), get over() { return g.over && !g.fight; },
-    result() { const all = g.caught.reduce((a, f) => a + f.w, 0); return { title: W.done, rows: [[W.name.pollack, String(g.caught.length)], [W.biggest, all ? weightText(Math.max(...g.caught.map(f => f.w))) : W.none], [W.total, all ? weightText(all) : '-'], ...(g.named.length ? [[W.legends, g.named.join(', ')]] : [])] }; },
   };
 }

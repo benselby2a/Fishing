@@ -5,7 +5,7 @@ import { createInput } from '../js/input.js';
 import { LURE_PICS } from '../js/icons.js';
 const el = (tag, cls, to, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; to?.append(e); return e; };
 export function createPanel({ canvas, root, place }) {
-  root.dataset.place = place; const ui = createUI(root), input = createInput({ canvas, root }), hud = root.querySelector('.hud'), chip = el('div', 'chip'), big = el('b', '', chip), small = el('span', '', chip); hud.prepend(chip);
+  root.dataset.place = place; const ui = createUI(root), input = createInput({ canvas, root }), hud = root.querySelector('.hud'), chip = el('div', 'chip'), big = el('b', '', chip), small = el('span', '', chip); hud.prepend(chip); chip.style.display = 'none';
   const extra = el('div', 'extra', root.querySelector('.left')), over = el('div', 'over', root), held = new Set(), hits = new Map(), drive = {}, put = (e, t) => { if (e.textContent !== t) e.textContent = t; }; over.hidden = true;
   // twitches, strikes and casts wait here until the place looks at them, once a frame
   input.on('twitch', way => hits.set('twitch', { way })); input.on('strike', () => hits.set('strike', true)); input.on('flick', o => hits.set('flick', o)); let back = false; input.on('back', () => { back = true; }); input.on('cancel', () => { back = false; });
@@ -27,7 +27,7 @@ export function createPanel({ canvas, root, place }) {
     // how far back the rod is, for a cast: 0..1
     get drawn() { const p = input.power, b = back ? Math.max(.45, Math.min(1, (input.tilt || 0) / 50)) : 0; return p !== null ? Math.max(b, .4 + p * .5) : b; },
     held: id => held.has(id) || !!drive.held?.includes(id), hit: id => { const v = hits.get(id); hits.delete(id); return v; }, press(id, v = true) { hits.set(id, v); }, clear: () => hits.clear(),
-    chip(a, b) { put(big, a); put(small, b); },
+    chip(a, b) { chip.style.display = ''; put(big, a); put(small, b); },
     // [{ id, label, big, icon, keys: [codes], glow }]: held or pressed with the left thumb. Two small ones go side by side under a big one
     extra(list) {
       const now = list.map(b => b.id).join(); if (now !== shape) { shape = now; for (const id of [...held]) down(id, false); keys = new Map(); extra.replaceChildren(); let n = 0; for (const b of list) { const e = el('button', `round ${b.big ? 'strike' : 'twitch' + (n++ ? ' to-right' : '')} x-${b.id}`, extra, b.label); e.type = 'button'; e.dataset.id = b.id; for (const k of b.keys || []) keys.set(k, b.id); } }

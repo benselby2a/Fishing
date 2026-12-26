@@ -6,6 +6,7 @@ Built so far: Menai Strait (bass), St Martin's Point, Guernsey (mackerel), Norfo
 
 - More detailed pollack and bass models: scales, fins, gill covers, mouth.
 - Guernsey's scenery, so that a local would know it: St Martin's Point and its lighthouse, causeway, cliffs and offshore rocks, worked from photographs and maps.
+- Guernsey felt a bit easy: measure its difficulty against the Menai's, and even them up.
 
 ## What earns a place
 - You do something the other locations don't ask of you, all the time the line is out.
