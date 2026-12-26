@@ -1,5 +1,5 @@
 // The legendary pike of the Broads: eight, named after people from Harry Potter. No page or three.js here.
-// was: what it used to be called, so that one you have landed still counts. w: lb, give or take .35. haunt: where it lies: reeds, posts, island or lilies. beat: how it likes the figure of eight, which is the only way it will ever take.
+// was: what it used to be called, so that one you have landed still counts. w: lb, give or take .35. haunt: where it lies: reeds, posts, island or lilies. beat: how it likes the figure of eight, for when it has followed you all the way in.
 // tone, stout: its colouring and build (createFish in fishes.js)
 import { mulberry } from '../js/strait.js';
 export const BEATS = { slow: { good: [.75, 1.95], best: [1.00, 1.45] }, steady: { good: [.55, 1.70], best: [.78, 1.22] }, quick: { good: [.40, 1.45], best: [.58, 1.00] } };

@@ -1,5 +1,5 @@
 // The Norfolk Broads: pike, on a big lure from a staging among the reeds. The rules only, no three.js. Metres; the water is y = 0, +x east, +z ahead.
-// The game: put it along the reeds, work it left and right, and see what comes behind it. The old ones only take at your feet, on the turn of a figure of eight. Three of those have names (pikelegends.js).
+// The game: put it along the reeds, work it left and right, and see what comes behind it. Some of the big ones take out in the water; the rest only at your feet, on the turn of a figure of eight. Three of those have names (pikelegends.js).
 import { powerOf } from './ratings.js'; import { come, did, easeOf, showing, warm } from './heed.js';
 import { AVERAGE, owed } from '../js/daily.js';
 import { clamp, lerp, mulberry, smooth, wrap } from '../js/strait.js';
@@ -30,6 +30,7 @@ export const goodDepth = (bed, time) => (time === 'midday' ? [bed * .42, bed * .
 export const cover = (x, z) => ({ kind: 'weed', d: Math.min(...WEED.map(w => Math.hypot(x - w.x, z - w.z) - w.r)) });
 // the figure of eight. How long there should be between turns is in BEATS, in pikelegends.js: steady, but for some of the fish with names
 // lead: how long before the best moment the player is told which way, since it takes a thumb about half a second
+export const BOLD = .55;        // how many of the big ones that follow would take out in the water. The rest want a figure of eight
 export const EIGHT = { from: 2.7, stall: 2.1, most: 9, lead: .4 };
 export const wants = w => clamp(.52 + .024 * w, .55, 1.12);          // how keen before it takes: the big ones need more than a straight wind will ever give
 
@@ -87,12 +88,13 @@ export class Broads {
     if (l.advice !== 'good' && l.next === 'good' && did(l) && l.told > .4 && l.t - l.heeded > 3) { l.heeded = l.t; l.pleased = 1; const f = this.follower; if (f) f.keen = Math.min(this.most_(f), f.keen + .1); } l.advice = l.next; l.told = 0; l.was = l.pace;
   }
   // the keenest one can be before it is at your feet
-  most_(f) { return clamp(.98 - f.w * .033, .34, .9); }
+  // bold: this time it will take out in the water, if the lure is worked well, once it has followed some of the way: from a fifth of the way home for the soonest, to two thirds
+  most_(f) { const at = clamp(.98 - f.w * .033, .34, .9), l = this.lure; if (!f.bold || !l) return at; const home = 1 - Math.hypot(l.x - YOU.x, l.z - YOU.z) / l.from; return lerp(at, 1.2, smooth(f.bold - .2, f.bold + .1, home)); }
   // neat: how good the cast was, 0..1. On a daily challenge (day) it may be owed a bite, by the Menai Strait's own rule (js/daily.js)
   cast(bearing, d, neat = AVERAGE) {
     if (!this.ready || this.casts >= this.most) return false; const a = bearing + (this.rand() - .5) * .02; let x = YOU.x - Math.sin(a) * d, z = YOU.z + Math.cos(a) * d;
     const deep = shore(x, z); this.casts++; this.made.push({ neat: LIES.some(l => Math.hypot(l.x - x, l.z - z) < 2) ? Math.min(1, neat + .1) : neat * .75, end: 'none', ft: Math.round(d * 3.281), oz: 0, name: '' }); this.sure = !!this.day && owed(this.day, this.made, this.most - this.casts, 'broads'); if (deep < -.6) { this.say('reeds', { x, z }); this.end(); return true; } [x, z] = push(x, z, .15);
-    this.lure = { cast: this.made.at(-1).neat, x, z, y: .1, h: 0, speed: 0, action: 0, way: 0, last: this.t, pull: 0, pace: .5, advice: 'good', next: 'good', held: 0, told: 0, heeded: -9, pleased: 0, neat: 1 - smooth(.4, 4, shore(x, z)) , t: 0 }; this.beats = [];
+    this.lure = { cast: this.made.at(-1).neat, from: Math.hypot(x - YOU.x, z - YOU.z) || 1, x, z, y: .1, h: 0, speed: 0, action: 0, way: 0, last: this.t, pull: 0, pace: .5, advice: 'good', next: 'good', held: 0, told: 0, heeded: -9, pleased: 0, neat: 1 - smooth(.4, 4, shore(x, z)) , t: 0 }; this.beats = [];
     for (const f of this.fish) if (f.state === 'hold' && Math.hypot(f.x - x, f.z - z) < 1) this.flee(f, 20);
     this.say('splash', { x, z }); return true;
   }
@@ -131,7 +133,7 @@ export class Broads {
   }
   tempt(f, dt) {
     const l = this.lure, r = this.rand, d = Math.hypot(f.x - l.x, f.z - l.z);
-    if (f.state === 'hold') { if (f.wary || d > this.near || this.follower) return; const rate = 1.25 * come(l) * (1 + .8 * easeOf(this.ease, f.w)) * (l.cast > .97 && l.t < 10 ? 1.4 : .85 + .3 * l.cast) * (.08 + l.action ** 2) * (1 + .4 * l.neat) * (this.time === 'midday' ? .8 : 1) / (1 + (d / (this.near * .45)) ** 4); if (r() < 1 - Math.exp(-rate * dt)) { f.state = 'follow'; f.keen = .15 + r() * .1; this.say('follow', { w: f.w, name: f.name, x: f.x, z: f.z }); } return; }
+    if (f.state === 'hold') { if (f.wary || d > this.near || this.follower) return; const rate = 1.25 * come(l) * (1 + .8 * easeOf(this.ease, f.w)) * (l.cast > .97 && l.t < 10 ? 1.4 : .85 + .3 * l.cast) * (.08 + l.action ** 2) * (1 + .4 * l.neat) * (this.time === 'midday' ? .8 : 1) / (1 + (d / (this.near * .45)) ** 4); if (r() < 1 - Math.exp(-rate * dt)) { f.state = 'follow'; f.keen = .15 + r() * .1; f.bold = r() < BOLD && .3 + r() * .4; this.say('follow', { w: f.w, name: f.name, x: f.x, z: f.z }); } return; }
     const away = .5 + 1.1 * (1 - f.keen); this.swim(f, l.x - Math.cos(l.h) * away, l.z - Math.sin(l.h) * away, l.y + .1, d > 2.5 ? 2.6 : 1.7, dt, 4);
     f.keen = Math.min(this.most_(f), f.keen + (l.action > this.k.warm ? (l.action - this.k.warm + .02) * .24 * warm(l) : (l.action - this.k.warm) * .42) * dt);
     if (f.keen <= 0 || d > 11) { this.say('left', { w: f.w, name: f.name, why: l.advice }); this.flee(f, 14); } else if (f.keen >= this.wants(f) && d < 2) this.take(f);

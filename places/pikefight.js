@@ -1,11 +1,11 @@
-// A hooked pike, on a short line: it bolts for the reeds, dives under the staging, and thrashes at the top. No three.js.
+// A hooked pike, on a short line: it bolts for the reeds, and thrashes at the top. No three.js.
 import { clamp, smooth, wrap } from '../js/strait.js'; import { climb, holds, keeps, spent, squeeze } from '../js/reel.js';
 import { TIP, YOU, depth, push, shore } from './broads.js';
 
 export const PIKE = { limit: 24, clutch: 13, slip: .4, stiff: 9, react: .6, net: 2.6, tired: .16, reeds: 1.8, tire: .4 };       // lb, metres and seconds
 export class PikeFight {
   constructor(fish, rand) {
-    Object.assign(this, { fish, rand, t: 0, tension: 4, stamina: 1, lean: 0, mood: '', left: 0, result: null, events: [], giving: false, strain: 0, slack: 0, inReeds: 0, side: 0, vx: 0, vz: 0, wrong: 0, dives: 0 });
+    Object.assign(this, { fish, rand, t: 0, tension: 4, stamina: 1, lean: 0, mood: '', left: 0, result: null, events: [], giving: false, strain: 0, slack: 0, inReeds: 0, side: 0, vx: 0, vz: 0, wrong: 0 });
     this.pull = 4.4 * fish.w ** .5; this.hookedAt = this.line = this.dist; this.pick('run');
   }
   get from() { return { x: YOU.x, z: YOU.z + TIP }; }
@@ -21,8 +21,8 @@ export class PikeFight {
     const f = this.fish, r = this.rand, away = Math.atan2(f.z - this.from.z, f.x - this.from.x); this.mood = mood; this.since = 0;
     if (mood === 'thrash') { this.left = 1.5 + r() * .8; this.say('jump'); return; } if (mood === 'sulk') { this.left = 1.2 + r() * 1.8; this.want = away + (r() - .5) * 2; if (r() < .5) this.say('shake'); return; }
     this.left = 1.2 + r() * 1.3 + Math.min(1, f.w * .03);
-    // it knows where home is: the nearest reeds, or the dark under your feet
-    const under = this.dist < 6 && this.dives < 2 && r() < .4 && this.t > 3; if (under) { this.dives++; this.want = away + Math.PI; this.under = true; this.say('under'); } else { this.under = false; let best = away, most = 99; for (let i = -4; i <= 4; i++) { const a = away + i * .35, s = shore(f.x + Math.cos(a) * 6, f.z + Math.sin(a) * 6); if (s < most) { most = s; best = a; } } this.want = best + (r() - .5) * .5; if (this.t > .3) this.say('run'); }
+    // it knows where home is: the nearest reeds that are away from you or to the side. It never charges at you
+    let best = away, most = 99; for (let i = -4; i <= 4; i++) { const a = away + i * .35, s = shore(f.x + Math.cos(a) * 6, f.z + Math.sin(a) * 6); if (s < most) { most = s; best = a; } } this.want = best + (r() - .5) * .5; if (this.t > .3) this.say('run');
   }
   update(dt, wind = 0) { for (let n = Math.ceil(dt / .02), i = 0; i < n && !this.result; i++) this.step(dt / n, clamp(wind, 0, 1.5)); }
   step(dt, wind) {
@@ -34,16 +34,17 @@ export class PikeFight {
     const tight = clamp(this.tension / 5), across = this.lean * tight * 7, drag = 5.5 + f.w * .12;          // lean 1 is to your right
     let ax = (Math.cos(this.want) * go - ux * this.tension - uz * across) / drag, az = (Math.sin(this.want) * go - uz * this.tension + ux * across) / drag;
     const cap = Math.min(1, 3.2 / (Math.hypot(ax, az) || 1)), k = Math.min(1, dt * 5); this.vx += (ax * cap - this.vx) * k; this.vz += (az * cap - this.vz) * k; f.x += this.vx * dt; f.z += this.vz * dt;
-    { const d1 = this.dist || .01, to = Math.min(holds(d, wind, this.stamina, dt, P.net * .8), this.stamina > P.tired && !this.under && d > P.net * .8 ? Math.max(d1, keeps(d, dt, P.net * .95)) : d1); if (to !== d1) { f.x = p.x + (f.x - p.x) * to / d1; f.z = p.z + (f.z - p.z) * to / d1; } }       // wound, it only ever comes in
+    { const d1 = this.dist || .01, to = Math.min(holds(d, wind, this.stamina, dt, P.net * .8), this.stamina > P.tired && d > P.net * .8 ? Math.max(d1, keeps(d, dt, P.net * .95)) : d1); if (to !== d1) { f.x = p.x + (f.x - p.x) * to / d1; f.z = p.z + (f.z - p.z) * to / d1; } }       // wound, it only ever comes in
     [f.x, f.z] = push(f.x, f.z, -1.2); f.z = Math.max(f.z, YOU.z - 1.2);
     f.speed = Math.hypot(this.vx, this.vz); const face = this.stamina < .15 ? Math.atan2(-uz, -ux) : this.want; f.turn = wrap(face - f.h); f.h = wrap(f.h + clamp(f.turn, -4 * dt, 4 * dt)); f.y += ((this.mood === 'thrash' ? .02 : clamp(.35 + this.stamina * .9, .1, Math.max(.15, depth(f.x, f.z) - .1))) - f.y) * Math.min(1, dt * 3);
     // leaning the way it is not going turns it, and tires it
     const against = this.mood === 'run' ? clamp(this.turned() * tight) : 0; this.led = against; this.want -= Math.sign(this.side || 1) * against * dt * 1.5;
     this.stamina = Math.max(0, this.stamina - dt * PIKE.tire * (.012 + .08 * Math.min(1.4, this.tension / 10) * (1 + 1.1 * against) / Math.max(1, f.w / 6) ** .75));
-    this.stamina = spent(this.stamina, d, P.net, wind, dt); const warned = this.since > P.react; this.strain = this.tension > P.limit * .82 ? this.strain + dt : Math.max(0, this.strain - dt); if (this.strain > .9) return this.finish('snapped');
+    if (this.t > clamp(19 + f.w * .6, 20, 36)) this.stamina = spent(this.stamina, d, P.net, wind, dt);       // but not one that took at your feet and has only just begun
+    const warned = this.since > P.react; this.strain = this.tension > P.limit * .82 ? this.strain + dt : Math.max(0, this.strain - dt); if (this.strain > .9) return this.finish('snapped');
     this.wrong = wind > .4 && (this.mood === 'thrash' || this.mood === 'run' && this.tension > P.clutch * .8) && warned ? this.wrong + dt : Math.max(0, this.wrong - dt * 2); if (this.wrong > this.patience) return this.finish('threw');
     this.slack = this.tension < .8 ? this.slack + dt : 0; if (this.slack > 2.6 * (this.grip || 1) && r() < .4 * dt) return this.finish('slack');
-    const deep = shore(f.x, f.z) < .05 || this.under && f.z < YOU.z + .4; if (deep && !this.inReeds) this.say('reeds'); this.inReeds = deep ? this.inReeds + dt * (against > .3 ? .5 : 1) : Math.max(0, this.inReeds - dt); if (this.inReeds > P.reeds) return this.finish('reeds');
+    const deep = shore(f.x, f.z) < .05; if (deep && !this.inReeds) this.say('reeds'); this.inReeds = deep ? this.inReeds + dt * (against > .3 ? .5 : 1) : Math.max(0, this.inReeds - dt); if (this.inReeds > P.reeds) return this.finish('reeds');
   }
   // how well you are leaning against its run: 1 full against, -1 with it. Right on the screen is -x
   turned() { const f = this.fish, p = this.from, d = this.dist || 1, rx = -(f.z - p.z) / d, rz = (f.x - p.x) / d, right = Math.cos(this.want) * rx + Math.sin(this.want) * rz; this.right = right; return -this.lean * Math.sign(right) * smooth(.15, .5, Math.abs(right)); }

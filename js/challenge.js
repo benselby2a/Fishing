@@ -16,7 +16,7 @@ export const placeOf = day => { const n = number(day); return n >= 0 ? round(Mat
 export function challengeOf(day = dayOf()) {
   const place = placeOf(day); if (place === HOME) return { ...swimOf(day), place };
   const seed = hash(`${place} ${day}`), r = mulberry(seed), time = ['dawn', 'midday', 'evening'][Math.floor(r() * 3)], skies = SKIES[time], weather = skies[Math.floor(r() * skies.length)];
-  return { day, place, seed, time, weather, opts: place === 'broads' ? { casts: 3, near: 6.5, day } : place === 'reef' ? { casts: 3, near: 6, day } : place === 'falmouth' ? { fish: Math.round(240 + 420 * r()) } : {} };
+  return { day, place, seed, time, weather, opts: place === 'broads' ? { casts: 3, near: 3.6, day } : place === 'reef' ? { casts: 3, near: 6, day } : place === 'falmouth' ? { fish: Math.round(240 + 420 * r()) } : {} };
 }
 // a try at a day's challenge beforehand: the same place, light and rules, but not the same fish
 export const practiceOf = day => { const c = challengeOf(day), seed = Math.floor(Math.random() * 1e9); return { ...c, seed, practice: true, ...(c.opts?.fish && { opts: { fish: 240 + seed % 420 } }), ...(c.opts?.day && { opts: { ...c.opts, day: 'practice ' + seed } }) }; };
