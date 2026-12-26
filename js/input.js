@@ -186,6 +186,13 @@ export function createInput({ canvas, root }) {
   addEventListener('blur', releaseAll);
   document.addEventListener('visibilitychange', () => { if (document.hidden) releaseAll(); else stayAwake(); });
 
+  // a phone makes no click of a second finger, so with a thumb still on the reel no button would answer. It does here, once; a click that comes after all is dropped
+  const others = new Map(); let pressed = -1e9;
+  addEventListener('pointerdown', e => { const b = !e.isPrimary && e.pointerType === 'touch' && e.target.closest?.('button'); if (b && !b.dataset.ctl && !b.closest('.extra')) others.set(e.pointerId, b); });
+  addEventListener('pointercancel', e => others.delete(e.pointerId));
+  addEventListener('pointerup', e => { const b = others.get(e.pointerId); others.delete(e.pointerId); if (!b?.isConnected || document.elementFromPoint(e.clientX, e.clientY)?.closest('button') !== b) return; b.click(); pressed = performance.now(); });
+  addEventListener('click', e => { if (e.isTrusted && performance.now() - pressed < 450) { e.stopPropagation(); e.preventDefault(); } }, true);
+
   // buttons, by tap, by keyboard, or by a screen reader (whose clicks bring no pointer)
   root.addEventListener('click', e => {
     const b = e.target.closest('[data-button]'), c = e.target.closest('[data-ctl]')?.dataset.ctl;

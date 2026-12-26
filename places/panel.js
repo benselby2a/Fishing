@@ -2,6 +2,7 @@
 // This adds what those places need besides: a chip with the score, a button or two, and the cards at the start and end.
 import { createUI } from '../js/ui.js';
 import { createInput } from '../js/input.js';
+import { LURE_PICS } from '../js/icons.js';
 const el = (tag, cls, to, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; to?.append(e); return e; };
 export function createPanel({ canvas, root, place }) {
   root.dataset.place = place; const ui = createUI(root), input = createInput({ canvas, root }), hud = root.querySelector('.hud'), chip = el('div', 'chip'), big = el('b', '', chip), small = el('span', '', chip); hud.prepend(chip);
@@ -13,6 +14,12 @@ export function createPanel({ canvas, root, place }) {
   extra.addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b && e.detail === 0) hits.set(b.dataset.id, true); });
   addEventListener('keydown', e => { const id = keys.get(e.code); if (id && !e.repeat && !('modal' in root.dataset)) down(id, true); }); addEventListener('keyup', e => { const id = keys.get(e.code); if (id) down(id, false); }); addEventListener('blur', () => { for (const id of [...held]) down(id, false); });
   let mode = 'title', until = 0;
+  // when, intro, who: [{ name, size, about, had }], rows: [[heading, words, lure, its name]]
+  const word = (o, at) => {
+    el('p', 'when', at, o.when); if (o.intro) el('p', 'intro', at, o.intro); el('h3', '', at, o.whoTitle); const l = el('ul', 'who', at), d = el('dl', '', at);
+    for (const f of o.who) { const i = el('li', f.had ? 'had' : '', l); el('b', '', i, f.name); el('i', '', i, f.size); el('span', '', i, f.about); }
+    for (const [name, words, lure, called] of o.rows) { const r = el('div', '', d), dd = (el('dt', '', r, name), el('dd', '', r)); if (lure) { const h = el('span', 'hotlure', dd); el('span', 'pic', h).innerHTML = LURE_PICS[lure](); el('b', '', h, called); } dd.append(words); }
+  };
   const panel = {
     ui, input, drive, get mode() { return mode; },          // drive: { wind, lean, x, y, held: [ids] } in place of the player, for tests and pictures
     setMode(m) { if (m === mode) return; mode = m; back = false; hits.clear(); input.setMode(m === 'steer' ? 'aim' : m); ui.setMode(m); ui.ringLabel(''); if (m !== 'fight') { ui.coach(''); ui.lean(0); } if (m !== 'retrieve') ui.snag(0); },
@@ -27,10 +34,10 @@ export function createPanel({ canvas, root, place }) {
       for (const b of list) extra.querySelector(`[data-id="${b.id}"]`).classList.toggle('glow', !!b.glow);
     },
     say(a, b = '', secs = 2.4) { ui.message(a, b, secs); },
-    // a card. rows: strings, or [name, value]. note: a line under them, which note(text) changes. more: [[label, then], ...], quieter buttons under the main one
+    // a card. who: the fish about, laid out with the rest as in the main game's word from the locals (locals.js). rows: strings, or [name, value]. note: a line under them, which note(text) changes. more: [[label, then], ...], quieter buttons under the main one
     card(o, then) {
       over.replaceChildren(); over.hidden = !o; if (!o) { delete root.dataset.modal; return; } root.dataset.modal = 'place'; ui.message('');
-      const box = el('section', 'panel box', el('div', 'scrim', over)), head = el('header', '', box); box.setAttribute('role', 'dialog'); el('h2', '', head, o.title); const at = el('div', 'scroll', box); if (o.sub) el('p', 'sub', at, o.sub);
+      const box = el('section', `panel box${o.who ? ' tips' : ''}`, el('div', 'scrim', over)), head = el('header', '', box); box.setAttribute('role', 'dialog'); el('h2', '', head, o.title); const at = el('div', 'scroll', box); if (o.sub) el('p', 'sub', at, o.sub); if (o.who) word(o, at); else
       if (typeof o.rows?.[0] === 'string') { const l = el('ol', '', at); for (const r of o.rows) el('li', '', l, r); } else if (o.rows) { const l = el('dl', '', at); for (const [a, b] of o.rows) { el('dt', '', l, a); el('dd', '', l, b); } }
       if (o.note !== undefined) el('p', 'note', at, o.note); const b = el('button', 'main go', at, o.button); b.type = 'button'; b.onclick = () => then(); b.focus({ preventScroll: true }); for (const [label, f] of o.more || []) { const m = el('button', 'how more', at, label); m.type = 'button'; m.onclick = () => f(); }
     },

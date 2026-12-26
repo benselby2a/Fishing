@@ -6,15 +6,17 @@ import { createSound } from '../js/sound.js';
 import { createStage } from './stage.js';
 import { createPanel } from './panel.js';
 import { WORDS } from './words.js';
+import { locals } from './locals.js';
 import { challengeOf, practiceOf, dayOf, dayAfter, kept, keep, forget } from '../js/challenge.js';
 import { createBoard } from '../js/board.js';
 import { tall } from '../js/screen.js';
 import { createSettings } from '../js/settings.js';
+import { load } from '../js/save.js'; import { T } from '../js/text.js';
 import { pointsOf, pointsText, scenarioOf } from '../js/scenarios.js';
 const ALL = { reef: () => Promise.all([import('./reef.js'), import('./martinsview.js').then(m => m.buildMartins), import('./reefplay.js').then(m => m.playReef)]), broads: () => Promise.all([import('./broads.js'), import('./broadsview.js').then(m => m.buildBroads), import('./broadsplay.js').then(m => m.playBroads)]),
   falmouth: () => Promise.all([import('./falmouth.js'), import('./falmouthview.js').then(m => m.buildFalmouth), import('./falmouthplay.js').then(m => m.playFalmouth)]), chesil: () => Promise.all([import('./chesilview.js'), import('./chesilview.js').then(m => m.buildChesil), null]) };
-const q = new URLSearchParams(location.search), day = /^\d{4}-\d\d-\d\d$/.test(q.get('day')) ? q.get('day') : dayOf(), settings = createSettings(), today = q.has('practice') ? practiceOf(q.has('day') ? day : dayAfter(day)) : q.has('daily') ? { ...challengeOf(day), practice: day !== dayOf() } : null, name = today && ALL[today.place] ? today.place : ALL[q.get('place')] ? q.get('place') : 'reef', [R, build, play] = await ALL[name](), renderer = new THREE.WebGLRenderer({ canvas: document.querySelector('#view'), antialias: true, powerPreference: 'high-performance' }), scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(60, 1, .05, 9900), touch = matchMedia('(pointer: coarse)').matches, time = today?.time || q.get('time') || 'dawn';
-const stage = createStage({ renderer, scene, camera, quality: +(q.get('q') ?? (touch || settings.graphics === 'low' ? 0 : 1)), build, far: 9900 }); stage.setTime(time, today?.weather || q.get('sky') || 'fair'); const boat = stage.place.boat; (boat || scene).add(camera);
+const q = new URLSearchParams(location.search), day = /^\d{4}-\d\d-\d\d$/.test(q.get('day')) ? q.get('day') : dayOf(), settings = createSettings(), today = q.has('practice') ? practiceOf(q.has('day') ? day : dayAfter(day)) : q.has('daily') ? { ...challengeOf(day), practice: day !== dayOf() } : null, name = today && ALL[today.place] ? today.place : ALL[q.get('place')] ? q.get('place') : 'reef', [R, build, play] = await ALL[name](), renderer = new THREE.WebGLRenderer({ canvas: document.querySelector('#view'), antialias: true, powerPreference: 'high-performance' }), scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(60, 1, .05, 9900), touch = matchMedia('(pointer: coarse)').matches, time = today?.time || q.get('time') || 'dawn', sky = today?.weather || q.get('sky') || 'fair';
+const stage = createStage({ renderer, scene, camera, quality: +(q.get('q') ?? (touch || settings.graphics === 'low' ? 0 : 1)), build, far: 9900 }); stage.setTime(time, sky); const boat = stage.place.boat; (boat || scene).add(camera);
 let wide = 60, closer = 0;
 const size = () => { renderer.setPixelRatio(Math.min(devicePixelRatio, settings.graphics === 'low' ? 1.25 : 1.6)); renderer.setSize(innerWidth, tall(), false); camera.aspect = innerWidth / tall(); wide = camera.aspect < 1 ? 66 : 54; camera.fov = wide; camera.updateProjectionMatrix(); }; size(); addEventListener('resize', size);
 const home = [R.YOU.x, (R.DECK ?? R.ground?.(R.YOU.x, R.YOU.z)) + R.EYE, R.YOU.z], stand = (yaw, pitch, eye = home) => { camera.position.set(...eye); camera.rotation.set(pitch, yaw, 0, 'YXZ'); camera.updateWorldMatrix(true, true); }, draw = () => renderer.render(scene, camera);
@@ -27,9 +29,15 @@ else {
   const root = document.querySelector('#ui'), panel = createPanel({ canvas: renderer.domElement, root, place: name }), { ui } = panel, sound = createSound(), tackle = createTackle({ scene, camera });
   const game = play({ stage, scene, camera, panel, sound, tackle, time, counts: !today?.practice }), W = WORDS[name]; let t = 3, on = false, state = null, last = 0; sound.setTime(time);
   const step = (dt, show = true) => { t += dt; if (on) { state = game.update(dt, t); panel.clear(); closer += ((state.zoom || 0) - closer) * Math.min(1, dt * 2.2); camera.fov = wide * (1 - closer); camera.updateProjectionMatrix(); stand(state.yaw, state.pitch, state.eye); tackle.setVisible(!state.hidden); if (!state.hidden) tackle.update(dt, { aspect: camera.aspect, fovScale: Math.tan(camera.fov * Math.PI / 360) / Math.tan(wide * Math.PI / 360), ...state }); if (game.over) { on = false; quiet(); panel.setMode('title'); finish(); } } if (show) stage.update(dt, t); else stage.place.update?.(dt, t, camera); };
-  const quiet = () => { sound.reel(0); sound.drag(0); }, menu = () => location.assign('index.html'), more = [[WORDS.menu, menu]], D = WORDS.daily, P = WORDS.practice, board = today && !today.practice ? createBoard() : null; let held = false;
-  const begin = () => { sound.start(); panel.input.askMotion(); panel.card(null); today ? game.start(today.seed, today.opts) : game.start((Math.random() * 1e9) | 0); on = true; };
-  const intro = () => panel.card(!today ? { title: W.title, sub: W.sub, rows: W.top, button: WORDS.start, more } : { title: today.practice ? P.title : D.title, sub: today.practice ? `${W.title}. ${P.why}` : W.title, rows: [D.rule[name], ...W.top.slice(1)], button: WORDS.start, more }, begin);
+  const quiet = () => { sound.reel(0); sound.drag(0); }, D = WORDS.daily, P = WORDS.practice, board = today && !today.practice ? createBoard() : null; let held = false, leaving = false, seed = 0;
+  // to the main menu. It says so at once, and stops drawing and gives the graphics memory back first, or a phone can sit on the old picture for a long while. If the menu never comes, there is something to press
+  const menu = () => {
+    if (leaving) return; leaving = true; on = false; quiet(); panel.card(null); const wait = document.createElement('p'); wait.className = 'wait leaving'; wait.textContent = WORDS.leaving; root.append(wait);
+    setTimeout(() => { location.assign('index.html'); renderer.forceContextLoss(); }, 60); setTimeout(() => { wait.remove(); leaving = false; panel.card({ title: WORDS.stuck, rows: [WORDS.stuckWhy], button: WORDS.menu }, menu); }, 15e3);
+  }, more = [[WORDS.menu, menu]];
+  const begin = () => { sound.start(); panel.input.askMotion(); panel.card(null); game.start(today ? today.seed : seed, today?.opts); on = true; };
+  // each trip has water of its own, except the day's; the card says what is in it
+  const intro = () => { seed = today ? today.seed : Math.floor(Math.random() * 1e9); game.start(seed, today?.opts); panel.card({ ...locals(name, game.rules, { today, time, sky, had: Object.keys(load().known || {}) }), button: T.tips.go, more }, begin); };
   // the Menu button stops everything, and shows the same card as in the main game. So does ?, with how to play
   const wait = is => { held = is; quiet(); sound.hush(is); }, pause = () => { if (on && !held) ui.showPause(settings, WORDS.leave.lose); };
   const hands = () => { tackle.hand = settings.hand; root.classList.toggle('lefty', settings.hand === 'left'); }; hands();
@@ -38,7 +46,7 @@ else {
   panel.input.on('button', b => { if (b === 'menu') pause(); if (b === 'sound') { sound.mute(!sound.muted); ui.setSound(!sound.muted); } }); ui.setSound(!sound.muted);
   // the end. The day's challenge goes on the board; anything else is just for you
   const finish = () => {
-    if (!board) return panel.card({ ...game.result(), sub: today ? P.done : W.title, button: WORDS.again, more }, begin);
+    if (!board) return panel.card({ ...game.result(), sub: today ? P.done : W.title, button: WORDS.again, more }, intro);
     const points = Math.min(scenarioOf(name).most, pointsOf(name, game.score())); keep(today, points); if (points >= scenarioOf(name).least) board.add({ points, lure: '', spot: '', day: today.day, scenario: name }); result();
   };
   const standing = late => { const s = board.standing(today.day); panel.note(!kept(today)?.points ? '' : s.rank ? D.rank(s.rank) : s.is === 'waiting' && late ? D.up.late : D.up[s.is]); };
@@ -47,8 +55,8 @@ else {
     standing(); board.load().then(() => board.send()).then(() => standing(true));
   };
   const redo = () => { const had = kept(today)?.points; panel.card({ title: D.redoTitle, sub: D.redoWhy(had && pointsText(name, had)), button: D.redo, more: [[D.keep, result]] }, () => { forget(); board.restart(today.day); board.send(); begin(); }); };
-  game.start(1); stand(...(R.LOOK || [R.YOU.yaw, -.12])); tackle.setVisible(false); if (today?.place === 'menai') panel.card({ title: D.title, sub: D.menaiSub, rows: [D.menai], button: WORDS.menu }, menu); else if (board && kept(today)) result(); else intro(); for (let i = 0; i < 3; i++) step(.016); renderer.shadowMap.needsUpdate = true; draw();
-  document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); sound.hush(document.hidden || held); }); let hold = false; const frame = now => { requestAnimationFrame(frame); if (hold || held || document.hidden) { last = now; return; } const dt = Math.min(.05, (now - last) / 1000 || .016); last = now; step(dt); if (!window.blind) draw(); }; requestAnimationFrame(frame);        // blind: set by tests that need no picture
+  stand(...(R.LOOK || [R.YOU.yaw, -.12])); tackle.setVisible(false); game.start(1); if (today?.place === 'menai') panel.card({ title: D.title, sub: D.menaiSub, rows: [D.menai], button: WORDS.menu }, menu); else if (board && kept(today)) result(); else intro(); for (let i = 0; i < 3; i++) step(.016); renderer.shadowMap.needsUpdate = true; draw();
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); sound.hush(document.hidden || held); }); let hold = false; const frame = now => { requestAnimationFrame(frame); if (leaving || hold || held || document.hidden) { last = now; return; } const dt = Math.min(.05, (now - last) / 1000 || .016); last = now; step(dt); if (!window.blind) draw(); }; requestAnimationFrame(frame);        // blind: set by tests that need no picture
  
   // for pictures and tests: begin(seed) starts; run(seconds, what is done, what is pressed each time) goes on without drawing; shoot() draws.
   // done: wind, slow, left, right and the buttons' names are held throughout; cast, strike and a twitch happen once
@@ -57,4 +65,5 @@ else {
     run(secs, done = [], each) { hold = true; const way = side(done); Object.assign(drive, { wind: done.includes('wind') ? 1.3 : done.includes('slow') ? .65 : 0, x: way, lean: way, held: done }); if (done.includes('cast')) panel.press('flick', { power: .5 }); if (way) panel.press('twitch', { way }); for (const id of done) if (!['wind', 'slow', 'cast', 'left', 'right'].includes(id)) panel.press(id, true);
       for (let i = 0, n = Math.round(secs / .04); i < n; i++) { each?.(game.rules, panel, i); step(.04, i > n - 3); } return on; } });
 }
+addEventListener('pageshow', e => { if (e.persisted) location.reload(); });       // back by the browser's own button: start afresh
 window.ready = true;

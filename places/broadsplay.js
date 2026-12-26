@@ -10,17 +10,15 @@ import { DECK, EIGHT, EYE, Broads, TIP, YOU, cover, depth, goodDepth, goodSpots,
 import { createFish } from './fishes.js';
 import { PIKE } from './pikefight.js';
 import { load, store } from '../js/save.js';
-import { legendsOf } from './pikelegends.js';
 import { WORDS } from './words.js';
 const W = WORDS.broads, SHORT = 6, LONG = 38, PER_TURN = .62;          // metres of line for one turn of the handle, as in the main game
 export function playBroads({ stage, scene, camera, panel, sound, tackle, time, counts = true }) {
   const aiming = createAim({ scene, camera, panel, sound, you: YOU, eye: DECK + EYE, near: SHORT, far: LONG, start: 16 }), over = p => { const s = shore(p.x, p.z); return s < 0 ? { bad: true, text: W.reedy } : { text: s < 1.6 ? W.besideReeds : '' }; };
   const chart = createDepthChart(panel.ui.root.querySelector('.interest > div'), T.depth, { depth, cover }), from = { x: YOU.x, z: YOU.z + TIP }; let castAt = 10;
-  let g, spots = null, aim = 0, crank = 0, lean = 0, swing = 0, bend = 0, away = 0, pitch = -.12, done = 0, fly = 0, held = 0, was = null, hello = null; const target = new THREE.Vector3(), lure = createLure('surface'), fish = new Map(); lure.group.scale.setScalar(1.7); scene.add(lure.group); const pike = f => { if (!fish.has(f.id)) { const p = createFish('pike', lengthOf(f.w), f.face || f.id + 1, f); scene.add(p.group); fish.set(f.id, p); } return fish.get(f.id); };
+  let g, spots = null, aim = 0, crank = 0, lean = 0, swing = 0, bend = 0, away = 0, pitch = -.12, done = 0, fly = 0, held = 0, was = null; const target = new THREE.Vector3(), lure = createLure('surface'), fish = new Map(); lure.group.scale.setScalar(1.7); scene.add(lure.group); const pike = f => { if (!fish.has(f.id)) { const p = createFish('pike', lengthOf(f.w), f.face || f.id + 1, f); scene.add(p.group); fish.set(f.id, p); } return fish.get(f.id); };
   return {
-    start(seed, opts) { for (const p of fish.values()) { scene.remove(p.group); p.dispose(); } fish.clear(); g = new Broads(seed, { time, ...opts }); aim = away = done = fly = held = 0; spots = null; aiming.reset(); hello = legendsOf(seed).map(p => p.name); }, get rules() { return g; }, title: W,
+    start(seed, opts) { for (const p of fish.values()) { scene.remove(p.group); p.dispose(); } fish.clear(); g = new Broads(seed, { time, ...opts }); aim = away = done = fly = held = 0; spots = null; aiming.reset(); }, get rules() { return g; }, title: W,
     update(dt, t) {
-      if (hello) { panel.say(W.about, hello.map(n => n.replace(/ /g, '\u00a0')).join(', '), 4); hello = null; }
       let F = g.fight, twitch = 0; const l = g.lure, turns = panel.wind, wind = turns * PER_TURN; if (g.ready || F?.result) panel.setMode(F ? 'cast' : 'aim'); else panel.setMode(F ? 'fight' : g.bite ? 'strike' : fly ? 'cast' : 'retrieve');
       if (g.ready) { const c = aiming.aiming(dt, t, spots ||= goodSpots(g), over); aim = aiming.at.a; pitch = aiming.pitch; if (c) { g.cast(c.bearing, c.d, c.neat); castAt = c.d; fly = .8; spots = null; panel.say(aiming.word, '', 1.2); } }
       else { const tw = panel.hit('twitch'); if (tw && l) twitch = tw.way || -(l.way || 1); if (panel.hit('strike')) { const r = g.strike(); sound.play('strike'); if (r === 'early') panel.say(W.early); F = g.fight; } }
