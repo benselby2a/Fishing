@@ -10,7 +10,7 @@ const PLAY = {
 try {
   await Promise.all(Object.entries(PLAY).map(async ([place, js]) => {
     const p = await b.newPage({ viewport: { width: 240, height: 200 } }), bad = []; p.on('pageerror', e => bad.push(e.message)); p.on('console', m => { if (m.type() === 'error') bad.push(m.text().slice(0, 300)); });
-    await p.goto(`http://localhost:${s.address().port}/places/index.html?place=${place}&q=0`); await p.waitForFunction('window.ready', null, { timeout: 90000 }); await p.waitForSelector('.go'); await p.evaluate('begin(4)');
+    await p.goto(`http://localhost:${s.address().port}/places/index.html?place=${place}&q=0`); await p.waitForFunction('window.ready', null, { timeout: 90000 }); await p.waitForSelector('.go'); assert.equal(await p.locator('.over li').count(), 3, 'three points on the card before you start'); await p.evaluate('begin(4)');
     const [over, did] = await p.evaluate(`(async () => { ${js} })()`); assert(over, `${place}: it never ended`); assert(did > 0, `${place}: nothing happened`); assert(await p.isVisible('.go'), `${place}: no card at the end`); assert.deepEqual(bad, [], place); await p.close();
   }));
   // an iPhone playing from the home screen, which says the page is 59 points shorter than the screen: no empty strip along the bottom
