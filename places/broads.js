@@ -5,17 +5,14 @@ import { AVERAGE, owed } from '../js/daily.js';
 import { clamp, lerp, mulberry, smooth, wrap } from '../js/strait.js';
 import { PikeFight } from './pikefight.js';
 import { BEATS, legendsOf } from './pikelegends.js';
+import { BANK, MID, WATERS, outline, staging } from './broadswims.js';
 
-// which swim it is (js/swims.js), set before anything is made
-export let SWIM = 'staging'; export const setSwim = (id = 'staging') => { SWIM = id; };
-const MID = { z: 46 }, ring = a => 47 + 5 * Math.sin(3 * a + 1.1) + 2.6 * Math.sin(7 * a + 2) + 1.3 * Math.sin(13 * a);
-export const ISLE = { x: 17, z: 25, r: 5.5 }, POSTS = [[-6.5, 15], [-7.6, 16.2], [-6.2, 17.4], [5.5, 33], [6.4, 34.2]], WEED = [{ x: -15, z: 13, r: 3.4 }, { x: 9, z: 13, r: 2.6 }, { x: -9, z: 31, r: 4 }];
+// which swim it is (js/swims.js), set before anything is made: its water, island, posts and lilies (broadswims.js), and where fish lie
+export let SWIM = 'staging', WATER = WATERS.staging, { water: bank, isle: ISLE, posts: POSTS, weed: WEED } = WATER;
+let LIES = null; export function setSwim(id = 'staging') { if (!WATERS[id]) id = 'staging'; SWIM = id; WATER = WATERS[id]; ({ water: bank, isle: ISLE, posts: POSTS, weed: WEED } = WATER); LIES = WATER.lies ||= liesOf(); }
 // + in open water, 0 at the edge of the reeds
-export function shore(x, z) {
-  const dx = x, dz = z - MID.z, a = Math.atan2(dx, -dz), out = ring(a) - Math.hypot(dx, dz), i = Math.atan2(z - ISLE.z, x - ISLE.x);
-  return Math.min(out, Math.hypot(x - ISLE.x, z - ISLE.z) - ISLE.r - .7 * Math.sin(3 * i) - .4 * Math.sin(5 * i + 1));
-}
-export const BANK = MID.z - ring(0);          // z of the bank behind you
+export function shore(x, z) { const i = Math.atan2(z - ISLE.z, x - ISLE.x), k = ISLE.r / 5.5; return Math.min(bank(x, z), Math.hypot(x - ISLE.x, z - ISLE.z) - ISLE.r - .7 * k * Math.sin(3 * i) - .4 * k * Math.sin(5 * i + 1)); }
+export { BANK };
 export const YOU = { x: 0, z: BANK + 4.6, yaw: Math.PI }, EYE = 1.62, DECK = .42, TIP = 2.3;
 export const depth = (x, z) => { const s = shore(x, z); return s < 0 ? Math.max(0, .35 + s * .3) : .35 + 1.75 * smooth(0, 9, s) + .3 * smooth(8, 30, s); };
 export const TIMES = ['dawn', 'midday', 'evening'], CASTS = 6;
@@ -35,9 +32,13 @@ export const cover = (x, z) => ({ kind: 'weed', d: Math.min(...WEED.map(w => Mat
 export const EIGHT = { from: 2.7, stall: 1.7, most: 9 };
 export const wants = w => clamp(.52 + .024 * w, .55, 1.12);          // how keen before it takes: the big ones need more than a straight wind will ever give
 
-const LIES = (() => { const r = mulberry(40), out = []; for (let i = 0; i < 64; i++) { const a = (i / 64) * 6.283, d = ring(a); const x = Math.sin(a) * d, z = MID.z - Math.cos(a) * d; const [px, pz] = push(x, z, .7 + r() * .7); if (Math.hypot(px - YOU.x, pz - YOU.z) < 38 && Math.hypot(px, pz - YOU.z) > 7) out.push({ x: px, z: pz, q: .7, at: 'reeds' }); }
+function liesOf() {
+  const r = mulberry(40), out = [], reeds = (x, z) => { const [px, pz] = push(x, z, .7 + r() * .7); if (Math.hypot(px - YOU.x, pz - YOU.z) < 38 && Math.hypot(px, pz - YOU.z) > 7) out.push({ x: px, z: pz, q: .7, at: 'reeds' }); };
+  if (WATER.gap) { for (const [x, z] of outline(bank, WATER.gap)) if (!WATER.clear.some(c => Math.hypot(x - c[0], z - c[1]) < c[2])) reeds(x, z); } else for (let i = 0; i < 64; i++) { const a = (i / 64) * 6.283, d = staging(a); reeds(Math.sin(a) * d, MID.z - Math.cos(a) * d); }
   for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283, [x, z] = push(ISLE.x + Math.cos(a) * ISLE.r, ISLE.z + Math.sin(a) * ISLE.r, .8); out.push({ x, z, q: 1.3, at: 'island' }); }
-  for (const [x, z] of [POSTS[0], POSTS[2], POSTS[3]]) out.push({ x: x + .7, z, q: 1.4, at: 'posts' }); for (const w of WEED) for (const a of [0, 2.1, 4.2]) out.push({ x: w.x + Math.cos(a) * w.r, z: w.z + Math.sin(a) * w.r, q: 1, at: 'lilies' }); return out; })();
+  for (const [x, z] of [POSTS[0], POSTS[2], POSTS[3]]) out.push({ x: x + .7, z, q: 1.4, at: 'posts' }); for (const w of WEED) for (const a of [0, 2.1, 4.2]) out.push({ x: w.x + Math.cos(a) * w.r, z: w.z + Math.sin(a) * w.r, q: 1, at: 'lilies' }); return out;
+}
+setSwim();
 export const lies = () => LIES;
 const within = l => { const d = Math.hypot(l.x - YOU.x, l.z - YOU.z); return d > 7 && d < 37 && Math.abs(Math.atan2(-(l.x - YOU.x), l.z - YOU.z)) < 1.05; };
 // up to three places to aim for, to mark on the water, well apart and clear of the reeds: where pike like to lie, and rather more likely where one is. As in js/tips.js, they don't say which
@@ -67,7 +68,7 @@ export class Broads {
   show(dt) { if ((this.topIn -= dt) > 0) return; const r = this.rand; this.topIn = showing(r, this.time !== 'midday'); const all = this.fish.filter(f => f.state === 'hold' && !f.wary && within(f)), f = all[Math.floor(r() * all.length)]; if (f) this.say('top', { x: f.x, z: f.z, fish: f }); }
   // how the last cast went, as in js/daily.js
   mark(end, f) { const c = this.made.at(-1); if (c) { c.end = end; if (f) { c.oz = Math.round(f.w * 16); c.name = f.name || ''; } } }
-  use(id) { this.k = { ...LURE, ...LURES[id] }; this.power = powerOf('broads', id); this.near = this.fixed ?? this.k.notice * this.power.draw; }
+  use(id) { this.k = { ...LURE, ...LURES[id] }; this.power = powerOf('broads', id); this.near = this.fixed ?? this.k.notice * this.power.draw * (WATER.near || 1); }
   say(type, o = {}) { this.events.push({ type, ...o }); }
   get follower() { return this.fish.filter(f => f.state === 'follow').sort((a, b) => b.keen - a.keen)[0]; }
   get ready() { return !this.over && !this.lure && !this.fight && !this.bite; }

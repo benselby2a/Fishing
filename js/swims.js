@@ -10,8 +10,8 @@ export const SWIMS = {
   ],
   broads: [
     { id: 'staging', name: 'The Old Staging', short: 'Staging', about: 'Open water, with a reedy island and old posts.' },
-    { id: 'dyke', soon: true, name: 'Reedy Dyke', short: 'Dyke', about: 'A narrow channel with reeds down both sides. Mind your aim.' },
-    { id: 'boathouse', soon: true, name: 'Boathouse Bay', short: 'Boathouse', about: 'A small, sheltered bay full of old lilies.' },
+    { id: 'dyke', name: 'Reedy Dyke', short: 'Dyke', about: 'A narrow channel with reeds down both sides. Mind your aim.' },
+    { id: 'boathouse', name: 'Boathouse Bay', short: 'Boathouse', about: 'A small, sheltered bay full of old lilies.' },
   ],
 };
 export const swimsAt = place => (SWIMS[place] || []).filter(s => !s.soon);

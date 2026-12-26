@@ -1,6 +1,6 @@
 // node tests/broads.test.mjs : the rules of the Norfolk Broads (places/broads.js). Somebody new does all right; somebody good does better; the day's chances are as on the Menai Strait. SHOW=1 prints the figures
 import assert from 'node:assert/strict';
-import { Broads, EIGHT, depth as depthB, goodDepth, goodSpots, YOU as B, TIP, CASTS, lies, shore } from '../places/broads.js';
+import { Broads, EIGHT, depth as depthB, goodDepth, goodSpots, YOU as B, TIP, CASTS, SWIM, lies, setSwim, shore } from '../places/broads.js';
 import { mulberry } from '../js/strait.js';
 const N = +process.env.N || 60, DT = .05, mean = a => a.reduce((x, y) => x + y, 0) / (a.length || 1), show = process.env.SHOW, say = (...a) => show && console.log(a.map(x => JSON.stringify(x, (k, v) => typeof v === 'number' ? +v.toFixed(2) : v)).join(' '));
 function broads(seed, good, opts) {
@@ -32,4 +32,14 @@ assert(shore(B.x, B.z) > 0 && EIGHT.from > 1 && TIP > 0 && CASTS); assert(bs(bn)
 { const { sureOf } = await import('../js/daily.js'), dn = [], dg = [], date = i => new Date(Date.UTC(2027, 0, 1 + i)).toISOString().slice(0, 10), bites = g => g.made.filter(c => c.bit).length, hooks = g => g.made.filter(c => c.end === 'caught' || c.end === 'lost').length, any = (l, n) => l.filter(g => hooks(g) >= n).length / l.length; for (let i = 0; i < N * 2; i++) { const o = { casts: 3, near: 6.5, day: date(i) }; dn.push(broads(i + 1, 0, o)); dg.push(broads(i + 1, 1, o)); }
   say('daily pike new', [1, 2, 3].map(n => any(dn, n)), bs(dn)); say('daily pike good', [1, 2, 3].map(n => any(dg, n)), bs(dg)); assert(dn.every(g => g.casts <= 3)); for (const [n, at] of [[1, .9], [2, .5], [3, .24]]) assert(Math.abs(any(dn, n) - at) < .09, `${n}: ${any(dn, n)} days`); assert(any(dg, 2) > .6 && any(dg, 3) > .35 && bs(dg).best > 1.4 * bs(dn).best, 'neat casting pays');
   let i = 0; while (sureOf(date(i), .6, 'broads') < 3) i++; const g = new Broads(8, { casts: 3, near: 6.5, day: date(i) }); for (let k = 0; k < 9000 && !g.over; k++) { if (g.ready) g.cast(0, 20, .9); g.update(DT, { wind: 1.4 }); } assert.equal(bites(g), 3, 'three owed, three had, wound in flat out'); }
+// the other swims: the same spot to stand on, somewhere for every one with a name, and no easier or harder than the staging
+{ const { PIKES } = await import('../places/pikelegends.js'), near = l => Math.hypot(l.x - B.x, l.z - B.z) < 37 && Math.hypot(l.x - B.x, l.z - B.z) > 7 && Math.abs(Math.atan2(l.x - B.x, l.z - B.z)) < 1.05, home = bs(bn), first = JSON.stringify(lies()), water = JSON.stringify(new Broads(3).fish), M = +process.env.M || 60;
+  assert.equal(SWIM, 'staging'); setSwim('nowhere'); assert.equal(SWIM, 'staging');
+  for (const id of ['dyke', 'boathouse']) {
+    setSwim(id); assert.equal(SWIM, id); assert(shore(B.x, B.z) > 1.5 && shore(B.x, B.z - 6) < 0 && shore(B.x, B.z + 6) > 3, `${id}: the bank is behind you`); for (const l of lies()) assert(shore(l.x, l.z) > .2, `${id}: a fish on the bank, by the ${l.at}`);
+    for (const at of ['reeds', 'posts', 'island', 'lilies']) assert(lies().filter(l => l.at === at && near(l)).length >= 3, `${id}: ${at} in reach`);
+    for (let i = 1; i < 300; i++) { const g = new Broads(i, { ease: i % 2 }), n = g.fish.filter(f => f.name), s = goodSpots(g); assert.equal(n.length, 3); for (const f of n) assert(f.lie.at === PIKES.find(p => p.name === f.name).haunt && near(f), `${id}: ${f.name} in reach`); assert(s.length > 1 && s.length < 4 && s.every(o => shore(o.x, o.z) > .8), `${id}: places to aim for`); }
+    { const g = new Broads(4); let d = 8; while (shore(-Math.sin(1.2) * d, B.z + Math.cos(1.2) * d) > -2) d++; g.cast(1.2, d); assert(!g.lure && g.casts === 1 && g.events.some(e => e.type === 'reeds'), `${id}: into the reeds`); }
+    const l = []; for (let i = 0; i < M; i++) l.push(broads(i + 1, 0)); const b = bs(l); say(id, b); assert(Math.abs(b.hooked / home.hooked - 1) < .25 && Math.abs(b.fish / home.fish - 1) < .3, `${id}: ${b.hooked} hooked and ${b.fish} landed, against ${home.hooked} and ${home.fish}`);
+  } setSwim(); assert.equal(JSON.stringify(lies()), first); assert.equal(JSON.stringify(new Broads(3).fish), water, 'the staging as it was'); }
 console.log('ok broads');
