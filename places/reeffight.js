@@ -4,7 +4,7 @@ import { clamp, wrap } from '../js/strait.js';
 import { TIP } from './reef.js';
 
 export const LINE = { limit: 24, clutch: 8, slip: .42, stiff: 9, net: 3.1, tired: .2, rocks: 2.4, warn: .8, near: .55 };       // lb, metres and seconds
-const KIND = { pull: 11.4, dives: .84, tire: .7, run: [1.5, 1.3], rest: [1.4, 1.2] };
+const KIND = { pull: 11.4, dives: .84, tire: .45, run: [1.5, 1.3], rest: [1.4, 1.2] };
 export class ReefFight {
   constructor(fish, reef) {
     const r = this.rand = reef.rand; Object.assign(this, { fish, reef, kind: KIND, t: 0, since: 0, tension: 5, stamina: 1, lean: 0, mood: 'rest', left: 1.8 + r() * .5, warn: 0, side: 0, led: 0, result: null, events: [], giving: false, strain: 0, slack: 0, wrong: 0, low: 0, vx: 0, vy: 0, vz: 0, want: 0 });

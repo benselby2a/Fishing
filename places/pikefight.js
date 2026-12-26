@@ -2,7 +2,7 @@
 import { clamp, smooth, wrap } from '../js/strait.js';
 import { TIP, YOU, depth, push, shore } from './broads.js';
 
-export const PIKE = { limit: 24, clutch: 13, slip: .4, stiff: 9, react: .6, net: 2.6, tired: .16, reeds: 1.8 };       // lb, metres and seconds
+export const PIKE = { limit: 24, clutch: 13, slip: .4, stiff: 9, react: .6, net: 2.6, tired: .16, reeds: 1.8, tire: .4 };       // lb, metres and seconds
 export class PikeFight {
   constructor(fish, rand) {
     Object.assign(this, { fish, rand, t: 0, tension: 4, stamina: 1, lean: 0, mood: '', left: 0, result: null, events: [], giving: false, strain: 0, slack: 0, inReeds: 0, side: 0, vx: 0, vz: 0, wrong: 0, dives: 0 });
@@ -35,7 +35,7 @@ export class PikeFight {
     f.speed = Math.hypot(this.vx, this.vz); const face = this.stamina < .15 ? Math.atan2(-uz, -ux) : this.want; f.turn = wrap(face - f.h); f.h = wrap(f.h + clamp(f.turn, -4 * dt, 4 * dt)); f.y += ((this.mood === 'thrash' ? .02 : clamp(.35 + this.stamina * .9, .1, Math.max(.15, depth(f.x, f.z) - .1))) - f.y) * Math.min(1, dt * 3);
     // leaning the way it is not going turns it, and tires it
     const against = this.mood === 'run' ? clamp(this.turned() * tight) : 0; this.led = against; this.want -= Math.sign(this.side || 1) * against * dt * 1.5;
-    this.stamina = Math.max(0, this.stamina - dt * (.012 + .08 * Math.min(1.4, this.tension / 10) * (1 + 1.1 * against) / Math.max(1, f.w / 6) ** .75));
+    this.stamina = Math.max(0, this.stamina - dt * PIKE.tire * (.012 + .08 * Math.min(1.4, this.tension / 10) * (1 + 1.1 * against) / Math.max(1, f.w / 6) ** .75));
     const warned = this.since > P.react; this.strain = this.tension > P.limit * .82 ? this.strain + dt : Math.max(0, this.strain - dt); if (this.strain > .9) return this.finish('snapped');
     this.wrong = wind > .4 && (this.mood === 'thrash' || this.mood === 'run' && this.tension > P.clutch * .8) && warned ? this.wrong + dt : Math.max(0, this.wrong - dt * 2); if (this.wrong > this.patience) return this.finish('threw');
     this.slack = this.tension < .8 ? this.slack + dt : 0; if (this.slack > 2.6 * (this.grip || 1) && r() < .4 * dt) return this.finish('slack');
