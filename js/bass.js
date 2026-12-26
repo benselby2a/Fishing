@@ -213,7 +213,7 @@ export class Water {
       if (gap(f) > 5) { const p = { x: l.x, z: l.z }; glide(p, (l.x - at.x) / d * 3.2, (l.z - at.z) / d * 3.2, .25); f.x = p.x; f.z = p.z; f.y = Math.max(.1, Math.min(l.y + 1.2, depth(p.x, p.z) - .2)); }
       this.follow(f, .3);
     }
-    if (!f) return; f.keen = Math.min(1.05, Math.max(.3, f.keen) + dt * .3);
+    if (!f) return; f.keen = Math.min(1.05, Math.max(.3, f.keen + dt * .3, clamp(1 - (d - 5.5) / Math.max(1, m.far * .7 - 5.5))));      // keener and keener, so that the bar is full by the time it takes
     if (d < 5.5 && m.t > .25) { Object.assign(f, { x: l.x, z: l.z, y: l.y + .05, state: 'bite', speed: 0 }); this.bite = { fish: f, t: 0, window: 1.6, owed: true }; this.sure = false; this.home = false; this.say('hit', l, f.w); }
   }
 

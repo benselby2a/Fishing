@@ -28,7 +28,7 @@ const DIAL = '<svg class="dial" viewBox="0 0 168 168" aria-hidden="true"><circle
 const SHOW = {      // which parts are out in which mode
   hud: 'aim cast retrieve strike fight land steer', bag: 'aim retrieve', arrows: 'aim steer', pad: 'aim', ring: 'aim steer',      // steer: a boat (places/falmouthplay.js)
   reel: 'retrieve strike fight', twitch: 'retrieve', strike: 'retrieve strike', cue: 'strike',
-  interest: 'retrieve', tension: 'fight land', lean: 'retrieve fight', power: 'aim',
+  interest: 'retrieve strike', tension: 'fight land', lean: 'retrieve fight', power: 'aim',
 };
 
 export function createUI(root) {
@@ -53,7 +53,7 @@ export function createUI(root) {
     <div class="lean" data-part="lean" role="status">${['left', 'right'].map(d => `<i class="to-${d}" aria-hidden="true">${ICONS[d].repeat(3)}</i>`).join('<b></b>')}</div>
     <div class="slot tension" data-part="tension" role="meter" aria-label="${T.line}" aria-valuemin="0" aria-valuemax="100">
       ${arc('needle-tension', [[13, 68, 'good'], [68.8, 85, 'warn'], [85.8, 100, 'bad']])}<em></em>
-      <div class="stamina"><span>${T.fish}</span><div class="bar"><i></i></div></div><span class="out"></span></div>
+      <div class="stamina"><span>${T.fish}</span><div class="bar"><i></i></div><span class="out"></span></div></div>
   </div>
   <div class="left">
     <div class="arrows" data-part="arrows" role="group" aria-label="${T.aimGroup}">
@@ -202,6 +202,7 @@ export function createUI(root) {
     },
     // words: in place of the advice, for fish that want something else
     interest(v, advice, words) {
+      if (root.dataset.mode === 'strike') { v = 1; advice = 'strike'; words = T.strikeNow; }       // it has the lure: a full bar, and the one thing to do
       const el = $('.interest'), n = Math.round(clamp01(v) * 50) / 50;
       set('int', n, () => { el.style.setProperty('--keen', n); el.classList.toggle('hot', n > .7); });
       set('adv', words ?? (advice && advice !== 'good' ? T.advice[advice] : n > .7 ? T.keen : n > .08 ? T.interested : T.advice.good), s => text(el.querySelector('p'), s));

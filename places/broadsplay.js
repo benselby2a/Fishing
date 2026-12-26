@@ -41,7 +41,7 @@ export function playBroads({ stage, scene, camera, panel, sound, tackle, time, g
       // the screen
       const f = g.follower || g.eight?.fish, e = g.eight, far = at ? Math.hypot(at.x - YOU.x, at.z - YOU.z) : 0;
       if (!g.ready) aiming.out(dt, t, at && !fly && far > 3.4 && F?.mood !== 'walk' ? { x: at.x, z: at.z, a: F ? .55 : .8, warm: !F && l ? fx.warm(f ? g.interest * 1.2 : 0) : 0 } : null);
-      const side = e?.side ? -e.side : 0, now = side && e.run > e.best[0]; panel.ui.snag(now ? side : 0, true);
+      const side = e?.side ? -e.side : 0, now = side && e.run > e.best[0] - EIGHT.lead; panel.ui.snag(now ? side : 0, true);
       if (l && !F) { const a = l.advice; panel.ui.interest(g.interest, a, e ? W.sweep[now ? (side < 0 ? 'left' : 'right') : ''] : W.twitch[a]); chart.show({ from, x: l.x, z: l.z, y: l.y, cast: castAt, best: bed => goodDepth(bed, time) }, dt); panel.ui.far(aiming.feet(Math.max(0, far - EIGHT.from))); }
       if (F && !F.result) {
         const need = F.mood === 'run' && Math.abs(F.right || 0) > .3 ? -Math.sign(F.right) : 0; panel.ui.lean(need, need * turn > .3);

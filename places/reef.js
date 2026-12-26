@@ -63,6 +63,7 @@ export class Reef {
   get follower() { return this.fish.filter(f => f.state === 'follow').sort((a, b) => b.keen - a.keen)[0]; }
   get ready() { return !this.over && !this.lure && !this.fight && !this.bite; }
   get interest() {
+    if (this.bite) return 1;
     const l = this.lure, f = this.follower; if (f) return clamp(f.keen / this.wants(f)); if (!l) return 0;
     const near = Math.min(...this.fish.map(f => f.state === 'hold' && !f.wary ? Math.hypot(f.x - l.x, f.z - l.z, f.y - l.y) : 99)); return Math.min(.6, .32 * l.action + .24 * (1 - smooth(2, this.near, near)) + .18 * l.pleased);
   }
@@ -100,7 +101,7 @@ export class Reef {
     const [a, z] = this.band(bed), out = Math.max(a - l.y, l.y - z, 0); if (l.y > a - .2) l.sunk = true;
     // how even the winding is: any change of pace shows, once it is under way
     l.pace += (wind - l.pace) * Math.min(1, dt * 2.2); const jerk = Math.abs(wind - l.pace); l.even = clamp(l.even + (jerk > this.k.steady && l.pace > .5 ? -1.3 : .55) * dt); const [lo, hi] = this.k.speed, pace = l.pace < lo ? smooth(.1, lo, l.pace) : 1 - .8 * smooth(hi, hi * 1.5, l.pace), fit = 1 - .6 * smooth(0, 5, out);
-    l.action += ((l.sunk || l.y > 2.5 ? clamp(.55 * pace + .3 * l.even * pace + .2 * l.pull) : this.k.high * pace) * fit - l.action) * Math.min(1, dt * 1.8); this.advise(l, dt, wind, bed); this.tempting(dt, wind, bed); if (this.sure && !this.bite) this.owe(dt, d); if (this.lure && !this.bite && d < HOME) { const f = this.follower; if (f && f.w < 6.5 && f.keen > .3) return this.take(f); if (f) this.say('left', { kind: f.kind, name: f.name, why: 'boat' }); else this.say('home'); this.end(); }
+    l.action += ((l.sunk || l.y > 2.5 ? clamp(.55 * pace + .3 * l.even * pace + .2 * l.pull) : this.k.high * pace) * fit - l.action) * Math.min(1, dt * 1.8); this.advise(l, dt, wind, bed); this.tempting(dt, wind, bed); { const f = this.follower; if (f && !this.bite && f.w < 6.5 && f.keen > .3 && d < HOME + 3) f.keen = Math.max(f.keen, Math.min(f.keen + dt * 1.2, this.wants(f) * clamp(1.05 - (d - HOME) / 3))); } if (this.sure && !this.bite) this.owe(dt, d); if (this.lure && !this.bite && d < HOME) { const f = this.follower; if (f && f.w < 6.5 && f.keen > .3) return this.take(f); if (f) this.say('left', { kind: f.kind, name: f.name, why: 'boat' }); else this.say('home'); this.end(); }
   }
   // the word of advice: what whatever is following wants, or what brings something to follow. They tire of a lure that never changes: every few seconds they want it to lift, or to drop, whichever
   // keeps it in the green. Doing what it says makes them keener, and not doing it bores them (heed.js)
@@ -116,7 +117,8 @@ export class Reef {
   owe(dt, d) {
     const l = this.lure, plain = f => f.w < 6.5; l.far ??= d; if (!l.sunk || l.stuck || d > l.far * .7 && d > HOME + 6) return; let f = this.follower;
     if (!f) { const all = this.fish.filter(f => plain(f) && f.state === 'hold' && !f.wary && Math.abs(f.x - l.x) < 30), gap = f => Math.hypot(f.x - l.x, f.z - l.z); f = all.sort((a, b) => this.made.at(-1).neat > .9 ? b.w - a.w : gap(a) - gap(b))[0]; if (!f) return; if (gap(f) > 5) { f.x = l.x - Math.cos(l.h) * 4; f.z = l.z - Math.sin(l.h) * 4; f.y = l.y + 1; } f.state = 'follow'; f.keen = .3; this.say('follow', { kind: f.kind, w: f.w }); }
-    f.keen = Math.max(.3, f.keen) + dt * .3; if (d < HOME + 2.2) { f.x = l.x; f.z = l.z; this.take(f); }
+    // keener and keener as it nears you, so that the bar is full by the time it takes
+    const end = HOME + 2.2, start = Math.max(l.far * .7, HOME + 6); f.keen = Math.max(.3, f.keen + dt * .3, Math.min(f.keen + dt * 1.2, this.wants(f) * clamp(1 - (d - end) / (start - end)))); if (d < end && f.keen >= this.wants(f) || d < HOME + .2) { f.x = l.x; f.z = l.z; this.take(f); }
   }
   tempting(dt, wind, bed) {
     const l = this.lure, r = this.rand, [a, z] = this.band(bed);

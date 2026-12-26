@@ -1,5 +1,5 @@
 // A hooked pike, on a short line: it bolts for the reeds, dives under the staging, and thrashes at the top. No three.js.
-import { clamp, smooth, wrap } from '../js/strait.js'; import { climb, holds, keeps, squeeze } from '../js/reel.js';
+import { clamp, smooth, wrap } from '../js/strait.js'; import { climb, holds, keeps, spent, squeeze } from '../js/reel.js';
 import { TIP, YOU, depth, push, shore } from './broads.js';
 
 export const PIKE = { limit: 24, clutch: 13, slip: .4, stiff: 9, react: .6, net: 2.6, tired: .16, reeds: 1.8, tire: .4 };       // lb, metres and seconds
@@ -10,7 +10,7 @@ export class PikeFight {
   }
   get from() { return { x: YOU.x, z: YOU.z + TIP }; }
   get dist() { return Math.hypot(this.fish.x - this.from.x, this.fish.z - this.from.z); }
-  get canNet() { return !this.result && this.dist < PIKE.net && this.stamina < PIKE.tired && this.mood !== 'run'; }
+  get canNet() { return !this.result && this.dist < PIKE.net && this.stamina < PIKE.tired; }
   // 0..1 for the needle, and where its green ends, as in reeffight.js: winding while it runs or thrashes squeezes it at once
   get used() { return Math.max(this.wrong / this.patience, this.strain / .9); }
   get gauge() { return climb(this.tension / PIKE.limit, this.used); }
@@ -22,7 +22,7 @@ export class PikeFight {
     if (mood === 'thrash') { this.left = 1.5 + r() * .8; this.say('jump'); return; } if (mood === 'sulk') { this.left = 1.2 + r() * 1.8; this.want = away + (r() - .5) * 2; if (r() < .5) this.say('shake'); return; }
     this.left = 1.2 + r() * 1.3 + Math.min(1, f.w * .03);
     // it knows where home is: the nearest reeds, or the dark under your feet
-    const under = this.dist < 6 && r() < .4 && this.t > 3; if (under) { this.dives++; this.want = away + Math.PI; this.under = true; this.say('under'); } else { this.under = false; let best = away, most = 99; for (let i = -4; i <= 4; i++) { const a = away + i * .35, s = shore(f.x + Math.cos(a) * 6, f.z + Math.sin(a) * 6); if (s < most) { most = s; best = a; } } this.want = best + (r() - .5) * .5; if (this.t > .3) this.say('run'); }
+    const under = this.dist < 6 && this.dives < 2 && r() < .4 && this.t > 3; if (under) { this.dives++; this.want = away + Math.PI; this.under = true; this.say('under'); } else { this.under = false; let best = away, most = 99; for (let i = -4; i <= 4; i++) { const a = away + i * .35, s = shore(f.x + Math.cos(a) * 6, f.z + Math.sin(a) * 6); if (s < most) { most = s; best = a; } } this.want = best + (r() - .5) * .5; if (this.t > .3) this.say('run'); }
   }
   update(dt, wind = 0) { for (let n = Math.ceil(dt / .02), i = 0; i < n && !this.result; i++) this.step(dt / n, clamp(wind, 0, 1.5)); }
   step(dt, wind) {
@@ -40,7 +40,7 @@ export class PikeFight {
     // leaning the way it is not going turns it, and tires it
     const against = this.mood === 'run' ? clamp(this.turned() * tight) : 0; this.led = against; this.want -= Math.sign(this.side || 1) * against * dt * 1.5;
     this.stamina = Math.max(0, this.stamina - dt * PIKE.tire * (.012 + .08 * Math.min(1.4, this.tension / 10) * (1 + 1.1 * against) / Math.max(1, f.w / 6) ** .75));
-    const warned = this.since > P.react; this.strain = this.tension > P.limit * .82 ? this.strain + dt : Math.max(0, this.strain - dt); if (this.strain > .9) return this.finish('snapped');
+    this.stamina = spent(this.stamina, d, P.net, wind, dt); const warned = this.since > P.react; this.strain = this.tension > P.limit * .82 ? this.strain + dt : Math.max(0, this.strain - dt); if (this.strain > .9) return this.finish('snapped');
     this.wrong = wind > .4 && (this.mood === 'thrash' || this.mood === 'run' && this.tension > P.clutch * .8) && warned ? this.wrong + dt : Math.max(0, this.wrong - dt * 2); if (this.wrong > this.patience) return this.finish('threw');
     this.slack = this.tension < .8 ? this.slack + dt : 0; if (this.slack > 2.6 * (this.grip || 1) && r() < .4 * dt) return this.finish('slack');
     const deep = shore(f.x, f.z) < .05 || this.under && f.z < YOU.z + .4; if (deep && !this.inReeds) this.say('reeds'); this.inReeds = deep ? this.inReeds + dt * (against > .3 ? .5 : 1) : Math.max(0, this.inReeds - dt); if (this.inReeds > P.reeds) return this.finish('reeds');

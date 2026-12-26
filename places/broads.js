@@ -29,7 +29,8 @@ export const LURES = { surface: {}, shad: { plain: .74, twitched: .84, hold: .7,
 export const goodDepth = (bed, time) => (time === 'midday' ? [bed * .42, bed * .76] : [bed * .24, bed * .60]);
 export const cover = (x, z) => ({ kind: 'weed', d: Math.min(...WEED.map(w => Math.hypot(x - w.x, z - w.z) - w.r)) });
 // the figure of eight. How long there should be between turns is in BEATS, in pikelegends.js: steady, but for some of the fish with names
-export const EIGHT = { from: 2.7, stall: 1.7, most: 9 };
+// lead: how long before the best moment the player is told which way, since it takes a thumb about half a second
+export const EIGHT = { from: 2.7, stall: 2.1, most: 9, lead: .4 };
 export const wants = w => clamp(.52 + .024 * w, .55, 1.12);          // how keen before it takes: the big ones need more than a straight wind will ever give
 
 function liesOf() {
@@ -74,6 +75,7 @@ export class Broads {
   get ready() { return !this.over && !this.lure && !this.fight && !this.bite; }
   // 0..1 for the bar: how near the one following is to taking, or how well you are doing at tempting one
   get interest() {
+    if (this.bite) return 1;
     const l = this.lure, f = this.eight?.fish || this.follower; if (f) return clamp(f.keen / this.wants(f)); if (!l) return 0;
     const near = Math.min(...this.fish.map(f => f.state === 'hold' && !f.wary ? Math.hypot(f.x - l.x, f.z - l.z) : 99)); return Math.min(.6, .30 * l.action + .22 * (1 - smooth(2, this.near, near)) + .18 * l.pleased);
   }
@@ -124,7 +126,8 @@ export class Broads {
   owe(dt, d) {
     const l = this.lure, gap = f => Math.hypot(f.x - l.x, f.z - l.z); l.far ??= d; if (d > l.far * .7 && d > EIGHT.from + 4) return; let f = this.follower; if (f?.name) return;
     if (!f) { f = this.fish.filter(f => !f.name && f.state === 'hold').sort((a, b) => !a.wary !== !b.wary ? (a.wary ? 1 : -1) : this.made.at(-1).neat > .9 ? b.w - a.w : gap(a) - gap(b))[0]; if (!f) return; if (gap(f) > 5) { [f.x, f.z] = push(l.x - Math.cos(l.h) * 3, l.z - Math.sin(l.h) * 3, .2); f.y = l.y + .4; } f.wary = 0; f.state = 'follow'; f.keen = .3; this.say('follow', { w: f.w, name: f.name, x: f.x, z: f.z }); }
-    f.keen = Math.max(.3, f.keen) + dt * .12; if (d < EIGHT.from + 1) this.take(f);
+    // keener and keener as it nears you, so that the bar is full by the time it takes
+    const end = EIGHT.from + 1, start = Math.max(l.far * .7, EIGHT.from + 4); f.keen = Math.max(.3, f.keen + dt * .12, this.wants(f) * clamp(1 - (d - end) / (start - end))); if (d < end) this.take(f);
   }
   tempt(f, dt) {
     const l = this.lure, r = this.rand, d = Math.hypot(f.x - l.x, f.z - l.z);
@@ -141,7 +144,7 @@ export class Broads {
     const back = .7; this.swim(f, l.x - Math.cos(l.h) * back, l.z - Math.sin(l.h) * back, .5, 2.4, dt, 5);
     if (twitch) {
       const g = e.run, right = !e.side || twitch !== e.side, inside = (b) => g >= b[0] && g <= b[1]; let k, how;
-      if (!e.side) { k = .04; how = 'start'; } else if (!right) { k = -.16; how = 'wrong'; } else if (inside(e.best)) { k = f.name ? .12 : .18; how = 'best'; } else if (inside(e.good)) { k = .06; how = 'good'; } else { k = g < e.good[0] ? -.17 : -.06; how = g < e.good[0] ? 'early' : 'late'; }
+      if (!e.side) { k = .04; how = 'start'; } else if (!right) { k = -.16; how = 'wrong'; } else if (inside(e.best)) { k = f.name ? .12 : .18; how = 'best'; } else if (inside(e.good)) { k = .09; how = 'good'; } else { k = g < e.good[0] ? -.17 : -.02; how = g < e.good[0] ? 'early' : 'late'; }
       if (right) { e.side = twitch; e.run = 0; e.turns++; } f.keen = Math.min(1.25, f.keen + k); this.say('turn', { how, keen: f.keen });
       if (k > .05 && f.keen >= this.wants(f)) return this.take(f);
     }

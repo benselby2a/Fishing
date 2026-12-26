@@ -2,7 +2,7 @@
 // was: what it used to be called, so that one you have landed still counts. w: lb, give or take .35. haunt: where it lies: reeds, posts, island or lilies. beat: how it likes the figure of eight, which is the only way it will ever take.
 // tone, stout: its colouring and build (createFish in fishes.js)
 import { mulberry } from '../js/strait.js';
-export const BEATS = { slow: { good: [.75, 1.60], best: [1.00, 1.32] }, steady: { good: [.55, 1.35], best: [.78, 1.08] }, quick: { good: [.40, 1.10], best: [.58, .86] } };
+export const BEATS = { slow: { good: [.75, 1.95], best: [1.00, 1.45] }, steady: { good: [.55, 1.70], best: [.78, 1.22] }, quick: { good: [.40, 1.45], best: [.58, 1.00] } };
 export const PIKES = [
   { name: 'Draco Malfoy', was: ['Crafty Charlie'], w: 18.4, haunt: 'posts', beat: 'quick', tone: [1.16, 1.18, 1.10], stout: .93 },
   { name: 'Severus Snape', was: ['Midnight Matt'], w: 20.2, haunt: 'island', beat: 'slow', tone: [.44, .46, .50], stout: .94 },

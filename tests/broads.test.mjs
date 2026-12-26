@@ -1,7 +1,7 @@
 // node tests/broads.test.mjs : the rules of the Norfolk Broads (places/broads.js). Somebody new does all right; somebody good does better; the day's chances are as on the Menai Strait. SHOW=1 prints the figures
 import assert from 'node:assert/strict';
 import { Broads, EIGHT, depth as depthB, goodDepth, goodSpots, YOU as B, TIP, CASTS, SWIM, lies, setSwim, shore } from '../places/broads.js';
-import { mulberry } from '../js/strait.js';
+import { mulberry } from '../js/strait.js'; import { BEATS } from '../places/pikelegends.js';
 const N = +process.env.N || 60, DT = .05, mean = a => a.reduce((x, y) => x + y, 0) / (a.length || 1), show = process.env.SHOW, say = (...a) => show && console.log(a.map(x => JSON.stringify(x, (k, v) => typeof v === 'number' ? +v.toFixed(2) : v)).join(' '));
 function broads(seed, good, opts) {
   const g = new Broads(seed, opts); let r = seed * 77 + 5; const rnd = () => ((r = (r * 48271) % 2147483647) / 2147483647); let next = 0, way = 1, sees = 0; const log = [];
@@ -28,6 +28,9 @@ assert(shore(B.x, B.z) > 0 && EIGHT.from > 1 && TIP > 0 && CASTS); assert(bs(bn)
 
 { const g = new Broads(5), dry = () => { for (const f of g.fish) f.wary = 999; }; dry(); g.cast(0, 26); const at = () => [g.lure.y, ...goodDepth(depthB(g.lure.x, g.lure.z), g.time)]; for (let i = 0; i < 160 && g.lure.advice !== 'faster'; i++) { dry(); g.update(DT, {}); } assert.equal(g.lure.advice, 'faster', 'left alone it sinks'); const y = g.lure.y;
   for (let i = 0; i < 60; i++) { dry(); g.update(DT, { wind: 1.1 }); } assert(g.lure.y < y - .2, 'wound fast it comes up'); for (let i = 0; i < 90 && g.lure && g.lure.advice !== 'slower'; i++) { dry(); g.update(DT, { wind: 1.4 }); } assert.equal(g.lure?.advice, 'slower'); assert(at()[1] < at()[2] && g.interest >= 0 && g.interest <= .6); }
+// swept when the screen says so, half a second or so after, a big one at your feet takes; left alone it does not
+{ const feet = sweeps => { let took = 0; for (let s = 1; s <= 24; s++) { const g = new Broads(s), f = g.fish.find(f => !f.name && f.w >= 10); g.lure = { x: 0, z: B.z + 2, h: 0, y: .4 }; f.state = 'follow'; f.keen = .4; g.eight = { fish: f, t: 0, side: 0, turns: 0, phase: 0, run: 0, good: BEATS.steady.good, best: BEATS.steady.best }; const late = .35 + (s % 8) * .05;
+    for (let i = 0; i < 400 && g.eight; i++) { const e = g.eight; g.update(.05, { twitch: !sweeps ? 0 : !e.side ? +(e.t > .8) : e.run > e.best[0] - EIGHT.lead + late ? -e.side : 0 }); } took += !!g.bite; } return took / 24; }; assert(feet(true) > .8, `sweeping when told: ${feet(true)}`); assert.equal(feet(false), 0); }
 // the pike too are as on the Menai Strait: a fish hooked in one, two and three casts on about 90, 50 and 25 days in 100
 { const { sureOf } = await import('../js/daily.js'), dn = [], dg = [], date = i => new Date(Date.UTC(2027, 0, 1 + i)).toISOString().slice(0, 10), bites = g => g.made.filter(c => c.bit).length, hooks = g => g.made.filter(c => c.end === 'caught' || c.end === 'lost').length, any = (l, n) => l.filter(g => hooks(g) >= n).length / l.length; for (let i = 0; i < N * 2; i++) { const o = { casts: 3, near: 6.5, day: date(i) }; dn.push(broads(i + 1, 0, o)); dg.push(broads(i + 1, 1, o)); }
   say('daily pike new', [1, 2, 3].map(n => any(dn, n)), bs(dn)); say('daily pike good', [1, 2, 3].map(n => any(dg, n)), bs(dg)); assert(dn.every(g => g.casts <= 3)); for (const [n, at] of [[1, .9], [2, .5], [3, .24]]) assert(Math.abs(any(dn, n) - at) < .09, `${n}: ${any(dn, n)} days`); assert(any(dg, 2) > .6 && any(dg, 3) > .35 && bs(dg).best > 1.4 * bs(dn).best, 'neat casting pays');

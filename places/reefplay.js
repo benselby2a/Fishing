@@ -29,7 +29,7 @@ export function playReef({ stage, scene, camera, panel, sound, tackle, time, got
       const K = e.type;
       if (K === 'splash') setTimeout(() => { stage.splash(e.x, e.z, .4); sound.play('plop', .8); }, 750);
       else if (K === 'follow') e.name || e.w > BIG ? panel.say(...W.by.follow(e.likes), 3) : panel.say(W.follow[e.kind], W.want[e.kind], 3); else if (K === 'left') panel.say(e.name ? W.by.left : W.left[e.kind], W.why[e.why], 3); else if (K === 'spat' && e.slipped) panel.say(W.slipped); else if (K === 'spat' && e.name) panel.say(W.by.spat);
-      else if (K === 'top') fx.top(e); else if (K === 'hit') { fx.bite(); sound.play('strike', .8); stage.splash(e.x, e.z, .4); panel.say(W.hit); } else if (K === 'hooked') panel.say(e.name || g.fight?.fish.w > BIG ? W.by.hooked : W.hooked[e.kind], W.first[e.kind], 3);
+      else if (K === 'top') fx.top(e); else if (K === 'hit') { fx.bite(); sound.play('strike', .8); stage.splash(e.x, e.z, .4); } else if (K === 'hooked') panel.say(e.name || g.fight?.fish.w > BIG ? W.by.hooked : W.hooked[e.kind], W.first[e.kind], 3);
       else if (K === 'dive') { fx.jolt(.6); sound.play('twitch', .8); } else if (K === 'run') sound.play('splash', .4); else if (K === 'thrash') { fx.jolt(.35); stage.splash(e.x, e.z, 1.2); sound.play('bigsplash', .7); }
       else if (K === 'over') { const got = e.why === 'netted', n = F.fish.name, sub = got ? '' : gotAway?.(F.fish) || ''; if (!got) fx.jolt(.5); sound.play(got ? 'fanfare' : 'snap'); if (got) { stage.splash(e.x, e.z, .8); hung = F.fish; } panel.say(got ? `${n || W.name[e.kind]}: ${weightText(e.w)}` : W.over[e.why], sub, 3.6); done = got ? 1.3 : 3.4; }
       else if (W[K] && typeof W[K] === 'string' && K !== 'twitch' && K !== 'stuck') panel.say(W[K]);

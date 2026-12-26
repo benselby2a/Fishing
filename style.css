@@ -75,7 +75,7 @@ kbd { display: none; font: 600 12.5px/1 ui-monospace, Menlo, monospace; opacity:
 .arc .needle { stroke: #fff; stroke-width: 5; stroke-linecap: round; } .arc .needleback { stroke: rgba(4,14,20,.75); stroke-width: 10; stroke-linecap: round; }
 .tension { width: min(330px, calc(100vw - 40px)); padding-top: 11px; } .tension .arc path.good, .tension .arc path.warn, .tension .arc path.bad, .tension .arc .bed { stroke-width: 13; }
 .tension em { font-size: 20px; margin-top: -29px; } .tension[data-zone=high] em { color: var(--warm); } .tension[data-zone=over] em { color: #ff8b75; } .tension[data-zone=over] { background: rgba(70,18,12,.72); }
-.stamina span { white-space: nowrap; } .stamina { display: flex; align-items: center; gap: 9px; margin-top: 9px; font-size: 14.5px; font-weight: 600; } .stamina .bar { flex: 1; }
+.stamina span { white-space: nowrap; } .stamina { display: grid; grid-template-columns: 98px 1fr 74px; align-items: center; gap: 9px; margin-top: 9px; font-size: 14.5px; font-weight: 600; }
 
 /* cards and panels */
 .layer { position: absolute; inset: 0; } .scrim, .title, .card, .layer .scroll { pointer-events: auto; }
@@ -201,7 +201,7 @@ kbd { display: none; font: 600 12.5px/1 ui-monospace, Menlo, monospace; opacity:
 @media (max-height: 520px) and (min-width: 560px) { #loading .inner { width: min(640px, 100%); display: grid; grid-template-columns: 190px 1fr; column-gap: 34px; align-items: center; } #loading img { grid-area: 1 / 1 / 4 / 2; align-self: end; margin-bottom: 10px; } #loading h1 { grid-area: 4 / 1 / 6 / 2; align-self: start; font-size: 23px; margin: 0; } #loading .bar, #loading .now, #loading ul, #loading button { grid-column: 2; } #loading .now { margin-bottom: 8px; } }
 @media (prefers-reduced-motion: reduce) { #loading img { animation: none; } }
 
-.tension .out { display: block; margin-top: 5px; font-size: 15.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.tension .out { text-align: right; font-size: 15.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
 
 .twitches { width: 156px; height: 74px; } .round.twitch { position: absolute; left: 0; bottom: 0; width: 74px; height: 74px; font-size: 14.5px !important; gap: 0; } .round.twitch.to-right { left: 80px; } .round.twitch svg { width: 28px; height: 28px; margin-bottom: -3px; } .round.strike { left: 0; bottom: 84px; }
 [data-mode=strike] .round.strike { bottom: 6px; }
@@ -372,3 +372,5 @@ kbd { display: none; font: 600 12.5px/1 ui-monospace, Menlo, monospace; opacity:
 [data-mode=fight].lefty .lean { left: auto; right: var(--r); }
 @media (max-width: 340px) { [data-mode=fight] .lean { padding: 8px 5px; } [data-mode=fight] .lean b { font-size: 16px; } }
 @media (min-width: 700px) { [data-mode=fight] .lean { left: auto; right: calc(100% + 12px); bottom: 92px; width: 180px; } [data-mode=fight].lefty .lean { right: auto; left: calc(100% + 12px); } }
+/* the call to strike stands clear of the bar for interest, which stays, full, until you do */
+.cue b { top: max(26%, calc(var(--t) + 172px)); } @media (orientation: landscape) and (max-height: 560px) { .cue b { top: 44%; } }
