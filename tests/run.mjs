@@ -2,7 +2,7 @@
 // 'quick' leaves out the browser; or name the ones you want: node tests/run.mjs game fish
 import { createHash } from 'node:crypto'; import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { spawn } from 'node:child_process'; import { availableParallelism } from 'node:os';
-const QUICK = ['update', 'sound', 'board', 'game', 'places', 'fish', 'lures'], BROWSER = ['input', 'page', 'lesson', 'placespage', 'placeshand', 'away'], a = process.argv.slice(2), dir = import.meta.dirname + '/', root = dir + '../', KEPT = dir + '.passed.json';
+const QUICK = ['update', 'sound', 'board', 'game', 'places', 'fish', 'lures', 'heed'], BROWSER = ['input', 'page', 'lesson', 'placespage', 'placeshand', 'away'], a = process.argv.slice(2), dir = import.meta.dirname + '/', root = dir + '../', KEPT = dir + '.passed.json';
 // what each depends on. The first five take a second between them, so they always run
 const RULES = ['strait', 'bass', 'fight'], WORDS = ['text', 'gametext', 'ui', 'menu', 'input'], js = n => `js/${n}.js`, page = ['index.html', 'style.css'];
 const every = [...readdirSync(root + 'places').map(f => 'places/' + f), ...readdirSync(root + 'js').filter(f => f !== 'version.js').map(f => 'js/' + f)];

@@ -11,10 +11,11 @@ import { challengeOf, dayOf, dayAfter, dayEntry, kept, keep, forget, runOf, save
 import { createBoard } from '../js/board.js';
 import { tall } from '../js/screen.js';
 import { createSettings } from '../js/settings.js';
-import { load, recordAway, store } from '../js/save.js'; import { createHaul } from './haul.js'; import { LUNKER } from './haulcard.js'; import { T } from '../js/text.js';
+import { awayFrom, load, recordAway, store } from '../js/save.js'; import { createHaul } from './haul.js'; import { LUNKER } from './haulcard.js'; import { T } from '../js/text.js'; import { GAME } from '../js/gametext.js'; import { angler } from '../js/ranks.js';
 import { pointsOf, pointsText, scenarioOf } from '../js/scenarios.js';
 const ALL = { reef: () => Promise.all([import('./reef.js'), import('./martinsview.js').then(m => m.buildMartins), import('./reefplay.js').then(m => m.playReef)]), broads: () => Promise.all([import('./broads.js'), import('./broadsview.js').then(m => m.buildBroads), import('./broadsplay.js').then(m => m.playBroads)]),
   falmouth: () => Promise.all([import('./falmouth.js'), import('./falmouthview.js').then(m => m.buildFalmouth), import('./falmouthplay.js').then(m => m.playFalmouth)]), chesil: () => Promise.all([import('./chesilview.js'), import('./chesilview.js').then(m => m.buildChesil), null]) };
+const KINDS = { reef: 'pollack', broads: 'pike' };
 const { q, today, name } = which(), settings = createSettings(), step = window.loading?.step || (async () => {}), [R, build, play] = await ALL[name](), renderer = new THREE.WebGLRenderer({ canvas: document.querySelector('#view'), antialias: true, powerPreference: 'high-performance' }), scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(60, 1, .05, 9900), touch = matchMedia('(pointer: coarse)').matches, time = today?.time || q.get('time') || 'dawn', sky = today?.weather || q.get('sky') || 'fair';
 await step('scenery');        // the loading screen says what is being made; each step lets it be drawn first
 const stage = createStage({ renderer, scene, camera, quality: +(q.get('q') ?? (touch || settings.graphics === 'low' ? 0 : 1)), build, far: 9900 }); stage.setTime(time, sky); const boat = stage.place.boat; (boat || scene).add(camera);
@@ -29,15 +30,17 @@ if (q.has('look') || !play) look();
 else {
   await step('tackle');
   const root = document.querySelector('#ui'), panel = createPanel({ canvas: renderer.domElement, root, place: name }), { ui } = panel, sound = createSound(), tackle = createTackle({ scene, camera });
-  const game = play({ stage, scene, camera, panel, sound, tackle, time }), W = WORDS[name], haul = createHaul({ stage, scene, camera, renderer, panel, tackle, sound, name, R, daily: today && !today.practice }); let t = 3, on = false, state = null, last = 0; sound.setTime(time);
+  // one lost: about how big, unless it was nothing much
+  const gotAway = f => (f.w > 4 && R.weightText && KINDS[name] ? GAME.away(f.w, awayFrom(load(), KINDS[name], f.w)) : '');
+  const game = play({ stage, scene, camera, panel, sound, tackle, time, gotAway }), W = WORDS[name], haul = createHaul({ stage, scene, camera, renderer, panel, tackle, sound, name, R, daily: today && !today.practice }); let t = 3, on = false, state = null, last = 0; sound.setTime(time);
   // every fish landed goes up for the all-time tables, whichever sort of trip it is
   const landed = () => name === 'falmouth' ? (game.score() ? [{ kind: 'tuna', points: pointsOf(name, game.score()), w: game.rules.fight.w }] : []) : game.rules.landed;
   const log = () => {
     const l = landed(); if (l.length < sent) sent = 0; if (l.length === sent) return; const f = l.at(-1), lure = lures ? W.lures.find(o => o.id === lureId) : null; sent = l.length; let had = {};
-    if (book) { book.add({ w: f.w, points: f.points, kind: f.kind, fish: f.name, lure: '', spot: '', scenario: name }); if (!board) book.send(); if (haul.has) had = recordAway(load(), name, { ...f, len: R.lengthOf(f.kind === 'pike' ? f.w : f) }, lure.name, f.w >= LUNKER[f.kind]); }
+    if (book) { book.add({ w: f.w, points: f.points, kind: f.kind, fish: f.name, lure: lures ? lureId : '', spot: '', scenario: name }); if (!board) book.send(); if (haul.has) had = recordAway(load(), name, { ...f, len: R.lengthOf(f.kind === 'pike' ? f.w : f) }, lure.name, f.w >= LUNKER[f.kind]); }
     if (haul.has && !quick) { quiet(); haul.show(f, { ...had, lure: lure.name, time }); }
   };
-  const tick = (dt, show = true) => { t += dt; if (on && haul.on) { closer *= Math.exp(-dt * 4); camera.fov = wide * (1 - closer); camera.updateProjectionMatrix(); stand(state.yaw, state.pitch, state.eye); tackle.setVisible(false); haul.update(dt, t, facing()); } else if (on) { state = game.update(dt, t); note(); log(); panel.clear(); closer += ((state.zoom || 0) - closer) * Math.min(1, dt * 2.2); camera.fov = wide * (1 - closer); camera.updateProjectionMatrix(); stand(state.yaw, state.pitch, state.eye); tackle.setVisible(!state.hidden); if (!state.hidden) tackle.update(dt, { aspect: camera.aspect, fovScale: Math.tan(camera.fov * Math.PI / 360) / Math.tan(wide * Math.PI / 360), ...state }); if (game.over && !haul.on) { on = false; quiet(); panel.setMode('title'); finish(); } } if (show) stage.update(dt, t); else stage.place.update?.(dt, t, camera); };
+  const tick = (dt, show = true) => { t += dt; if (on && haul.on) { closer *= Math.exp(-dt * 4); camera.fov = wide * (1 - closer); camera.updateProjectionMatrix(); stand(state.yaw, state.pitch, state.eye); tackle.setVisible(false); haul.update(dt, t, facing()); } else if (on) { state = game.update(dt, t); note(); log(); panel.clear(); closer += ((state.zoom || 0) - closer) * Math.min(1, dt * 2.2); camera.fov = wide * (1 - closer); camera.updateProjectionMatrix(); stand(state.yaw, state.pitch, state.eye); if (state.kick > .01) { camera.rotation.x += state.kick * .05; camera.rotation.z = Math.sin(t * 43) * state.kick * .012; camera.updateWorldMatrix(true, true); } tackle.setVisible(!state.hidden); if (!state.hidden) tackle.update(dt, { aspect: camera.aspect, fovScale: Math.tan(camera.fov * Math.PI / 360) / Math.tan(wide * Math.PI / 360), ...state }); if (game.over && !haul.on) { on = false; quiet(); panel.setMode('title'); finish(); } } if (show) stage.update(dt, t); else stage.place.update?.(dt, t, camera); };
   const quiet = () => { sound.reel(0); sound.drag(0); }, D = WORDS.daily, P = WORDS.practice, book = today?.practice ? null : createBoard(), board = today ? book : null; let sent = 0, quick = false, lureId = W.lures?.[0].id; const lures = W.lures, choosing = !!lures && !today, facing = () => new THREE.Euler().setFromQuaternion(camera.getWorldQuaternion(new THREE.Quaternion()), 'YXZ').y; let held = false, leaving = false, seed = 0;
   // to the main menu. It says so at once, and stops drawing and gives the graphics memory back first, or a phone can sit on the old picture for a long while. If the menu never comes, there is something to press
   const menu = () => {
@@ -49,7 +52,9 @@ else {
     if (!run) return; const made = game.rules.made, last = made.at(-1), key = made.length + (last ? last.end + !!last.bit : ''); if (key === noted) return; noted = key;
     run = { ...run, casts: made, left: game.rules.most - made.length, best: Math.max(0, ...made.map(c => c.oz / 16)) }; if (made.length && !today.practice) saveRun(today, made); ui.casts(run);
   };
-  const water = (n, casts = Infinity) => { noted = ''; sent = 0; game.start(n, { ...(today ? today.opts : { casts }), ...(run && { made: run.casts }) }); };       // free trips have no end
+  // help for somebody new to the place, gone after ten fish from it. Never in a challenge, which is the same for everybody
+  const ease = () => angler({ count: load().trips[name]?.count || 0, best: 0 }).ease;
+  const water = (n, casts = Infinity) => { noted = ''; sent = 0; game.start(n, { ...(today ? today.opts : { casts, ease: ease() }), ...(run && { made: run.casts }) }); };       // free trips have no end
   const tips = again => tipsFor(name, game.rules, { today, time, sky, lure: lures.find(l => l.id === lureId), left: run?.left, again, had: run ? run.casts.map(c => c.name) : Object.keys(load().known || {}) });
   const begin = () => { sound.start(); panel.input.askMotion(); panel.card(null); if (!likeHome) game.start(today ? today.seed : seed, today?.opts); on = true; };
   // each trip has water of its own, except the day's; the card says what is in it

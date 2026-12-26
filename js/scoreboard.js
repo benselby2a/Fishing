@@ -10,6 +10,8 @@ export function allTime(top, area) {
   const t = top?.[area] || {}, best = new Map(); for (const r of kindsOf(area).flatMap(k => t[k] || [])) if (!(best.get(r.name)?.oz >= r.oz)) best.set(r.name, r);
   return [...best.values()].sort((a, b) => b.oz - a.oz || a.ts - b.ts).slice(0, TOP);
 }
+// what a lure is called there: some places have their own name for one
+export const lureName = (area, id) => T.lureNamesAt[area]?.[id] || T.lureNames[id];
 export function createScoreboard({ root, layer, open, esc, oz, sky, field, nameForm }) {
   let tab = 'day', by = null, area = HOME;       // by: null until you choose, for the day's own way
   const short = n => `${Math.floor(n / 16)}\u00a0lb\u00a0${n % 16}`, chips = (name, label, list, on) => `<div class="order" role="group" aria-label="${label}">${list.map(([k, w]) => `<button data-${name}="${k}" aria-pressed="${k === on}">${w}</button>`).join('')}</div>`;
@@ -18,7 +20,7 @@ export function createScoreboard({ root, layer, open, esc, oz, sky, field, nameF
     const timed = scenarioOf(place).score === 'time', on = ['big', 'n', 'total'].indexOf(order), cell = (n, i, say) => `<em class="${i === on ? 'on' : ''}" aria-label="${n ? say : ''}">${n ? (i === 1 ? n : short(n)) : '–'}</em>`;
     return `<div class="heads" aria-hidden="true">${M.heads.map((h, i) => `<span class="${i && i - 1 === on ? 'on' : ''}">${h}</span>`).join('')}</div><ol class="board haul">${ranked(rows, order).map((r, i) => line(r, i, me, cell(r.big, 0, oz(r.big)) + cell(r.n, 1, M.fishOf(r.n)) + cell(r.total, 2, M.inAll(oz(r.total))), [timed && pointsText(place, r.oz), r.fish, clock(r.ts)])).join('')}</ol>`;
   };
-  const ever = (rows, me) => `<ol class="board">${rows.map((r, i) => line(r, i, me, `<span>${pointsText(area, r.oz)}</span>`, [r.fish || (kindsOf(area).length > 1 ? M.kinds[r.kind] : ''), T.lureNames[r.lure], T.spotNames[r.spot], r.ts && date(r.ts)])).join('')}</ol>`;
+  const ever = (rows, me) => `<ol class="board">${rows.map((r, i) => line(r, i, me, `<span>${pointsText(area, r.oz)}</span>`, [r.fish || (kindsOf(area).length > 1 ? M.kinds[r.kind] : ''), lureName(area, r.lure), T.spotNames[r.spot], r.ts && date(r.ts)])).join('')}</ol>`;
   // o: { tables, name, today, best (your biggest bass ever, lb), waiting }. past(day): fetches the table of a day gone by
   return function scores(o) {
     let shown = null, seq = 0; const old = {};       // shown: the day gone by being looked at, or null for today

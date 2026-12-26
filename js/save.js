@@ -3,7 +3,7 @@ import { GOALS, LUNKER } from './ranks.js';
 import { HOME } from './scenarios.js';
 const KEY = 'menai-bass';
 const blank = () => ({ count: 0, best: 0, bestName: '', lunkers: 0, last: [], known: {}, lure: 'shad', spot: 'church', tutored: false,
-  daily: null, top: [], goals: {}, spots: {}, lures: {}, away: 0, places: {}, trips: {} });      // places: your best at each, lb
+  daily: null, top: [], goals: {}, spots: {}, lures: {}, away: 0, aways: {}, places: {}, trips: {} });      // places: your best at each, lb
 export function load() {
   let log; try { log = { ...blank(), ...JSON.parse(localStorage.getItem(KEY)) }; } catch { return blank(); }
   if (log.best && !Object.keys(log.places).length) log.places[HOME] = log.best;       // from when there was only one
@@ -11,6 +11,8 @@ export function load() {
 }
 export function store(log) { try { localStorage.setItem(KEY, JSON.stringify(log)); } catch { /* private browsing: play on without */ } }
 // the biggest you have hooked and lost. Returns true if this is it
+// the heaviest ever hooked and lost, for each kind of fish
+export function awayFrom(log, kind, w) { const most = w > (log.aways[kind] || 0); if (most) { log.aways[kind] = w; store(log); } return most; }
 export function gotAway(log, w) { const most = w > log.away; if (most) { log.away = w; store(log); } return most; }
 // a fish from anywhere but the Strait. Kept apart, so that your best bass, your rank and the goals are still about bass. trips: by place, { count, best, big, last }. big: a lunker there
 export function recordAway(log, place, fish, lure, big) {
