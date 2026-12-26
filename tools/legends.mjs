@@ -1,4 +1,4 @@
-// node tools/legends.mjs ['Name' ...] : photographs the famous bass, pike, and the pollack and bass of the reefs, side on, each with its belongings (legendprops.mjs, legendprops2.mjs), for the museum in the logbook, into pics/. With names, only those. Run it again if a model, FAMOUS, PIKES or REEF_LEGENDS changes
+// node tools/legends.mjs ['Name' ...] : photographs the famous bass, pike and pollack, side on, each with its belongings (legendprops.mjs, legendprops2.mjs), for the museum in the logbook, into pics/. With names, only those. Run it again if a model, FAMOUS, PIKES or REEF_LEGENDS changes
 import { createRequire } from 'node:module'; import fs from 'node:fs'; import path from 'node:path'; import { serve, ARGS } from './shot.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright'), out = path.resolve(import.meta.dirname, '../pics'), names = process.argv.slice(2);
 const s = await serve(), b = await chromium.launch({ args: ARGS }), p = await b.newPage({ viewport: { width: 300, height: 200 } }); p.on('pageerror', e => console.log('PAGE ERROR', e.message));

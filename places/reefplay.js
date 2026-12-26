@@ -1,6 +1,5 @@
 // Playing St Martin's Point: the rules in reef.js and reeffight.js, on the screen. You stand at the rail of the drifting boat, facing the lighthouse.
 import * as THREE from '../lib/three.module.min.js';
-import { createBass } from '../js/bassmodel.js';
 import { createDepthChart } from '../js/depthchart.js';
 import { GAME } from '../js/gametext.js';
 import { createLure } from '../js/lures.js';
@@ -19,7 +18,7 @@ export function playReef({ stage, scene, camera, panel, sound, tackle, time, cou
   const P = stage.place, you = { x: 0, z: 0 }, aiming = createAim({ scene, camera, panel, sound, you, eye: DECK + EYE, near: SHORT, far: LONG, start: 16, y: .3, ahead: -1 }), from = { x: 0, z: 0 };
   let g, castAt = 16, spots = null, due = 0, aim = 0, away = 0, pitch = -.13, crank = 0, lean = 0, swing = 0, bend = 0, fly = 0, held = 0, done = 0, hung = null;
   const chart = createDepthChart(panel.ui.root.querySelector('.interest > div'), T.depth, { depth: (x, z) => g.depth(x, z), cover: () => ({ d: 9 }) }), target = new THREE.Vector3(), gulls = createBirds(scene, 7, 'gull', 7), lure = createLure('soft'), fish = new Map(); lure.group.scale.setScalar(1.5); scene.add(lure.group);
-  const model = f => { if (!fish.has(f.id)) { const m = f.kind === 'bass' ? createBass(f.w, { id: f.face || f.id, name: f.name }) : createFish('pollack', lengthOf(f), f.face || f.id + 1, f); scene.add(m.group); fish.set(f.id, m); } return fish.get(f.id); };
+  const model = f => { if (!fish.has(f.id)) { const m = createFish('pollack', lengthOf(f), f.face || f.id + 1, f); scene.add(m.group); fish.set(f.id, m); } return fish.get(f.id); };
   // the reefs, dark under the water
   const c = document.createElement('canvas'); c.width = c.height = 64; { const q = c.getContext('2d'), r = q.createRadialGradient(32, 32, 2, 32, 32, 31); r.addColorStop(0, 'rgba(5,17,18,.9)'); r.addColorStop(.55, 'rgba(5,17,18,.55)'); r.addColorStop(1, 'rgba(5,17,18,0)'); q.fillStyle = r; q.fillRect(0, 0, 64, 64); }
   const dark = new THREE.CanvasTexture(c), patches = Array.from({ length: 7 }, () => { const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: dark, transparent: true, depthWrite: false, opacity: .55, fog: false })); m.layers.set(1); m.renderOrder = 11; m.position.y = .3; scene.add(m); return m; });
@@ -46,8 +45,8 @@ export function playReef({ stage, scene, camera, panel, sound, tackle, time, cou
       const turn = F ? panel.lean : 0; if (F?.canNet) F.net(); fly = Math.max(0, fly - dt); g.update(dt, { wind: fly ? 0 : wind * (F ? 1.15 : 1), twitch, lean: turn }); place(); P.ride(t); events(F);
       if (twitch) { held = .28 * twitch; sound.play('twitch', .5); } held *= Math.exp(-dt * 5); lean += ((F ? turn : clamp(held * 5, -1, 1)) - lean) * Math.min(1, dt * 9); crank += turns * 6.283 * dt; sound.reel(turns); sound.drag(F?.giving ? .7 : 0); const back = g.ready ? panel.drawn : 0; swing += (back - swing) * Math.min(1, dt * (back ? 12 : 16));
       if (F?.result && (done -= dt) <= 0) { g.finish(); hung = null; }
-      // the water: the reefs, and gulls over the nearest with bass on it
-      const by = g.reefs.filter(q => Math.abs(q.x - you.x) < 46).sort((a, b) => Math.abs(a.x - you.x) - Math.abs(b.x - you.x)), lively = by.find(q => g.fish.some(f => f.reef === q && f.kind === 'bass')); patches.forEach((m, i) => { const q = by[i]; m.visible = !!q; if (q) { m.position.x = q.x; m.position.z = q.z; m.scale.set(q.r * 1.35, 1, q.r * 1.2); } });
+      // the water: the reefs, and gulls over the nearest
+      const by = g.reefs.filter(q => Math.abs(q.x - you.x) < 46).sort((a, b) => Math.abs(a.x - you.x) - Math.abs(b.x - you.x)), lively = by[0]; patches.forEach((m, i) => { const q = by[i]; m.visible = !!q; if (q) { m.position.x = q.x; m.position.z = q.z; m.scale.set(q.r * 1.35, 1, q.r * 1.2); } });
       gulls.update(dt, t, lively ? { x: lively.x, z: lively.z, r: 7, busy: false } : { x: you.x, z: you.z - 40, r: 10, busy: false });
       const tip = tackle.tip, at = F ? F.fish : g.bite?.fish || g.lure, show = F ? F.fish : g.bite?.fish || g.follower; for (const m of fish.values()) m.group.visible = false;
       if (show && !hung && show.y < 2.4) { const m = model(show); m.group.visible = true; m.group.position.set(show.x, -Math.max(.12, show.y * .6) + (F?.mood === 'thrash' ? .16 * Math.sin(t * 17) : 0), show.z); m.group.rotation.set(0, -show.h, 0, 'YXZ'); m.update(dt, { speed: show.speed, turn: show.turn }); if (F && show.y < 1 && Math.random() < dt * 7) stage.splash(show.x, show.z, F.mood === 'thrash' ? .8 : .3); }
@@ -69,6 +68,6 @@ export function playReef({ stage, scene, camera, panel, sound, tackle, time, cou
       return { yaw: YOU.yaw - (g.ready ? aim : away), pitch, zoom: hung ? 0 : aiming.zoom(g.ready ? aiming.at.d : far) * .8, bend, crank, lift: hung ? 1.15 : 0, lean, swing, slack: l || F || g.bite ? 0 : .2, target, giving: !!F?.giving, shake: F?.mood === 'dive' && !F.warn ? .5 : 0 };
     },
     score: () => g.caught.reduce((a, f) => a + f.w, 0), get over() { return g.over && !g.fight; },
-    result() { const n = k => g.caught.filter(f => f.kind === k).length, all = g.caught.reduce((a, f) => a + f.w, 0); return { title: W.done, rows: [[W.name.pollack, String(n('pollack'))], [W.name.bass, String(n('bass'))], [W.biggest, all ? weightText(Math.max(...g.caught.map(f => f.w))) : W.none], [W.total, all ? weightText(all) : '-'], ...(g.named.length ? [[W.legends, g.named.join(', ')]] : [])] }; },
+    result() { const all = g.caught.reduce((a, f) => a + f.w, 0); return { title: W.done, rows: [[W.name.pollack, String(g.caught.length)], [W.biggest, all ? weightText(Math.max(...g.caught.map(f => f.w))) : W.none], [W.total, all ? weightText(all) : '-'], ...(g.named.length ? [[W.legends, g.named.join(', ')]] : [])] }; },
   };
 }

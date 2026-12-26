@@ -73,5 +73,9 @@ export function createFish(name, length, seed = 1, { tone = [1, 1, 1], stout = 1
   const kit = kits[name] ||= [build(name, true), build(name, false)], U = { uSwim: { value: new THREE.Vector4(seed * 2.3, .4, 0, { mackerel: .095, pike: .11, tuna: .05, pollack: .09 }[name]) }, uMine: { value: new THREE.Vector2((seed * .618) % 1, seed % 5) }, uWet: { value: 1 }, uTone: { value: new THREE.Vector3(...tone) } }, mat = material(name, U), group = new THREE.LOD(), sw = U.uSwim.value;
   kit.forEach((g, i) => { const m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = true; group.addLevel(m, i * 5 * length + i * 2); }); group.scale.set(length, length * stout, length * stout); let tail = .4, turn = 0;
   return { group, length, name, set wet(v) { U.uWet.value = v; },
-    update(dt, { speed = .5, turn: to = 0, limp = 0 } = {}) { const e = 1 - Math.exp(-dt * 6); tail += (clamp(.35 + speed * .5, 0, 1.5) * (1 - limp) - tail) * e; turn += (clamp(to, -1.5, 1.5) - turn) * e; sw.x = (sw.x + dt * (2.5 + 8 * speed / Math.sqrt(length))) % 628.318; sw.y = tail; sw.z = turn * .9; }, dispose() { mat.dispose(); } };
+    update(dt, { speed = .5, turn: to = 0, limp = 0 } = {}) { const e = 1 - Math.exp(-dt * 6); tail += (clamp(.35 + speed * .5, 0, 1.5) * (1 - limp) - tail) * e; turn += (clamp(to, -1.5, 1.5) - turn) * e; sw.x = (sw.x + dt * (2.5 + 8 * speed / Math.sqrt(length))) % 628.318; sw.y = tail; sw.z = turn * .9; }, dispose() { mat.dispose(); },
+    // how far to the side it is bent, s of the way from the nose, and the slope of that, in lengths: swimAt in the shader. For what it wears
+    bend(s) { const at = s => { const k = Math.max(0, s - .30); return sw.y * (.012 + sw.w * s * s) * Math.sin(6 * s - sw.x) + sw.z * k * k; }; return { z: at(s) - at(.32) * .4, slope: (at(s + .01) - at(s - .01)) / .02 }; },
+    // the outline there, in lengths: its middle, half its height and half its width
+    shape: s => { const { mid, h, w } = KIND[name].at(s); return { mid: mid * stout, h: h * stout, w: w * stout }; } };
 }

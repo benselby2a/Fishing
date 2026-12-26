@@ -4,7 +4,7 @@
 // least, most: what can be believed. kinds: the fish there, and the most one of them can score
 export const SCENARIOS = [{ id: 'menai', name: 'Menai Strait', score: 'weight', least: 12, most: 19.6 * 16, kinds: { bass: 19.6 * 16 } },
   { id: 'broads', name: 'Norfolk Broads', score: 'weight', least: 8, most: 1800, kinds: { pike: 37 * 16 } }, { id: 'falmouth', soon: true, name: 'Off Falmouth', score: 'time', least: 1, most: 35800, kinds: { tuna: 35800 } },
-  { id: 'reef', name: 'St Martin\u2019s Point, Guernsey', score: 'weight', least: 16, most: 1600, kinds: { pollack: 26 * 16, bass: 16 * 16 } }];
+  { id: 'reef', name: 'St Martin\u2019s Point, Guernsey', score: 'weight', least: 16, most: 1600, kinds: { pollack: 26 * 16 } }];
 export const OPEN = SCENARIOS.filter(s => !s.soon);
 export const HOME = SCENARIOS[0].id;       // where a score with no place on it was made
 export const scenarioOf = id => SCENARIOS.find(s => s.id === id) || SCENARIOS[0];
