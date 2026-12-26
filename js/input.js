@@ -234,7 +234,12 @@ export function createInput({ canvas, root }) {
   // ---- keep the page still on phones ----
   const stop = e => { if (e.cancelable && !e.target.closest?.('.scroll')) e.preventDefault(); };
   document.addEventListener('touchmove', stop, { passive: false });
-  canvas.addEventListener('touchstart', stop, { passive: false });
+  // pressing twice or for long brings up an iPhone's magnifying glass, even where no text can be selected, unless the touch is taken here. The controls work by pointer events, which still come;
+  // buttons that wait for a click, and pages that scroll, are left alone
+  document.addEventListener('touchstart', e => {
+    const t = e.target.closest ? e.target : e.target.parentElement; if (!t || t.closest('.scroll, input, textarea') || document.activeElement?.matches('input, textarea')) return;
+    if (t.closest('[data-ctl], .extra [data-id]') || !t.closest('button, a, label, select')) stop(e);
+  }, { passive: false });
   for (const n of ['gesturestart', 'gesturechange', 'dblclick', 'contextmenu', 'selectstart', 'dragstart']) document.addEventListener(n, e => e.preventDefault(), { passive: false });
   let lock = null;
   async function stayAwake() { if (phone.on && !lock) try { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => { lock = null; }); } catch { /* not offered */ } }

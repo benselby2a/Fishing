@@ -54,6 +54,8 @@ try {
   // ---- phone ----
   const q = await page(390, 760, true), cdp = await q.context().newCDPSession(q), touch = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y], id) => ({ x, y, id })) });
   const wait = ms => q.waitForTimeout(ms), g = m => q.evaluate(m => go(m), m);
+  // the touch is taken on every control and on bare screen, so that no magnifying glass comes up; but not on buttons that wait for a click
+  await g('retrieve'); assert.deepEqual(await q.evaluate(() => ['[data-ctl=reel]', '[data-ctl=strike]', '.hud', '#view', '[data-button=sound]'].map(s => { const e = new Event('touchstart', { bubbles: true, cancelable: true }); document.querySelector(s).dispatchEvent(e); return e.defaultPrevented; })), [true, true, true, true, false]);
   await g('fight'); const [cx, cy] = await mid(q, '[data-ctl=reel]');
   // circles of any size, either way, about a wandering middle, while the other thumb leans
   for (const [name, r, dir, drift] of [['neat', 55, 1, 0], ['backwards', 55, -1, 0], ['small, off the middle', 24, 1, 34], ['wandering', 45, 1, 40]]) {

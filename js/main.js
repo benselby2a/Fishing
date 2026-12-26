@@ -9,7 +9,7 @@ import { createDepthChart } from './depthchart.js';
 import { createSound } from './sound.js';
 import { createBoard } from './board.js';
 import { createGame } from './game.js';
-import { createUpdates, CHECK } from './update.js'; import { createOffer } from './offer.js';
+import { createUpdates, CHECK } from './update.js'; import { createOffer } from './offer.js'; import { veil } from './veil.js';
 import { createSettings, soundButton } from './settings.js'; import { T } from './text.js';
 
 const canvas = document.getElementById('view'), root = document.getElementById('ui');
@@ -83,7 +83,7 @@ setTimeout(check, 2500);
 const quiet = () => (!root.dataset.modal && !game.lesson.on && ['title', 'aim'].includes(game.mode) ? game.mode : null);
 const updates = createUpdates({
   free: late => !document.hidden && (quiet() === 'title' || late && !!quiet()),
-  go() { if (game.mode !== 'title') ui.message(T.updating); setTimeout(() => location.reload(), game.mode === 'title' ? 0 : 1400); },
+  go() { veil(() => location.reload(), () => {}, T.loading.update); },
 });
 setTimeout(updates.look, CHECK.first); setInterval(() => { if (!document.hidden) updates.look(); }, CHECK.every); setInterval(updates.step, 1000);
 const offer = createOffer(root, updates); setInterval(() => offer(updates.offered && quiet() === 'aim' ? 'aim' : null), 250);

@@ -1,5 +1,5 @@
 // The loading screen, for the game and for the places away from the Strait (places/index.html): downloads everything needed, saying what and how much, then starts it and shows each part being made.
-import { FILES, NEEDS, SIZES } from './version.js';
+import { BUILD, FILES, NEEDS, SIZES } from './version.js';
 import { T } from './text.js';
 const L = T.loading, el = document.getElementById('loading'), $ = q => el.querySelector(q), DOWN = .5;      // the share of the bar that is downloading
 const away = location.pathname.includes('/places/') ? (await import('../places/which.js')).which().name : '', words = { ...L.steps, ...L.away[away] };
@@ -9,6 +9,8 @@ const groups = Object.fromEntries(Object.keys(L.groups).map(g => [g, { got: 0, a
 for (const f of away ? [...NEEDS.all, ...NEEDS[away]] : Object.keys(FILES).filter(f => f.startsWith('js/') || f.startsWith('lib/'))) { const g = groups[groupOf(f)]; g.files.push(f); g.all += SIZES[f]; }
 const names = Object.keys(groups).filter(g => groups[g].files.length), all = names.reduce((a, g) => a + groups[g].all, 0);
 $('ul').innerHTML = [...names, 'build'].map(g => `<li data-g="${g}"><span>${L.groups[g] || L.build}</span><em></em></li>`).join('');
+// just restarted for this version (js/update.js): say so
+try { const o = JSON.parse(sessionStorage.getItem('menai-updated')); if (o?.build === BUILD && Math.abs(Date.now() - o.at) < 3e4) $('h1').insertAdjacentHTML('beforeend', `<small>${L.update}</small>`); } catch { /* private browsing */ }
 const row = g => $(`[data-g=${g}]`);
 let now = names[0], shown = 0;
 function bar(part, words) { shown = Math.max(shown, part); const n = Math.round(shown * 100); $('.bar i').style.transform = `scaleX(${shown})`; $('.bar').setAttribute('aria-valuenow', n); $('.now b').textContent = n + '%'; if (words) $('.now span').textContent = words; }
