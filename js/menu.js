@@ -8,7 +8,7 @@ import { OPEN, HOME, scenarioOf } from './scenarios.js'; import { challengeOf, d
 
 const M = T.menu, SHOWS = 5200;      // how long each line of the toast stays up, in ms
 export function createMenu({ root, layer, emit, open, close, esc, lbText, setMode, byKeys }) {
-  const $ = q => root.querySelector(q), oz = n => lbText(n / 16); let turning = 0, board = null, line = 0, shown = null; const chosen = { time: 'dawn', loc: HOME }; const dayCard = createDayCard(oz);
+  const $ = q => root.querySelector(q), oz = n => lbText(n / 16); let turning = 0, board = null, line = 0, shown = null; const chosen = { time: 'dawn', loc: HOME }; const dayCard = createDayCard();
   // the other places have a page to themselves, and come back to this one
   const off = to => leaveFor('places/index.html?' + to), title = id => scenarioOf(id).name;
   // today's challenge, if it is away from the Menai Strait, with how far you have got
@@ -121,7 +121,7 @@ export function createMenu({ root, layer, emit, open, close, esc, lbText, setMod
 // how the day's score is getting on with the high scores. late: the board could not be reached
     place(late) {
       const el = layer.querySelector('[data-up]'); if (!el || !shown || shown.practice) return; const at = shown.standing(), send = layer.querySelector('[data-share]');
-      dayCard.make(shown, shown.best ? at.rank : 0).then(ok => { if (ok && send) send.disabled = false; }); if (!shown.best) return;
+      dayCard.make(shown.day).then(ok => { if (ok && send) send.disabled = false; }); if (!shown.best) return;
       el.innerHTML = at.rank ? M.placed(at.rank) : at.is === 'up' ? M.isUp : at.is === 'waiting' ? (late ? M.upLater : M.goingUp) : at.is === 'name' ? `${M.upNoName}<button class="main" data-naming>${M.nameAdd}</button>` : '';
       const b = el.querySelector('[data-naming]'); if (b) b.onclick = () => emit('naming');
     },

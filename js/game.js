@@ -9,7 +9,7 @@ import { goodSpots, tipFor } from './tips.js';
 import { challengeOf, dayEntry, forget, kept } from './challenge.js'; import { awayOut } from './dayout.js';
 import { owed, SKIES, today, swimOf, dayOf, ANGLER } from './daily.js';
 import { cleanName, isRude } from './boardrules.js';
-import { HOME, scenarioOf } from './scenarios.js';
+import { HOME } from './scenarios.js';
 import { T } from './text.js';
 import { createPostcard } from './postcard.js';
 import { GAME } from './gametext.js';
@@ -222,7 +222,7 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
   ui.advice = () => advise(true);
   // the end of the day: each cast and what came of it. Also from the menu afterwards
   function dayOut(d) {
-    const w = d.best; const s = named(); return { day: d.day, place: HOME, best: w, casts: d.casts, title: GAME.title(w), swim: { ...s, place: `${s.name}, ${scenarioOf(HOME).name}` }, standing: () => board?.standing(d.day) || {} };
+    const w = d.best; return { day: d.day, best: w, casts: d.casts, title: GAME.title(w), swim: named(), standing: () => board?.standing(d.day) || {} };
   }
   function finish() { const o = dayOut(daily); go('lost'); fade(() => { menu(); ui.menu.result(o); }); }
   // again: today's score is given up for three new casts
