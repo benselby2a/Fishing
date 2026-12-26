@@ -4,11 +4,11 @@ import { ICONS, LURE_PICS } from './icons.js';
 import { SPOTS } from './strait.js';
 import { leaveFor } from './veil.js'; import { LURES } from './bass.js'; import { CASTS, SKIES } from './daily.js';
 import { COMMIT, TIME } from './version.js';
-import { OPEN, HOME, scenarioOf } from './scenarios.js'; import { challengeOf, dayAfter, runOf } from './challenge.js'; import { createScoreboard, ranked } from './scoreboard.js';
+import { OPEN, HOME, scenarioOf } from './scenarios.js'; import { challengeOf, dayAfter, runOf } from './challenge.js'; import { createScoreboard, ranked } from './scoreboard.js'; import { createDayCard } from './daycard.js';
 
 const M = T.menu, SHOWS = 5200;      // how long each line of the toast stays up, in ms
 export function createMenu({ root, layer, emit, open, close, esc, lbText, setMode, byKeys }) {
-  const $ = q => root.querySelector(q), oz = n => lbText(n / 16); let turning = 0, board = null, line = 0, shown = null; const chosen = { time: 'dawn', loc: HOME };
+  const $ = q => root.querySelector(q), oz = n => lbText(n / 16); let turning = 0, board = null, line = 0, shown = null; const chosen = { time: 'dawn', loc: HOME }; const dayCard = createDayCard(oz);
   // the other places have a page to themselves, and come back to this one
   const off = to => leaveFor('places/index.html?' + to), title = id => scenarioOf(id).name;
   // today's challenge, if it is away from the Menai Strait, with how far you have got
@@ -108,8 +108,9 @@ export function createMenu({ root, layer, emit, open, close, esc, lbText, setMod
     result(o) {
       shown = o;
       open('result', M.done, `<p class="swimname">${esc(o.swim.name)}. ${M.skies[o.swim.time][o.swim.weather]}</p><p class="weight">${o.best ? lbText(o.best) : M.blank}</p><p class="place">${o.best ? esc(o.title) : M.blankMore}</p><div class="up" data-up role="status"></div>${summary(o.casts, o.kind)}
-        <div class="acts"><button class="main" data-again>${M.again}</button><button class="how wide" data-board>${o.practice ? M.name : M.seeBoard}</button></div><p class="note">${o.practice || M.midnight}</p>`);
+        <div class="acts"><button class="main" data-again>${M.again}</button>${o.practice ? '' : `<button class="how post share" data-share disabled aria-label="${T.post.shareLong}">${ICONS.share}<span>${T.post.share}</span></button>`}<button class="how${o.practice ? ' wide' : ''}" data-board>${o.practice ? M.name : T.pause.scores}</button></div><p class="note">${o.practice || M.midnight}</p>`);
       const again = o.again || (() => { close(); emit('again'); }); layer.querySelector('[data-board]').onclick = o.practice ? close : () => (o.scores ? o.scores() : emit('scores'));
+      const send = layer.querySelector('[data-share]'); if (send) send.onclick = () => dayCard.share().then(r => { if (r === 'saved') send.lastElementChild.textContent = T.post.saved; });
       layer.querySelector('[data-again]').onclick = () => {
         if (o.practice) return again();
         open('again', M.againTitle, `<p>${o.best ? M.againLose(lbText(o.best)) + `</p><p>${M.againStays}` : M.againBlank}</p><div class="acts"><button class="main" data-yes>${M.again}</button><button class="how" data-no>${o.best ? M.againKeep : M.back}</button></div>`);
@@ -119,7 +120,8 @@ export function createMenu({ root, layer, emit, open, close, esc, lbText, setMod
     },
 // how the day's score is getting on with the high scores. late: the board could not be reached
     place(late) {
-      const el = layer.querySelector('[data-up]'); if (!el || !shown?.best || shown.practice) return; const at = shown.standing();
+      const el = layer.querySelector('[data-up]'); if (!el || !shown || shown.practice) return; const at = shown.standing(), send = layer.querySelector('[data-share]');
+      dayCard.make(shown, shown.best ? at.rank : 0).then(ok => { if (ok && send) send.disabled = false; }); if (!shown.best) return;
       el.innerHTML = at.rank ? M.placed(at.rank) : at.is === 'up' ? M.isUp : at.is === 'waiting' ? (late ? M.upLater : M.goingUp) : at.is === 'name' ? `${M.upNoName}<button class="main" data-naming>${M.nameAdd}</button>` : '';
       const b = el.querySelector('[data-naming]'); if (b) b.onclick = () => emit('naming');
     },

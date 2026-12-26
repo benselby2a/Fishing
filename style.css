@@ -270,7 +270,7 @@ kbd { display: none; font: 600 12.5px/1 ui-monospace, Menlo, monospace; opacity:
 .eight i { grid-row: 1 / 3; align-self: center; font-style: normal; font-size: 14.5px; color: var(--soft); } .eight b { font-size: 16px; line-height: 1.25; font-weight: 600; color: var(--soft); } .eight small { font-size: 13.5px; line-height: 1.25; color: var(--soft); } .eight .got b { color: var(--warm); font-weight: 700; } .eight .best { box-shadow: inset 0 0 0 2px var(--warm); }
 .sum { margin: 9px 0 0 !important; font-size: 15.5px; font-weight: 600; } .result .weight { margin-top: 4px !important; font-size: 36px !important; line-height: 1.15; }
 /* what to do next: the first across, the others side by side */
-.acts { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; } .acts .main { grid-column: 1 / -1; }
+.acts { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; } .acts .main { grid-column: 1 / -1; } .result .acts .share:disabled { opacity: .5; }
 @media (max-height: 640px) { .result .note { display: none; } .result .main, .result .how { min-height: 44px; margin-top: 8px !important; } .eight { margin-top: 7px; gap: 4px; } .eight li { padding: 3px 8px; } }
 @media (max-height: 520px) and (min-width: 600px) { .panel.result { width: min(760px, 100%); max-width: none; } .acts { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 1fr; } .acts .main { grid-column: auto; } .result .weight { font-size: 28px !important; } .eight { grid-template-columns: repeat(3, 1fr); } }
 /* the swim of the day's introduction */
