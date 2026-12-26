@@ -19,7 +19,11 @@ export const push = (x, z, gap = .3) => { const s = shore(x, z); if (s >= gap) r
 export const weightText = w => { const oz = Math.round(w * 16); return `${Math.floor(oz / 16)} lb ${oz % 16} oz`; };
 export const lengthOf = w => .435 * Math.cbrt(w * .4536) ;        // metres: a 20 lb pike is about 0.9
 
-export const LURE = { speed: [.35, 1.15], beat: [.45, 1.5], sink: .13, notice: 7.5 };
+// hold: the winding speed that keeps it level. Slower and it sinks, faster and it comes up
+export const LURE = { speed: [.35, 1.15], beat: [.45, 1.5], sink: .24, hold: .68, notice: 7.5 };
+// how far down pike look for it over a bed that deep: higher in low light. And whether there are lilies, for the chart
+export const goodDepth = (bed, time) => (time === 'midday' ? [bed * .42, bed * .76] : [bed * .24, bed * .60]);
+export const cover = (x, z) => ({ kind: 'weed', d: Math.min(...WEED.map(w => Math.hypot(x - w.x, z - w.z) - w.r)) });
 // the figure of eight. How long there should be between turns is in BEATS, in pikelegends.js: steady, but for some of the fish with names
 export const EIGHT = { from: 2.7, stall: 1.7, most: 9 };
 export const wants = w => clamp(.52 + .024 * w, .55, 1.12);          // how keen before it takes: the big ones need more than a straight wind will ever give
@@ -50,10 +54,24 @@ export class Broads {
   say(type, o = {}) { this.events.push({ type, ...o }); }
   get follower() { return this.fish.filter(f => f.state === 'follow').sort((a, b) => b.keen - a.keen)[0]; }
   get ready() { return !this.over && !this.lure && !this.fight && !this.bite; }
+  // 0..1 for the bar: how near the one following is to taking, or how well you are doing at tempting one
+  get interest() {
+    const l = this.lure, f = this.eight?.fish || this.follower; if (f) return clamp(f.keen / wants(f.w)); if (!l) return 0;
+    const near = Math.min(...this.fish.map(f => f.state === 'hold' && !f.wary ? Math.hypot(f.x - l.x, f.z - l.z) : 99)); return Math.min(.6, .30 * l.action + .22 * (1 - smooth(2, this.near, near)) + .12 * l.pleased);
+  }
+  // the word of advice, as on the Menai. Doing what it says makes them keener
+  advise(l, dt, wind) {
+    l.pace += (wind - l.pace) * Math.min(1, dt * 2); l.pleased = Math.max(0, l.pleased - dt / 5); const bed = depth(l.x, l.z), [a, z] = goodDepth(bed, this.time), [lo, hi] = LURE.speed;
+    const now = l.t < 1 ? 'good' : l.pace < lo * .75 || l.y > z + .12 ? 'faster' : l.pace > hi || l.y < a - .12 ? 'slower' : this.t - l.last > LURE.beat[1] ? (l.way > 0 ? 'left' : 'right') : 'good';
+    if (now !== l.next) { l.next = now; l.held = 0; } l.held += dt; l.told += dt; if (l.next === l.advice || l.held < .3) return;
+    if (l.advice !== 'good' && l.next === 'good' && l.told > .4 && l.t - l.heeded > 3) { l.heeded = l.t; l.pleased = 1; const f = this.follower; if (f) f.keen = Math.min(this.most_(f), f.keen + .08); } l.advice = l.next; l.told = 0;
+  }
+  // the keenest one can be before it is at your feet
+  most_(f) { return clamp(.98 - f.w * .033, .34, .9); }
   cast(bearing, d) {
     if (!this.ready || this.casts >= this.most) return false; const a = bearing + (this.rand() - .5) * .02; let x = YOU.x - Math.sin(a) * d, z = YOU.z + Math.cos(a) * d;
     const deep = shore(x, z); this.casts++; if (deep < -.6) { this.say('reeds', { x, z }); this.end(); return true; } [x, z] = push(x, z, .15);
-    this.lure = { x, z, y: .1, h: 0, speed: 0, action: 0, way: 0, last: -9, pull: 0, neat: 1 - smooth(.4, 4, shore(x, z)) , t: 0 }; this.beats = [];
+    this.lure = { x, z, y: .1, h: 0, speed: 0, action: 0, way: 0, last: this.t, pull: 0, pace: .5, advice: 'good', next: 'good', held: 0, told: 0, heeded: -9, pleased: 0, neat: 1 - smooth(.4, 4, shore(x, z)) , t: 0 }; this.beats = [];
     for (const f of this.fish) if (f.state === 'hold' && Math.hypot(f.x - x, f.z - z) < 1) this.flee(f, 20);
     this.say('splash', { x, z }); return true;
   }
@@ -76,9 +94,9 @@ export class Broads {
     if (twitch) { const gap = this.t - l.last, good = twitch !== l.way && gap > LURE.beat[0] && gap < LURE.beat[1]; this.beats.push([this.t, good ? 1 : .25]); l.way = twitch; l.last = this.t; l.pull = 1; this.say('twitch', { way: twitch, good }); }
     l.pull = Math.max(0, l.pull - dt * 1.7); const go = wind + l.pull * .75, side = l.way * l.pull * .95;          // each pull sends it gliding off to that side
     l.x += (dx / d * go - dz / d * -side) * dt; l.z += (dz / d * go + dx / d * -side) * dt; if (shore(l.x, l.z) < .1) [l.x, l.z] = push(l.x, l.z, .1); l.speed = go; l.h = Math.atan2(dz / d * go + dx / d * -side, dx / d * go + dz / d * side);
-    const bed = depth(l.x, l.z) - .1; l.y = clamp(l.y + (LURE.sink * (go < .2 ? 2 : 1) - go * .1) * dt, .05, Math.max(.1, bed));
+    const bed = depth(l.x, l.z) - .1; l.y = clamp(l.y + Math.max(-.32, LURE.sink * (1 - (wind + l.pull * .15) / LURE.hold)) * dt, .05, Math.max(.1, bed)); const [a, z] = goodDepth(bed + .1, this.time), fit = 1 - .4 * smooth(0, .55, Math.max(a - l.y, l.y - z)); this.advise(l, dt, wind);
     this.beats = this.beats.filter(b => this.t - b[0] < 3.2); const rhythm = clamp(this.beats.reduce((a, b) => a + b[1], 0) / 2.6), [lo, hi] = LURE.speed, pace = go < lo ? smooth(0, lo, go) : 1 - .7 * smooth(hi, hi * 1.7, go);
-    l.action += (clamp(.38 * pace + .66 * rhythm) - l.action) * Math.min(1, dt * 1.6);
+    l.action += (clamp(.38 * pace + .66 * rhythm) * fit - l.action) * Math.min(1, dt * 1.6);
     for (const f of this.fish) this.tempt(f, dt);
     if (d < EIGHT.from) { const f = this.follower; if (f && f.keen > .2) { this.eight = { fish: f, t: 0, side: 0, turns: 0, phase: 0, run: 0, ...BEATS[f.beat || 'steady'] }; f.keen = Math.max(f.keen, .3); this.say('eight', { w: f.w, name: f.name, beat: f.beat }); } else { this.say('home'); this.end(); } }
   }
@@ -86,8 +104,8 @@ export class Broads {
     const l = this.lure, r = this.rand, d = Math.hypot(f.x - l.x, f.z - l.z);
     if (f.state === 'hold') { if (f.wary || d > this.near || this.follower) return; const rate = 1.25 * (.08 + l.action ** 2) * (1 + .4 * l.neat) * (this.time === 'midday' ? .8 : 1) / (1 + (d / 3.4 * LURE.notice / this.near) ** 4); if (r() < 1 - Math.exp(-rate * dt)) { f.state = 'follow'; f.keen = .15 + r() * .1; this.say('follow', { w: f.w, name: f.name, x: f.x, z: f.z }); } return; }
     const away = .5 + 1.1 * (1 - f.keen); this.swim(f, l.x - Math.cos(l.h) * away, l.z - Math.sin(l.h) * away, l.y + .1, d > 2.5 ? 2.6 : 1.7, dt, 4);
-    const cap = clamp(.98 - f.w * .033, .34, .9); f.keen = Math.min(cap, f.keen + (l.action > .5 ? (l.action - .42) * .24 : (l.action - .5) * .42) * dt);
-    if (f.keen <= 0 || d > 11) { this.say('left', { w: f.w }); this.flee(f, 14); } else if (f.keen >= wants(f.w) && d < 2) this.take(f);
+    f.keen = Math.min(this.most_(f), f.keen + (l.action > .5 ? (l.action - .42) * .24 : (l.action - .5) * .42) * dt);
+    if (f.keen <= 0 || d > 11) { this.say('left', { w: f.w, name: f.name, why: l.advice }); this.flee(f, 14); } else if (f.keen >= wants(f.w) && d < 2) this.take(f);
   }
   take(f) { f.state = 'bite'; f.speed = 3; const l = this.lure; this.bite = { fish: f, t: 0, window: 1.15 - Math.min(.3, f.w * .009) }; this.eightDone = !!this.eight; this.eight = null; f.x = l.x; f.z = l.z; f.y = .25; this.say('hit', { w: f.w, x: l.x, z: l.z }); }
   // at your feet: sweep it round, one side and then the other, never letting it stop. It takes as the lure swings wide
