@@ -2,7 +2,7 @@
 export const MUSEUM = {
   open: 'Local history', openMore: 'The Strait, the Broads, Guernsey and their legends', title: 'Local history', back: 'Back to the logbook',
   regions: 'Region', intro: 'A small collection concerning local waters and their larger residents. Please don’t tap the glass.',
-  strait: 'The Strait', legends: 'The legends', legendsMore: 'Thirteen bass that everybody here knows by name.', exhibit: n => `Exhibit ${n}`,
+  strait: 'The Strait', legends: 'The legends', legendsMore: 'Seven bass that everybody here knows by name.', exhibit: n => `Exhibit ${n}`,
   places: [
     ['The bridge', '1826', 'Thomas Telford’s suspension bridge opened in January 1826. Until then you took the ferry, and cattle bound for market had to swim.'],
     ['The Swellies', 'Pwll Ceris', 'The tide comes in from both ends of the Strait and argues about it here, at seven knots or more. HMS Conway, a training ship, was wrecked on these rocks in 1953.'],
@@ -14,7 +14,7 @@ export const MUSEUM = {
   landed: n => n === 1 ? 'Landed by you, once' : n === 2 ? 'Landed by you, twice' : `Landed by you, ${n} times`, notYet: 'Still at large',
   broads: 'The Norfolk Broads', broadsMore: 'Eight pike, named by somebody who’d been reading. None has ever taken a lure except at the angler’s feet.',
   pikeHaunts: { reeds: 'Along the reeds', posts: 'By the old posts', island: 'Round the island', lilies: 'Under the lilies' }, beats: { slow: 'A slow figure of eight', steady: 'A steady figure of eight', quick: 'A quick figure of eight' },
-  guernsey: 'St Martin’s Point', guernseyMore: 'Nine pollack, thought to have come over from Peckham in a van. No questions were asked.',
+  guernsey: 'St Martin’s Point', guernseyMore: 'Seven pollack, thought to have come over from Peckham in a van. No questions were asked.',
   reefHaunts: { foot: 'The foot of a reef', top: 'The top of a reef' }, paces: { slow: 'A slow, even wind', steady: 'A steady wind', quick: 'A quick wind' },
   profiles: {
     'Draco Malfoy': 'Pale, thin, and usually behind a post. Follows you about sneering, then swims off to tell somebody’s father.',
@@ -23,10 +23,8 @@ export const MUSEUM = {
     'Mad-Eye Moody': 'One eye on the lure and the other on you. Has been hooked by everybody and beaten by few. Trusts nothing that glitters, and says so.',
     'Professor McGonagall': 'Sits very upright by the old posts. Expects a slow, even sweep and will not be asking twice. Has been mistaken for a cat.',
     'Albus Dumbledore': 'Silver, courteous and older than the windmill. Has seen a great many lures, and would mostly have preferred socks.',
-    'Rubeus Hagrid': 'Twice as broad as a pike ought to be, and gentle with it. Keeps some of the worst things in the Broads as pets.',
+    'Hagrid': 'Twice as broad as a pike ought to be, and gentle with it. Keeps some of the worst things in the Broads as pets.',
     'Lord Voldemort': 'The biggest on the Broads. Pale, flat-nosed and not mentioned in the café. Has been landed several times and keeps coming back.',
-    'Marlene': 'Known to all the lads on the reef, and fond of most of them. Leopard spots, not usual in a pollack. Lands with a great deal of conversation.',
-    'Cassandra': 'Works in a bank, or possibly on one. Sensible, ambitious and much too good for that lure. Give it a little encouragement.',
     'Mickey Pearce': 'Knew all about your lure before you did. Claims to have been landed twice in Benidorm. Hat stays on throughout.',
     'Raquel': 'Has been on the stage, and it shows in the runs. Wants a bit of patience and a slow wind, and has had to have plenty of both.',
     'Rodney': 'Long, thin and holding two GCEs, which is two more than the rest of the reef. Answers to Dave. Gives up early, then thinks better of it.',
@@ -40,12 +38,6 @@ export const MUSEUM = {
     'Mighty Jude': 'Olive-backed and in no hurry. Sits behind the great pier and lets dinner come past. Never hurries a glass of rosé either.',
     'Terrible Trevor': 'Under the Gloucester shirt is a scar from a propeller. The propeller came off worse. The rod belonged to the last angler to hook this one.',
     'Fierce Louise': 'Blue across the back and short of temper. Takes lures off the top with a noise like a dropped piano. Paints the bridge in calmer moments.',
-    'Aunty Soup': 'Keeps to the warm shallows by the island and disapproves of rushing. Will come up for a sandeel, provided it’s served slowly. Has never once been caught without a bowl on the go.',
-    'Galloping Katie': 'Goes off at a gallop and takes the island in one circuit. Clears low rocks without touching them. The horse is shown smaller than life, for reasons of space.',
-    'Viking Sofie': 'Came over from Denmark on a spring tide and saw no reason to leave. Polite, punctual and extremely strong. Regards the Menai Strait as a bit sheltered.',
-    'Bearded Matt': 'The only bearded bass on record. Science says it’s weed. Matt says it’s a goatee. Took up baseball, the Strait being short of opponents. Hangs about behind the pinnacles, looking thoughtful.',
-    'Unstoppable Keena': 'Not the quickest, but nothing on the Strait pulls harder. Lowers the head, finds a gear and keeps going. Has towed two dinghies and, once, a marshal.',
-    'Big John': 'Second only to Big Ben, and tired of hearing about it. Never swims alone. Best left in peace on match days, particularly after a draw.',
     'Big Ben': 'The biggest on the Strait: pale, broad and seldom seen, though generally about at opening time. Bass this size are nearly always female, but the name had stuck by then.',
   },
 };

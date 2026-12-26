@@ -16,7 +16,7 @@ export const picOf = name => `pics/${name.toLowerCase().replace(/ /g, '-')}.webp
 export const legends = (known = {}) => [...FAMOUS].sort((a, b) => a.w - b.w).map(f => ({ name: f.name, pic: picOf(f.name), weight: M.about(Math.round(f.w)), age: M.years(ageOf(lengthOf(f.w))), haunt: M.haunts[f.area], weak: T.lureNames[f.likes], when: M.when[f.likes], about: M.profiles[f.name], had: known[f.name] || 0 }));
 
 export const pikeAge = lb => Math.round(2 + lb * .42), pollackAge = lb => Math.round(3 + lb * .5);
-export const pikes = (known = {}) => PIKES.map(p => ({ name: p.name, pic: picOf(p.name), weight: M.about(Math.round(p.w)), age: M.years(pikeAge(p.w)), haunt: M.pikeHaunts[p.haunt], weak: M.beats[p.beat], about: M.profiles[p.name], had: (known[p.name] || 0) + (known[p.was] || 0) }));
+export const pikes = (known = {}) => PIKES.map(p => ({ name: p.name, pic: picOf(p.name), weight: M.about(Math.round(p.w)), age: M.years(pikeAge(p.w)), haunt: M.pikeHaunts[p.haunt], weak: M.beats[p.beat], about: M.profiles[p.name], had: [p.name, ...p.was].reduce((a, n) => a + (known[n] || 0), 0) }));
 export const reefs = (known = {}) => REEF_LEGENDS.map(p => ({ name: p.name, pic: picOf(p.name), weight: M.about(Math.round(p.w)), age: M.years(pollackAge(p.w)), haunt: M.reefHaunts[p.haunt], weak: M.paces[p.likes], about: M.profiles[p.name], had: known[p.name] || 0 }));
 
 // all the pictures at once, as soon as the logbook is open, so that they are there when the museum is. (Not loading="lazy": an iPhone may never get round to one inside a panel that scrolls)

@@ -13,7 +13,7 @@ export function isRude(name) {
   return BAD.some(w => flat.includes(w));
 }
 // one of the famous fish, if it is really that heavy; '' for any other
-export const famous = (fish, oz, place = HOME) => (NAMED[place] || []).some(f => f.name === fish && Math.abs(oz / 16 - f.w) <= (f.by || .35) + .1) ? fish : '';
+export const famous = (fish, oz, place = HOME) => (NAMED[place] || []).find(f => (f.name === fish || f.was?.includes(fish)) && Math.abs(oz / 16 - f.w) <= (f.by || .35) + .1)?.name || '';
 // { name, oz, lure, spot, day: 'YYYY-MM-DD' or null, scenario, fish, kind, at, n, total, big } or null if it can't be right. kind: which fish it was, for one fish on its own; '' for a day's score. big: the biggest of a day away from the Strait, whose oz is its points. n, total: how many bass a day's casts brought and their weight together in oz, or 0 if that doesn't add up. now: the server's clock
 export function validEntry(e, now = Date.now()) {
   if (!e || typeof e !== 'object') return null;

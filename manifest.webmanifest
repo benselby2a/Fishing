@@ -1,7 +1,7 @@
 {
-  "name": "Christmas Bass Challenge",
-  "short_name": "Christmas Bass",
-  "description": "Lure fishing for big sea bass from the rocks of the Menai Strait.",
+  "name": "Christmas Fish Challenge",
+  "short_name": "Christmas Fish",
+  "description": "Lure fishing for bass, pollack and pike, from the Menai Strait to Guernsey and the Norfolk Broads.",
   "lang": "en-GB",
   "start_url": "./",
   "scope": "./",

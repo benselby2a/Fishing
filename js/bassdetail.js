@@ -10,7 +10,7 @@ const rgb = (r, g, b) => new THREE.Color().setRGB(r / 255, g / 255, b / 255, THR
 const three = (a, b, c, small, big) => a.clone().lerp(b, 1 - small).lerp(c, big);      // schoolie, middling, lunker
 const COAT = {
   back: [rgb(66, 84, 88), rgb(48, 58, 54), rgb(44, 47, 36)], upper: [rgb(122, 138, 142), rgb(98, 110, 104), rgb(88, 90, 72)],
-  flank: [rgb(206, 212, 215), rgb(184, 189, 186), rgb(168, 166, 150)], belly: [rgb(232, 234, 233), rgb(220, 218, 210), rgb(206, 200, 184)],
+  flank: [rgb(212, 218, 221), rgb(200, 206, 205), rgb(182, 181, 167)], belly: [rgb(236, 238, 237), rgb(229, 229, 223), rgb(216, 212, 198)],
 };
 // half the thickness of a fish of this weight lying on the mat, for its length (ledge.js puts the middle of the fish at this height)
 export const restOf = lb => .0586 * lerp(.97, 1.26, smooth(1, 14, lb));
@@ -24,7 +24,7 @@ export function lookOf(lb, id = 0, name = '') {
     form: V4(-.11 * small + .17 * big + deep, -.13 * small + .20 * big + deep, -.09 * small + .27 * big + wob(.03), -.05 * small + .11 * big),
     parts: V4(1 + .17 * small - .19 * big, 1 + .05 * small - .13 * big, .02 * big, 1 + .02 * small - .05 * big), back, upper, flank, belly,
     // scales: how proud, how untidy, brass, specks
-    scale: V4(.42 + .50 * big - .10 * small, .10 + .55 * big + r() * .25, .10 + .55 * big + wob(.08), small * .9), wear: V4(.012 + .026 * big + r() * .015, 0, r() * 50, 0),
+    scale: V4(.37 + .42 * big - .07 * small, .10 + .55 * big + r() * .25, .10 + .55 * big + wob(.08), small * .9), wear: V4(.012 + .026 * big + r() * .015, 0, r() * 50, 0),
     spots: [], nicks: [], scar: V4(0, 0, 0, 0), fin: rgb(255, 255, 255).lerp(rgb(214, 204, 178), big * .8),
   };
   const spot = (s, v, size, kind) => look.spots.push(V4(s, v, size, kind)), nick = (fin, u, wide, depth) => look.nicks.push(V4(fin, u, wide, depth));
@@ -39,7 +39,7 @@ export function lookOf(lb, id = 0, name = '') {
   look.parts.x += wob(.07) * own; look.parts.y += wob(.11) * own; look.parts.w += wob(.07) * own;
   const tint = (c, to, k) => c.lerp(to, k * much);
   if (sort === 'silver') { tint(look.back, rgb(70, 92, 104), .75); tint(look.upper, rgb(150, 166, 174), .6); tint(look.flank, rgb(226, 231, 234), .6); look.scale.z *= .5; }
-  else if (sort === 'olive') { tint(look.back, rgb(74, 74, 38), .75); tint(look.upper, rgb(128, 122, 74), .7); tint(look.flank, rgb(206, 198, 158), .6); look.scale.z += .35 * much; tint(look.fin, rgb(232, 206, 146), .5); }
+  else if (sort === 'olive') { tint(look.back, rgb(72, 75, 48), .7); tint(look.upper, rgb(132, 131, 98), .65); tint(look.flank, rgb(214, 210, 184), .55); look.scale.z += .20 * much; tint(look.fin, rgb(232, 206, 146), .5); }
   else { tint(look.back, rgb(20, 24, 26), .8); tint(look.upper, rgb(62, 70, 72), .7); tint(look.fin, rgb(150, 156, 158), .55); }
   // markings: pepper, saddles across the back, lines along the rows of scales, gold on the cheek
   look.marks = V4((r() < .45 ? .35 + .65 * r() : .12 * r()) * (1 - .4 * big), (r() < .5 ? .3 + .7 * r() : .1) * own, .15 + .85 * r(), (sort === 'olive' ? .5 : .1) + .5 * r());
@@ -97,11 +97,14 @@ const SKIN_HEAD = `uniform sampler2D tData, tScales; uniform vec3 cBack, cUpper,
 const skinColour = near => `
   vec4 tx = texture2D(map, vMapUv), dt = texture2D(tData, vMapUv); bassN = vec3(dt.rg * 2. - 1., 0.); bassRough = dt.b; bassMetal = dt.a; bassId = .5; bassScaled = 0.; diffuseColor.rgb *= tx.rgb;
   if (vSkin.z < .5) {
-    float s = vSkin.x, v = vSkin.y, line = vCell.y, row = v > line ? (v - line) / (1. - line) * 15. : (v - line) / line * 22., on = tx.a, col = vCell.x;
+    float s = vSkin.x, v = vSkin.y, line = vCell.y, under_ = step(s, ${GILL.toFixed(4)} - .5 * pow(abs(v - .57), v > .57 ? 1.9 : 2.1)), fine = mix(1., 1.5, under_), row = (v > line ? (v - line) / (1. - line) * 15. : (v - line) / line * 21.) * fine, on = tx.a, col = vCell.x;
     vec2 cell = vec2(col, row) + uScale.y * .22 * vec2(sin(row * 1.7 + col * .31 + uWear.z), sin(col * 1.3 + row * .5));
-    vec4 sc = textureGrad(tScales, cell / ${PATCH.toFixed(1)}, dFdx(vec2(col, row)) / ${PATCH.toFixed(1)}, dFdy(vec2(col, row)) / ${PATCH.toFixed(1)});
+    float r1 = v > line ? 15. / (1. - line) : 21. / line; vec2 gx_ = vec2(dFdx(col), dFdx(v) * r1 * fine) * .72 / ${PATCH.toFixed(1)}, gy_ = vec2(dFdy(col), dFdy(v) * r1 * fine) * .72 / ${PATCH.toFixed(1)};
+    vec4 sc = textureGrad(tScales, cell / ${PATCH.toFixed(1)}, gx_, gy_);
     float slow = textureLod(tScales, vec2(s * .60, v * .19) + uWear.z * .137, 5.).a, slow2 = textureLod(tScales, vec2(s * 2.1, v * .66) + uWear.z * .071, 5.).a;
-    float id = sc.a, shade = sc.b, detail = smoothstep(.75, .12, max(length(dFdx(cell)), length(dFdy(cell)))), lost = 0.; vec2 slope = sc.rg * 2. - 1.;
+    float id = sc.a, shade = sc.b, detail = smoothstep(.75, .12, max(length(gx_), length(gy_)) * ${PATCH.toFixed(1)}), lost = 0.; vec2 slope = sc.rg * 2. - 1.;
+    // no two scales lie quite alike, so each flashes at its own moment
+    vec2 lay = (fract(id * vec2(17.31, 41.77)) - .5) * detail; slope += lay * vec2(.20, .30);
     ${near ? `vec3 mark = vec3(1.); float dull = 0.;
     for (int i = 0; i < 5; i++) { vec4 p = uSpots[i]; if (p.w < .5) continue; vec2 g = vec2(s - p.x, (v - p.y) * .27); 
       if (p.w < 1.5) { float r = length(g * vec2(.8, 1.)) / p.z + (id - .5) * .7; lost = max(lost, smoothstep(1.02, .94, r)); }
@@ -112,25 +115,25 @@ const skinColour = near => `
       lost = max(lost, sc1); mark *= mix(vec3(1.), vec3(.60, .57, .56), edge * .8); mark = mix(mark, vec3(1.02, .93, .90), sc1 * .8); slope += vec2(0., .22 * sin(away * 2.5) * sign(side)) * sc1; dull = max(dull, sc1 * .6); }
     slope *= 1. - lost * .6; shade = mix(shade, .60 + .06 * id, lost * .6);` : ''}
     // dark above, silver on the side, white below; the edge between them wanders from scale to scale
-    float k = v + (slow - .5) * .07 + (slow2 - .5) * .045 + (id - .5) * .055 * on * detail, high = smoothstep(.50, .76, k);
+    float k = v + (slow - .5) * .07 + (slow2 - .5) * .045 + (id - .5) * .045 * on * detail, high = smoothstep(.50, .76, k);
     vec3 c = mix(cBelly, cFlank, smoothstep(.09, .33, k)); c = mix(c, cUpper, smoothstep(.49, .69, k)); c = mix(c, cBack, smoothstep(.64, .85, k)); c = mix(c, vec3(.17, .185, .165), .8 * smoothstep(.815, .865, s));
-    c *= mix(vec3(1.), vec3(1.10, .97, .66), clamp(uScale.z * (.62 * smoothstep(.27, .20, s) * smoothstep(.15, .45, v) + .38 * smoothstep(.25, .5, v) * smoothstep(.85, .6, v)) * (.65 + .7 * slow), 0., 1.));
-    float rim = mix(1., shade / .62, on * mix(.26, .62, high));
-    c *= rim * (1. + on * detail * (id - .5) * mix(.20, .42, high)); c *= 1. - on * .20 * high * smoothstep(.96, .80, k) * detail * (.5 + .5 * cos(6.2832 * row));
+    c *= mix(vec3(1.), vec3(1.08, .98, .74), clamp(uScale.z * (.42 * smoothstep(.27, .20, s) * smoothstep(.15, .45, v) + .38 * smoothstep(.25, .5, v) * smoothstep(.85, .6, v)) * (.65 + .7 * slow), 0., 1.));
+    float rim = mix(1., shade / .62, on * mix(.28 + .24 * smoothstep(.12, .42, k), .70, high));
+    c *= rim * (1. + on * detail * (id - .5) * mix(.09, .26, high)); c *= 1. - on * .20 * high * smoothstep(.96, .80, k) * detail * (.5 + .5 * cos(6.2832 * row));
     // the lateral line, one tubed scale after another
-    float ll = exp(-row * row * 16.) * smoothstep(${GILL.toFixed(3)}, ${(GILL + .006).toFixed(3)}, s) * smoothstep(.875, .85, s), tube = .55 + .45 * cos(6.2832 * (col - .45)); c *= 1. - ll * mix(.30, .30 + .42 * tube, detail); slope.y += ll * detail * tube * -row * 1.6;
+    float ll = exp(-row * row * 14.) * smoothstep(${GILL.toFixed(3)}, ${(GILL + .006).toFixed(3)}, s) * smoothstep(.875, .85, s), tube = .55 + .45 * cos(6.2832 * (col - .45)); c *= 1. - ll * mix(.42, .34 + .36 * tube, detail); slope.y += ll * detail * tube * -row * 1.6;
     c *= 1. - uScale.w * step(.935, id) * on * detail * smoothstep(.60, .72, k) * .55;
     // this one's own markings
     float loose = textureLod(tScales, vec2(s * 1.35, v * .42) + uWear.z * .053, 3.).a, dots = textureLod(tScales, vec2(s * 3.4, v * 1.05) + uWear.z * .031, 2.).a, body = smoothstep(.22, .30, s);
-    float pepper = on * step(1. - uMarks.x * .30 * smoothstep(.30, .75, loose + .25 * high), id) * smoothstep(.34, .50, k); c *= 1. - .62 * pepper * mix(.4, 1., detail);
+    float pepper = on * step(1. - uMarks.x * .30 * smoothstep(.30, .75, loose + .25 * high), id) * smoothstep(.34, .50, k); c *= 1. - .40 * pepper * mix(.4, 1., detail);
     c *= 1. - .55 * uMarks.x * (1. - body) * smoothstep(.60, .74, dots) * smoothstep(.48, .66, v);
     c *= 1. - .40 * uMarks.y * body * smoothstep(.15, .85, sin(s * 41. + uWear.z + (slow2 - .5) * 9.) * .5 + .5) * smoothstep(.47, .72, k + (loose - .5) * .16);
-    c *= 1. - on * .26 * uMarks.z * smoothstep(.25, .95, cos(6.2832 * row)) * smoothstep(.30, .46, k) * smoothstep(.80, .60, k) * detail;
-    c *= mix(vec3(1.), vec3(1.12, 1., .58), uMarks.w * .7 * smoothstep(.285, .22, s) * smoothstep(.05, .13, s) * smoothstep(.12, .30, v) * smoothstep(.62, .42, v) * (.5 + loose));
+    c *= 1. - on * .32 * uMarks.z * smoothstep(.25, .95, cos(6.2832 * row)) * smoothstep(.30, .46, k) * smoothstep(.80, .60, k) * detail;
+    c *= mix(vec3(1.), vec3(1.08, 1., .72), uMarks.w * .5 * smoothstep(.285, .22, s) * smoothstep(.05, .13, s) * smoothstep(.12, .30, v) * smoothstep(.62, .42, v) * (.5 + loose));
     ${near ? 'c *= mark * (1. - lost * mix(.10, .03, high));' : ''}
     diffuseColor.rgb *= c * ${(1 / Math.pow((PLAIN / 255 + .055) / 1.055, 2.4)).toFixed(3)};
-    bassMetal *= .88 * smoothstep(.06, .30, k) * (1. - .72 * smoothstep(.60, .86, k)) ${near ? '* (1. - .35 * lost) * (1. - dull)' : ''};
-    bassRough += -.045 + on * ((id - .5) * .16 * detail + (1. - detail) * .06 + .07 * (1. - shade)); bassN.xy += slope * on * uScale.x; bassId = id; bassScaled = on * detail; bassCoat = vec3(k, slow, high);
+    bassMetal *= .70 * smoothstep(.12, .42, k) * (1. - .72 * smoothstep(.60, .86, k)) ${near ? '* (1. - .35 * lost) * (1. - dull)' : ''};
+    bassRough += -.045 + on * ((id - .5) * .16 * detail + (1. - detail) * .06 + .07 * (1. - shade)); bassN.xy += slope * on * uScale.x * mix(.45, 1., smoothstep(.10, .45, k)); bassId = id; bassScaled = on * detail; bassCoat = vec3(k, slow, high);
   } else if (vSkin.z < 1.5) { // the eye; one fish has a blind, milky one on the side that shows
     float blind = uWear.w * step(vSkin.w, 0.), r = length(vCell); vec3 milk = mix(vec3(.36, .42, .44), vec3(.20, .24, .26), smoothstep(.62, .35, length(vCell + vec2(.06, -.03)))) * (.9 + .25 * texture2D(tScales, vCell * .05).a); milk = mix(milk, vec3(.05), smoothstep(.86, 1., r));
     diffuseColor.rgb = mix(diffuseColor.rgb, milk, blind * .92); bassMetal *= 1. - blind;
@@ -139,28 +142,28 @@ const SKIN_NORMAL = `
   vec3 bT = normalize(vBack - normal * dot(normal, vBack)), bB = cross(bT, normal) * vSkin.w, bassSmooth = normal; normal = normalize(normal + bT * bassN.x + bB * bassN.y);
   vec3 toEye = normalize(vViewPosition);
   if (vSkin.z < .5) { // thin layers in the scales throw back blue, violet or gold as the angle changes
-    float f = dot(normal, toEye); vec3 film = .5 + .5 * cos(6.2832 * (vec3(0., .30, .62) + f * 1.7 + bassId * .32 + bassCoat.y * .22)); diffuseColor.rgb *= 1. + (film - .5) * (.08 + .10 * bassScaled) * (.35 + bassMetal);
-    diffuseColor.rgb *= 1. + bassScaled * bassMetal * .55 * pow(bassId, 6.);
+    float f = dot(normal, toEye); vec3 film = .5 + .5 * cos(6.2832 * (vec3(0., .30, .62) + f * 1.7 + bassId * .14 + bassCoat.y * .34)); diffuseColor.rgb *= 1. + (film - .5) * (.08 + .10 * bassScaled) * (.35 + bassMetal);
+    diffuseColor.rgb *= 1. + bassScaled * bassMetal * .40 * pow(bassId, 6.);
   }`;
 // the wet coat: slime that half follows the scales, beads of water once it is out of the sea, and the eye's clear dome
 const COAT_NORMAL = `
-  if (vSkin.z > .5 && vSkin.z < 1.5) clearcoatNormal = normalize(bassSmooth + (bT * vCell.x + bB * vCell.y) * .85);
+  if (vSkin.z > .5 && vSkin.z < 1.5) { vec3 dome = bT * vCell.x + bB * vCell.y; clearcoatNormal = normalize(bassSmooth + dome * 1.15); normal = normalize(bassSmooth + dome * .6); }
   else { clearcoatNormal = normalize(mix(bassSmooth, normal, .42)); 
-    if (uLie.x > .01 && vSkin.z < .5) for (int i = 0; i < 2; i++) { vec2 g = vec2(vSkin.x, vSkin.y * .27) * (i == 0 ? 36. : 95.) + float(i) * 7.3, c = floor(g); vec3 h = fract(sin(vec3(dot(c, vec2(127.1, 311.7)), dot(c, vec2(269.5, 183.3)), dot(c, vec2(419.2, 371.9)))) * 43758.5453);
-      float size = .10 + .20 * h.z * h.z; vec2 e = (g - c - .32 - .36 * h.xy) / size; e.x *= .82; float r = dot(e, e), px = fwidth(g.x) / size; if (h.z > .42 && r < 1. && px < .8) { float a = uLie.x * smoothstep(.35, .7, dot(bassSmooth, toEye)) * smoothstep(1., .75, r) * smoothstep(.8, .3, px); vec3 bead = normalize(bassSmooth + (bT * e.x + bB * e.y) * .62);
-        clearcoatNormal = normalize(mix(clearcoatNormal, bead, a)); normal = normalize(mix(normal, bassSmooth, a * .6)); diffuseColor.rgb *= 1. + a * (.22 * (e.y * -.8 + e.x * .3) - .05 * smoothstep(.4, 1., r)); } } }`;
+    if (uLie.x > .01 && vSkin.z < .5) for (int i = 0; i < 2; i++) { vec2 g = vec2(vSkin.x, vSkin.y * .27) * (i == 0 ? 74. : 130.) + float(i) * 7.3, c = floor(g); vec3 h = fract(sin(vec3(dot(c, vec2(127.1, 311.7)), dot(c, vec2(269.5, 183.3)), dot(c, vec2(419.2, 371.9)))) * 43758.5453);
+      float size = .10 + .20 * h.z * h.z; vec2 e = (g - c - .32 - .36 * h.xy) / size; e.x *= .82; float r = dot(e, e), px = fwidth(g.x) / size; if (h.z > .62 && r < 1. && px < .8) { float a = uLie.x * smoothstep(.35, .7, dot(bassSmooth, toEye)) * smoothstep(1., .75, r) * smoothstep(.8, .3, px); vec3 bead = normalize(bassSmooth + (bT * e.x + bB * e.y) * .62);
+        clearcoatNormal = normalize(mix(clearcoatNormal, bead, a)); normal = normalize(mix(normal, bassSmooth, a * .6)); diffuseColor.rgb *= 1. + a * (.12 * (e.y * -.8 + e.x * .3) - .05 * smoothstep(.4, 1., r)); } } }`;
 export function skinMaterial(maps, uniforms, near) {
   uniforms.tData.value = maps.data; uniforms.tScales.value = maps.scales;
   const m = near ? new THREE.MeshPhysicalMaterial({ map: maps.map, roughness: 1, metalness: 1, clearcoat: .8, clearcoatRoughness: .09 }) : new THREE.MeshStandardMaterial({ map: maps.map, roughness: 1, metalness: 1 });
   return extend(murk(m, { vertex: place(false, false), head: HEAD + SKIN, uniforms }), near ? 'bass' : 'bassfar', s => {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + SKIN_HEAD).replace('#include <map_fragment>', skinColour(near))
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(bassRough, .06, 1.);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = clamp(bassMetal, 0., 1.);')
-      .replace('#include <normal_fragment_maps>', SKIN_NORMAL).replace('#include <clearcoat_normal_fragment_maps>', near ? COAT_NORMAL : '');
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>' + (near ? '\nif (vSkin.z > .5 && vSkin.z < 1.5) material.clearcoatRoughness = .035;\nif (vSkin.z > 1.5) material.clearcoat *= .35;' : '')).replace('#include <normal_fragment_maps>', SKIN_NORMAL).replace('#include <clearcoat_normal_fragment_maps>', near ? COAT_NORMAL : '');
   });
 }
 // ---- the fins ----
 const FIN_CUT = `{ float id = vFin.x, u = vFin.y, v = vFin.z, e = 1.;
-  float torn = .5 + .3 * sin(u * 61. + uWear.z) + .2 * sin(u * 143. + uWear.z * 2.3); e -= uWear.x * torn * torn * 1.6;
+  float torn = .5 + .3 * sin(u * 61. + uWear.z) + .2 * sin(u * 143. + uWear.z * 2.3); e -= uWear.x * torn * torn * 1.1;
   if (id < .5) e -= uWear.y * smoothstep(.60, .86, u) * (.10 + .34 * pow(.5 + .5 * sin(u * 88. + 1.), 2.) + .16 * sin(u * 37.));
   for (int i = 0; i < 5; i++) { vec4 n = uNicks[i]; if (abs(id - n.x) < .5) { float w = abs(u - n.y + .012 * sin(v * 23. + n.y * 40.)) / n.z; e = min(e, 1. - n.w * (1. - w * w * w)* step(w, 1.)); } }
   diffuseColor.a *= clamp((e - v) / max(fwidth(v), 1e-4) + .5, 0., 1.); diffuseColor.rgb *= cFin; }`;
@@ -199,8 +202,8 @@ export function paintFins() {
     tile(FIN_UV.anal, (w, h) => rays(w, h, 12, '206,202,186', [[0, .96, '214,212,200'], [.35, .66, '198,197,184'], [1, .46, '180,180,166']], { thick: .24, ragged: .06, first: 1, mottle: '90,92,84' }));
     tile(FIN_UV.spiny, (w, h) => { const m = g.createLinearGradient(0, 0, 0, h); m.addColorStop(0, 'rgba(120,126,116,.88)'); m.addColorStop(.45, 'rgba(136,142,130,.52)'); m.addColorStop(1, 'rgba(78,84,80,.62)'); g.fillStyle = m; g.fillRect(0, 0, w, h); // skin slung between spines, creased along its folds
       for (let i = 0; i < 700; i++) { g.strokeStyle = `rgba(${r() < .6 ? '46,52,48' : '218,220,206'},${.04 + r() * .10})`; g.lineWidth = .6 + r() * 1.8; const x = r() * w, y = r() * h, l = 20 + r() * 110; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + (r() - .5) * 14, y + l * .5, x + (r() - .5) * 26, y + l); g.stroke(); }
-      for (let i = 0; i < 9; i++) { const x = i / 8 * w * .976 + .012 * w, s = g.createLinearGradient(x - 26, 0, x + 26, 0); s.addColorStop(0, 'rgba(150,154,142,0)'); s.addColorStop(.5, 'rgba(150,154,142,.6)'); s.addColorStop(1, 'rgba(150,154,142,0)'); g.fillStyle = s; g.fillRect(x - 26, 0, 52, h); }
-      g.fillStyle = 'rgb(206,206,190)'; g.fillRect(w * .0585, h * .30, w * .008, h * .4); });
+      for (let i = 0; i < 9; i++) { const x = (.030 + i * .119) * w, s = g.createLinearGradient(x - 26, 0, x + 26, 0); s.addColorStop(0, 'rgba(150,154,142,0)'); s.addColorStop(.5, 'rgba(150,154,142,.6)'); s.addColorStop(1, 'rgba(150,154,142,0)'); g.fillStyle = s; g.fillRect(x - 26, 0, 52, h); }
+      g.fillStyle = 'rgb(206,206,190)'; g.fillRect(w * .002, 0, w * .025, h); });
     tile(FIN_UV.pec, (w, h) => rays(w, h, 15, '186,180,154', [[0, 1, '176,174,154'], [.16, .90, '168,164,142'], [.5, .70, '158,154,132'], [1, .52, '142,140,122']], { split: [.26, .6], thick: .24, ragged: .05, first: 1, mottle: '96,92,74' }));
     tile(FIN_UV.pale, (w, h) => rays(w, h, 6, '226,222,208', [[0, .97, '232,230,220'], [.5, .74, '220,217,204'], [1, .5, '208,205,192']], { split: [.3, .6], thick: .26, ragged: .06, first: 1, mottle: '120,118,106' }));
   });

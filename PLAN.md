@@ -1,11 +1,6 @@
 # Plan: more locations
 
-Built so far: Menai Strait (bass), St Martin's Point, Guernsey (mackerel), Norfolk Broads (pike), Off Falmouth (bluefin tuna). None of what follows has been started.
-
-**To do**, all asked for on 26 December 2026:
-
-- More detailed pollack and bass models: scales, fins, gill covers, mouth.
-- Guernsey's scenery, so that a local would know it: St Martin's Point and its lighthouse, causeway, cliffs and offshore rocks, worked from photographs and maps.
+Built so far: Menai Strait (bass), St Martin's Point, Guernsey (pollack), Norfolk Broads (pike), Off Falmouth (bluefin tuna). None of what follows has been started.
 
 ## What earns a place
 - You do something the other locations don't ask of you, all the time the line is out.

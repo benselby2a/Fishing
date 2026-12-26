@@ -19,6 +19,7 @@ const words = (g, text, x, y, font, colour) => { g.fillStyle = colour; g.font = 
 function form(b, f) {
   let ring, eye;
   if (!b.shape) { const grow = growOf(f); ring = s => { const [up, down, w] = grow(s), q = shape(s), top = q.mid + (skin(s, 1)[1] - q.mid) * up, low = q.mid + (skin(s, 0)[1] - q.mid) * down; return { mid: (top + low) / 2, h: (top - low) / 2, w: max(...[.4, .5, .6].map(v => skin(s, v)[2])) * w, z: b.bend(s).z }; }; eye = [EYE.s, EYE.y, EYE.r]; }
+  else if (b.eye) { ring = s => ({ ...b.shape(s), z: b.bend(s).z }); eye = b.eye; }
   else { const g = b.group.children[0].geometry, P = g.attributes.position, T = g.attributes.aFish, k = b.group.scale.y / b.group.scale.x, rows = new Map(), look = [1, -1, 1, -1];
     for (let i = 0; i < P.count; i++) { const kind = T.getZ(i), s = .5 - P.getX(i), y = P.getY(i) * k, z = P.getZ(i) * k; if (kind === 0) { const r = rows.get(s) || rows.set(s, { s, top: -1, low: 1, w: 0 }).get(s); r.top = max(r.top, y); r.low = min(r.low, y); r.w = max(r.w, z); } else if (kind === 2) { look[0] = min(look[0], s); look[1] = max(look[1], s); look[2] = min(look[2], y); look[3] = max(look[3], y); } }
     const list = [...rows.values()].sort((a, b) => a.s - b.s); eye = [(look[0] + look[1]) / 2, (look[2] + look[3]) / 2, (look[1] - look[0]) / 2];
@@ -118,22 +119,10 @@ export const PIKE_PROPS = {
   'Mad-Eye Moody': { make: () => all(at(flask(), -.63, 0, .02, .28, 1.2)), wear: falseEye },
   'Professor McGonagall': { make: () => all(at(biscuits(), -.68, 0, 0, 0, 1.1)), wear: (b, f) => witchHat(form(b, f)) },
   'Albus Dumbledore': { make: () => all(at(socks(), -.665, 0, 0, 0, 1.2)), wear: (b, f) => { const F = form(b, f); return all(specs(F, { half: true, r: .027, frame: 0xd6a94e, shiny: 1 }), beard(F, 0xdfe3e6, { long: .195, from: .035, to: .205, tipS: .125, high: -.1, spread: .05 })); } },
-  'Rubeus Hagrid': { make: () => all(at(umbrella(), -.685, .002, -.05, 0, 1.0, -.50)), wear: (b, f) => beard(form(b, f), 0x4a2a14, { long: .150, from: .045, to: .25, tipS: .15, high: .55, n: 6500, thick: .0017, spread: .10, keep: .55 }) },
+  'Hagrid': { make: () => all(at(umbrella(), -.685, .002, -.05, 0, 1.0, -.50)), wear: (b, f) => beard(form(b, f), 0x4a2a14, { long: .150, from: .045, to: .25, tipS: .15, high: .55, n: 6500, thick: .0017, spread: .10, keep: .55 }) },
   'Lord Voldemort': { make: () => all(at(snake(), -.665, 0, .02, 0, 1.15)) },
 };
 
-const spots = () => { const t = picture(1024, 256, (g, w, h) => { g.fillStyle = '#d9a55a'; g.fillRect(0, 0, w, h); for (let y = 0; y < 4; y++) for (let i = 0; i < 14; i++) for (const o of [0, w, -w]) { const x = o + (i + (y % 2) * .5) * w / 14 + sin(i * 7 + y * 3) * 7, Y = (y + .5) * h / 4 + sin(i * 5 + y) * 5, r = 20 + 5 * sin(i * 3 + y * 2); g.fillStyle = '#a8662a'; g.beginPath(); g.arc(x, Y, r * .7, 0, 7); g.fill(); g.strokeStyle = '#2a170c'; g.lineWidth = 11; for (let k = 0; k < 3; k++) { const a = i + y * 2 + k * 2.1; g.beginPath(); g.arc(x, Y, r, a, a + 1.35); g.stroke(); } } }); return t; };
-function pillbox(F) { const side = wool(0xffffff, { map: spots(), sheen: 1 }), top = wool(0xffffff, { map: spots(), sheen: 1 }); top.map.wrapS = top.map.wrapT = THREE.RepeatWrapping; top.map.repeat.set(.42, 1.5);
-  const o = group([new THREE.CylinderGeometry(.054, .057, .048, 64, 1, true), side, 0, .024], [sheet(48, 10, (u, v) => { const a = u * 2 * PI, r = .054 * sin(v * PI / 2); return [cos(a) * r, .048 + .008 * cos(v * PI / 2), sin(a) * r]; }, { uv: (u, v) => [.5 + .5 * cos(u * 2 * PI) * v, .5 + .5 * sin(u * 2 * PI) * v] }), top], [ring(.0565, .0030), mat(0x1c120c, { roughness: .6 }), 0, .004, 0, PI / 2]); o.scale.z = .86; return perch(F, .185, o, .02, .012); }
-function pearls(F) { const g = new THREE.Group(), m = china(0xfbf6ec); for (let i = 0; i < 54; i++) { const a = i / 54 * 2 * PI, p = F.on(.285 + .016 * sin(a), a, .007); g.add(...group([ball(.0088, 16, 12), m, p.x, p.y, p.z]).children); } return g; }
-function gin() {
-  const lemon = printed(256, 256, (g, w) => { g.fillStyle = '#f5d52a'; g.fillRect(0, 0, w, w); g.fillStyle = '#fdf6d0'; g.beginPath(); g.arc(128, 128, 112, 0, 7); g.fill(); g.fillStyle = '#f3dc5a'; for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; g.beginPath(); g.moveTo(128 + cos(a) * 14, 128 + sin(a) * 14); g.arc(128, 128, 100, a - .32, a + .32); g.fill(); } }, { roughness: .4 }), ice = glassy(0xf4fbff, .55);
-  return group([lathe([[0, .012], [.036, .012], [.0405, .078], [0, .078]], 48), glassy(0xbfe0ea, .45)], [lathe([[0, 0], [.037, 0], [.039, .006], [.0445, .115], [.0425, .115], [.0375, .014], [0, .011]], 56), glassy(0xe4f1f5, .38)], [ring(.0435, .0011), glassy(0xffffff, .8), 0, .115, 0, PI / 2], [box(.024, .024, .024), ice, -.012, .066, .006, .4, .5, .3], [box(.022, .022, .022), ice, .014, .070, -.006, .2, 1.1, .5], [cyl(.026, .026, .0045, 40), lemon, .040, .114, .008, PI / 2, 0, .2]);
-}
-function briefcase() {
-  const hide = mat(0x8a4a20, { roughness: .42, clearcoat: .5, bumpMap: weave(), bumpScale: .3 }), dark = mat(0x5e2f12, { roughness: .5, clearcoat: .4 }), g = group([slab(rounded(.27, .185, .016), .058, .006), hide, 0, .006], [slab(rounded(.274, .189, .018), .006, .003), dark, 0, .003, .004], [tube([V(-.036, .196, 0), V(-.034, .222, 0), V(0, .230, 0), V(.034, .222, 0), V(.036, .196, 0)], .0066, { seg: 14, smooth: 34 }), dark]);
-  for (const x of [-.036, .036]) g.add(...group([box(.014, .008, .018), brass(), x, .1985, 0]).children); for (const x of [-.085, .085]) g.add(...group([slab(rounded(.030, .030, .004), .003, .002), brass(), x, .150, .037], [cyl(.0055, .0055, .010, 20), brass(), x, .160, .040, PI / 2]).children); for (const x of [-1, 1]) for (const y of [.012, .185]) g.add(...group([ball(.014).scale(1, 1, 2.5), dark, x * .127, y, 0]).children); return g;
-}
 function feltHat(F, s, { felt = 0x6b4a2e, ribbon = 0x1d1a1a, high = .050, r = .050, brim = .078, curl = .012, dent = .010, droop = 0, sag = 0, tilt = 0, sink = .012 } = {}) {
   const m = wool(felt, { bumpScale: .3 }), shape = geo => { const P = geo.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), q = hypot(x, z), up = max(0, y / high), a = Math.atan2(z, x); P.setY(i, y - (q > r ? droop * (q - r) * max(0, cos(a)) * 8 : 0) - sag * up * (.5 + .5 * sin(a * 3 + 1)) - (up > .9 && dent > .012 ? dent * Math.exp(-((z / .014) ** 2)) : 0)); P.setZ(i, z * .84); } geo.computeVertexNormals(); return geo; };
   const crown = [[r, .002], [r * 1.0, high * .3], [r * .95, high * .8], [r * .92, high * .96], [r * .84, high], [r * .74, high * .985]]; if (dent > .012) for (let i = 1; i <= 10; i++) crown.push([r * .74 * (1 - i / 10), high]); else crown.push([r * .66, high - dent], [r * .3, high - dent], [0, high - dent * .8]);
@@ -207,8 +196,6 @@ function van() {               // a little three-wheeler, its nose the same way 
   for (const k of [1, -1]) put([tube([V(-.135, .188, k * .040), V(.008, .188, k * .040)], .0024), chrome], ...[-.125, -.06, 0].map(x => [cyl(.0018, .0018, .018, 8), chrome, x, .180, k * .040])); for (let i = 0; i < 6; i++) put([tube([V(-.130 + i * .026, .188, -.040), V(-.130 + i * .026, .188, .040)], .0016), chrome]); put([slab(rounded(.075, .036, .005), .046, .003), mat(0x6e3f20, { roughness: .6 }), -.080, .194, 0], [box(.007, .042, .054), mat(0x3d2210), -.102, .212, 0], [box(.007, .042, .054), mat(0x3d2210), -.058, .212, 0]); return g;
 }
 export const REEF_PROPS = {
-  'Marlene': { make: () => all(at(gin(), -.63, 0, .02, 0, 1.45)), wear: (b, f) => { const F = form(b, f); return all(pillbox(F), pearls(F)); } },
-  'Cassandra': { make: () => all(at(briefcase(), -.665, 0, 0, .18, 1.02)) },
   'Mickey Pearce': { wear: (b, f) => feltHat(form(b, f), .175, { felt: 0x3a3f4a, ribbon: 0x111216, tilt: .02 }) },
   'Raquel': { make: () => all(at(spotlight(), -.70, 0, -.02, 0, 1.0), at(star(), .36, 0, .06, 0, 1.0)), wear: boa },
   'Rodney': { make: () => all(at(certificate(), -.675, 0, 0, .14, 1.25), rest(at(palette(), .37, 0, .06, 0, .84, 0, -.30))), wear: jacket },

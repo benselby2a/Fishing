@@ -1,4 +1,4 @@
-# Christmas Bass Challenge: how the parts fit
+# Christmas Fish Challenge: how the parts fit
 
 First person 3D sea bass lure fishing from the rocks of the Menai Strait, North Wales, between Anglesey and the mainland. You stand on a rock ledge on the
 Anglesey side: Church Island and its tiny chapel (St Tysilio's) to the west, the Swellies' rocks in front, Telford's suspension bridge (1826) to the east, wooded banks
@@ -39,7 +39,7 @@ buildScenery({ renderer, scene, camera, quality }) -> {
 ```
 Layer 0 is reflected in the water; put things on layer 1 to leave them out (the main camera sees both).
 ## js/museum.js, js/museumtext.js
-Local history, opened from the logbook: three labels on the Strait and a glass case for each of `FAMOUS`, then the eight pike of the Broads, named after people from Harry Potter (`PIKES` in `places/pikelegends.js`: three about in each game, which only take on the figure of eight, each to its own beat), and the nine pollack of St Martin's Point, from Only Fools and Horses (`places/reeflegends.js`: three about in each game, each wanting its own pace). Weight, age (`ageOf`), haunt and lure come from the rules; the rest is in `museumtext.js`. The pictures in `pics/`, each fish with its belongings (`tools/legendprops.mjs`), are made by `node tools/legends.mjs`: run it again if the bass or pike model, `FAMOUS` or `PIKES` changes. The pictures are all fetched as the logbook opens, and asked for again if they fail.
+Local history, opened from the logbook: three labels on the Strait and a glass case for each of `FAMOUS`, then the eight pike of the Broads, named after people from Harry Potter (`PIKES` in `places/pikelegends.js`: three about in each game, which only take on the figure of eight, each to its own beat), and the seven pollack of St Martin's Point, from Only Fools and Horses (`places/reeflegends.js`: three about in each game, each wanting its own pace). Weight, age (`ageOf`), haunt and lure come from the rules; the rest is in `museumtext.js`. The pictures in `pics/`, each fish with its belongings (`tools/legendprops.mjs`), are made by `node tools/legends.mjs`: run it again if the bass or pike model, `FAMOUS` or `PIKES` changes. The pictures are all fetched as the logbook opens, and asked for again if they fail.
 
 ## js/bassmodel.js, js/tackle.js, js/lures.js, js/ledge.js
 ```
@@ -77,7 +77,7 @@ Tests: `node tests/fish.test.mjs`, `node tests/game.test.mjs`, `node tests/input
 The game restarts itself for a new version (`js/update.js`). It only notices one if `js/version.js` has changed, so run `node tools/stamp.mjs` before every commit; `tests/update.test.mjs` fails if you forget.
 
 ## Lures and famous fish
-`LURES` in `js/bass.js` gives each lure `draw`, `set` and `keep` out of 5 (9 in all); the bars on the lure list are these, and `POWER` and `grip` in `js/fight.js` are what they do. `FAMOUS` holds the named fish, all over 8 lb: two are about on any trip and three on a daily challenge, Big Ben now and then. New ones go at the end of the list, with a line each in `gametext.js` (twice), `museumtext.js` and `ranks.js`, and a picture. Bearded Matt’s goatee (`js/beard.js`) goes on with the hat.
+`LURES` in `js/bass.js` gives each lure `draw`, `set` and `keep` out of 5 (9 in all); the bars on the lure list are these, and `POWER` and `grip` in `js/fight.js` are what they do. `FAMOUS` holds the named fish, all over 8 lb: two are about on any trip and three on a daily challenge, Big Ben now and then. New ones go at the end of the list, with a line each in `gametext.js` (twice), `museumtext.js` and `ranks.js`, and a picture.
 
 ## places/ (away from the Menai Strait)
 A location (`js/scenarios.js`) has its own fish, way of playing and scores; a swim is a spot within one, and only the Menai Strait has more than one. The main menu asks for the location, then the swim; neither can be changed once fishing.
@@ -111,6 +111,8 @@ Nothing in `js/` knows about it, and it only imports from `js/`, so work here ne
 - The tutorial’s first step lights one arrow at a time (`toward` in `js/tutorial.js`), with a green circle on the water and a dashed arrow to it from the ring; for the cast the arrow runs from the rod. The button a step wants is lit in orange. One twitch is enough.
 - Bites on the daily challenge (`LUCK`, `sureOf`, `owed` in `js/daily.js`): somebody average gets at least one on 90 days in 100, two on 50, three on 25. The day’s luck is the same for all; neat casting takes it further, and after a very neat cast it is the best of the ordinary bass that comes.
 - The challenge follows the Menai Strait's step by step, with the main game's own card (`showTips`), countdown (`ui.casts`), help (`ui.guide`), summary (`result` in `js/menu.js`) and high scores. The biggest fish counts everywhere. `runOf`, `saveRun` and `dayEntry` in `js/challenge.js` keep each cast as it is made; `js/dayout.js` says how it went. Free trips have no end.
+- St Martin's Point is drawn from the real place (`martinsland.js`, `martinsview.js`): EU-DEM heights for the head, map positions for the light and path, photographs for the point. You look north-west, so the Pea Stacks and Icart are to the left, Castle Cornet, Jethou and Herm to the right. `at(E, N)` turns metres east and north of the lighthouse into the game's x and z. The rules know nothing of it: they still use the simple shore in `martins.js`, far out of casting range.
+- The pollack is `pollack.js`, `pollackskin.js` and `pollackfins.js`; the pike `pikemodel.js`, `pikeskin.js` and `pikefins.js`. `createFish` in `fishes.js` picks.
 - Guernsey is kept as hard as the Menai Strait by `tools/compare.mjs`: the same three anglers play a year of challenges at both. Bites, strikes that hold, fish landed and named fish should come out close. A strike slips one time in ten, and ordinary pollack over 11 lb are rare.
 - A missed bite leaves the lure in the water. The distance on screen only ever means how far out, starting a fight from what the lure read.
 - A fish landed goes through `places/haul.js`: on the measuring mat (`buildMat` and `layOn` in `js/ledge.js`, `js/matcam.js` for the camera and the picture) in its hat, the card (`places/haulcard.js`), 'Post my fish', and back into the water. `recordAway` in `js/save.js` keeps it in `log.trips`, apart from the bass. In tests `run()` skips all this unless told `'keep'`.

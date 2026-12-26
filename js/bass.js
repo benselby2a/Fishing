@@ -28,13 +28,11 @@ const KEEN = { notice: 1.05, near: 1.75, gain: .85 };
 // how well the lure must be worked before a bass of this weight wants it: anything will do for a small one, the big ones have seen it all
 export const needs = (w, ease = 0) => .26 + .017 * Math.min(w, 5) + .3 * smooth(5, 8.5, w) + .017 * Math.max(0, w - 9) - (w < 5 ? .1 * ease : 0);
 // the ones everybody on the Strait knows. One of tier 0 and one of tier 1 are about on any trip; tier 2, the biggest, only sometimes and in low light. Add new ones at the end: a
-// fish's place in the list gives it its looks, and the first SEVEN are the ones there were before Boxing Day 2026 (see daily.js)
-export const SEVEN = 7, FAMOUS = [
+// fish's place in the list gives it its looks
+export const FAMOUS = [
   { w: 10.4, name: 'Cheeky Charlie', area: 2, likes: 'shad', tier: 0 }, { w: 11.2, name: 'Jumping Jojo', area: 1, likes: 'minnow', tier: 0 }, { w: 12, name: 'Tall Paul', area: 2, likes: 'metal', tier: 0 },
   { w: 13.2, name: 'Mighty Jude', area: 2, likes: 'soft', tier: 1 }, { w: 14, name: 'Terrible Trevor', area: 2, likes: 'metal', tier: 1 }, { w: 15.2, name: 'Fierce Louise', area: 1, likes: 'surface', tier: 1 },
   { w: 18, name: 'Big Ben', area: 1, likes: 'surface', by: 1.5, tier: 2 },
-  { w: 8.4, name: 'Aunty Soup', area: 0, likes: 'soft', tier: 0 }, { w: 9.2, name: 'Galloping Katie', area: 0, likes: 'surface', tier: 0 }, { w: 9.8, name: 'Viking Sofie', area: 0, likes: 'minnow', tier: 0 },
-  { w: 11, name: 'Bearded Matt', area: 1, likes: 'shad', tier: 0 }, { w: 12.6, name: 'Unstoppable Keena', area: 2, likes: 'metal', tier: 1 }, { w: 16, name: 'Big John', area: 1, likes: 'shad', tier: 1 },
 ].map((f, i) => ({ ...f, face: 101 + i * 13 }));
 const FISH = [ null, null,        // two of the famous; then the good ones. The rest are ordinary
   { w: 9, area: 2, by: 1.2 }, { w: 7.8, area: 1, by: 1.8 }, { w: 6.8, area: 0, by: 1.6 },

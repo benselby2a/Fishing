@@ -13,9 +13,6 @@ export const GAME = {
     charlie: ['Cheeky Charlie', 'About 10 lb. Hangs round the bridge, and can’t leave a shad alone'], jojo: ['Jumping Jojo', 'About 11 lb. Patrols the Swellies. Likes a minnow, and hates being hooked'],
     paul: ['Tall Paul', 'About 12 lb and very long. Keeps to the bridge. Falls for a metal spoon'], jude: ['Mighty Jude', 'About 13 lb. Under the bridge. Wants a soft sandeel, nicely worked'],
     trevor: ['Terrible Trevor', 'About 14 lb, scarred and bad-tempered. Under the bridge, after a metal spoon'], louise: ['Fierce Louise', 'About 15 lb. Runs the Swellies. Smashes lures off the top'],
-    soup: ['Aunty Soup', 'About 8 lb. Keeps to the shallows by Church Island. A soft sandeel, slowly'], katie: ['Galloping Katie', 'About 9 lb. Laps Church Island at speed. Likes a surface lure'],
-    sofie: ['Viking Sofie', 'About 10 lb. Settled by Church Island. Likes a minnow'], matt: ['Bearded Matt', 'About 11 lb. Lurks behind the Swellies’ pinnacles. Likes a shad'],
-    keena: ['Unstoppable Keena', 'About 13 lb. Works the bridge. Takes a metal spoon, and then the line'], john: ['Big John', 'About 16 lb. The Swellies’ second biggest. Likes a shad'],
     ben: ['Big Ben', 'About 18 lb, and the biggest of all. Seen some dawns and evenings at the Swellies, more often by regulars. Takes off the top'],
   },
   good: 'Good cast', short: 'Dropped short', long: 'Gone long',
@@ -28,8 +25,6 @@ export const GAME = {
   famousFish: {
     'Cheeky Charlie': 'Follows a paddletail shad right in, then thinks better of it.', 'Jumping Jojo': 'Hits a minnow on the pause, then spends the fight in the air.', 'Tall Paul': 'Long, lean and quick. Chases a metal spoon.',
     'Mighty Jude': 'Sits tight to cover and won’t be hurried. Fond of a soft sandeel, slowly.', 'Terrible Trevor': 'Goes straight for the rocks. Has a weakness for metal spoons.', 'Fierce Louise': 'Smashes surface lures, and usually the line as well.',
-    'Aunty Soup': 'Won’t be rushed. Offer a soft sandeel, slowly.', 'Galloping Katie': 'Off at a gallop once hooked. Comes up for a surface lure.', 'Viking Sofie': 'Polite, until hooked. Partial to a minnow.',
-    'Bearded Matt': 'Look for the goatee. Follows a paddletail shad.', 'Unstoppable Keena': 'Pulls like a tractor. Takes a metal spoon.', 'Big John': 'Second only to Big Ben. Likes a paddletail shad, and never swims alone.',
     'Big Ben': 'The biggest on the Strait. Low light, a surface lure and a steady nerve.',
   },
   on: 'Fish on', famous: 'Easy does it. Everyone wants this one.', slipped: 'Didn’t take hold', slippedMore: 'Keep winding. It may come again.', early: 'Too soon', earlyMore: 'Wait for the thump',

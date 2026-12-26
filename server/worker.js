@@ -1,4 +1,4 @@
-// The Christmas Bass Challenge high score board: one Durable Object holding a few small tables. Rules for what may go in are the game's own (js/boardrules.js).
+// The Christmas Fish Challenge high score board: one Durable Object holding a few small tables. Rules for what may go in are the game's own (js/boardrules.js).
 //   GET  /scores?day=2026-12-24  ->  { day: [{ name, oz, lure, spot, scenario, fish, ts, n, total }], all: [...], places: { menai: { ..., ts } }, days: ['2026-12-24', ...], top: { reef: { pollack: [...], bass: [...], legend: [...] } } }
 //        days: every day with a score on it, oldest first. day and all: the best of each name, heaviest first. places: the biggest ever at each place in js/scenarios.js that has had one
 //        away from the Menai Strait oz is points, as js/scenarios.js has it, and there is no all-time table, only the biggest at the place

@@ -1,4 +1,4 @@
-// The Christmas Bass Challenge high score board, on Cloudflare. The game itself is on GitHub Pages, not here.
+// The Christmas Fish Challenge high score board, on Cloudflare. The game itself is on GitHub Pages, not here.
 {
   "name": "menai-bass-scores",
   "main": "worker.js",

@@ -12,8 +12,8 @@ try {
   await until('!!document.querySelector(".toast.in")', 'shows who is winning');
   // the museum's pictures all come without scrolling to them, one that failed twice included
   let failed = 0; await p.route('**/pics/tall-paul.webp*', r => failed++ < 2 ? r.abort() : r.continue());
-  await p.locator('[data-go=log]').click(); await p.locator('[data-museum]').click(); await until('(l => l.length === 13 && l.every(i => i.naturalWidth === 880))([...document.querySelectorAll(".exhibit img")])', 'shows every legend');
-  for (const [r, n] of [['broads', 8], ['reef', 9]]) { await p.locator(`[data-region=${r}]`).click(); await until(`(l => l.length === ${n} && l.every(i => i.naturalWidth === 880))([...document.querySelectorAll('.exhibit img')])`, 'shows the legends of ' + r); }
+  await p.locator('[data-go=log]').click(); await p.locator('[data-museum]').click(); await until('(l => l.length === 7 && l.every(i => i.naturalWidth === 880))([...document.querySelectorAll(".exhibit img")])', 'shows every legend');
+  for (const [r, n] of [['broads', 8], ['reef', 7]]) { await p.locator(`[data-region=${r}]`).click(); await until(`(l => l.length === ${n} && l.every(i => i.naturalWidth === 880))([...document.querySelectorAll('.exhibit img')])`, 'shows the legends of ' + r); }
   assert(failed > 2); bad.splice(0, bad.length, ...bad.filter(m => !/ERR_FAILED/.test(m))); await p.locator('.panel.museum [data-close]').click();
   await p.getByRole('button', { name: /go fishing/i }).click();
   assert.equal(await p.locator('[data-loc]').count(), 3, 'Falmouth is not finished'); await p.locator('[data-loc=broads]').click(); assert(!await p.locator('[data-place=bridge]').isVisible(), 'no swims to choose on the Broads'); await p.locator('[data-loc=menai]').click(); await p.locator('[data-place=bridge]').click(); await p.locator('[data-time=dawn]').click(); await p.locator('[data-lure=soft]').click(); await p.locator('[data-start]').click(); await until('game.mode === "aim"', 'reaches aim'); await p.waitForSelector('.panel.tips'); await p.locator('.tips [data-close]').click(); await p.waitForTimeout(700);

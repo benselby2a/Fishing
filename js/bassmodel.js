@@ -3,12 +3,12 @@
 import * as THREE from '../lib/three.module.min.js';
 import { clamp, lerp, smooth, mulberry } from './strait.js';
 import { flip, join, sheet, tube } from './modelkit.js';
-import { COLS, END, EYE, EYE_UV, GILL, H, LIP_UV, MOUTH, MOUTH_UV, W, gill, lineAt, mouthY, paintSkin, shape, skin, uvBody, vAt } from './bassskin.js';
+import { COLS, END, EYE, EYE_UV, GILL, H, LIP_UV, MOUTH, MOUTH_UV, PLATE, W, gill, lineAt, mouthY, paintSkin, plateAt, shape, skin, uvBody, vAt } from './bassskin.js';
 import { FIN_UV, finMaterial, lookOf, paintFins, skinMaterial, skinShadow, uniformsOf } from './bassdetail.js';
 
 const seam = s => s <= MOUTH.end ? vAt(s, mouthY(s)) : lerp(vAt(MOUTH.end, mouthY(MOUTH.end)), .42, smooth(0, .12, s - MOUTH.end));
 const jaw = s => smooth(.170, .080, s);                    // how much of the lower jaw's swing the skin takes
-const under = s => .0068 * smooth(.09, 0, s);              // the lower jaw sticks out a little
+const under = s => .0052 * smooth(.09, 0, s);              // the lower jaw sticks out a little
 const attr = (g, name, size, fn) => { const p = g.attributes.position, a = new Float32Array(p.count * size); for (let i = 0; i < p.count; i++) { const v = fn(p.getX(i), p.getY(i), p.getZ(i), i); size > 1 ? a.set(v, i * size) : a[i] = v; } g.setAttribute(name, new THREE.BufferAttribute(a, size)); return g; };
 const inside = g => { flip(g); const n = g.attributes.normal; for (let i = 0; i < n.count * 3; i++) n.array[i] *= -1; return g; };
 const mirror = g => { const m = g.clone(); for (const k of ['position', 'normal', 'aBase']) if (m.attributes[k]) { const p = m.attributes[k]; for (let i = 0; i < p.count; i++) p.setZ(i, -p.getZ(i)); } if (m.attributes.aSkin) for (let i = 0; i < m.attributes.aSkin.count; i++) m.attributes.aSkin.setW(i, -1); return flip(m); };
@@ -17,7 +17,7 @@ const dress = (g, kind, jawAt, at, cell) => { attr(g, 'aJaw', 1, jawAt); attr(g,
 
 // rings of points: close together round the mouth, and at the gill cover's edge in step with it, so that it stands off the body
 const NEAR = (() => { const l = [.00002]; for (let i = 1; i <= 34; i++) l.push(.118 * (i / 34) ** 1.35); for (let i = 1; i <= 19; i++) l.push(lerp(.118, GILL - .0065, i / 19)); l.push(GILL - .0035, GILL - .0012, GILL - .0002, GILL + .0003, GILL + .004, GILL + .011, GILL + .022); for (let i = 1; i <= 32; i++) l.push(lerp(GILL + .022, END, i / 32)); return l; })();
-const FAR = [.00002, .003, .01, .02, .04, .065, .096, .14, .19, .235, .264, .30, .35, .41, .48, .55, .62, .69, .75, .80, END];
+const FAR = [.00002, .003, .01, .02, .04, .065, .096, .14, .19, .235, .262, .268, .284, .31, .35, .41, .48, .55, .62, .69, .75, .80, END];
 const along = (s, v) => { const d = gill(clamp(v, .06, .9)) - GILL, k = s < GILL ? smooth(0, 1, 0) + clamp((s - .108) / (GILL - .108)) : clamp(1 - (s - GILL) / .16); return s + d * k; };
 function buildBody(rings, around, near) {
   const list = [], n = rings.length - 1, at = t => { const k = clamp(t) * n, i = Math.min(n - 1, Math.floor(k)); return lerp(rings[i], rings[i + 1], k - i); };
@@ -30,19 +30,22 @@ function buildBody(rings, around, near) {
   const patch = (P, a, b) => [(P.x + 6 + a * (P.w - 12)) / W, (P.y + (.02 + b * .96) * P.h) / H];
   // the lining of the mouth: a roof and a floor
   for (const lower of near ? [false, true] : []) {
-    const g = sheet(9, 10, (a, b) => { const s = .006 + a * .135, sm = Math.min(s, MOUTH.end), lip = skin(sm, seam(sm)), sh = shape(sm), th = b * Math.PI, deep = lower ? .62 * (lip[1] - (sh.mid - sh.h)) : .45 * (sh.mid + sh.h - lip[1]), shut = 1 - .75 * smooth(MOUTH.end, .141, s);
-      return [.5 - s + (lower ? under(sm) : 0), lip[1] + (lower ? under(sm) * .36 - .0006 : .0006) + (lower ? -1 : 1) * deep * Math.sin(th) ** .7 * shut, lip[2] * .955 * Math.cos(th) * shut]; }, { uv: (a, b) => patch(MOUTH_UV, b, a) });
-    if (lower) inside(g); list.push(dress(g, 2, x => lower ? jaw(clamp(.5 - x)) : 0, null, () => [0, .5]));
+    const g = sheet(9, 10, (a, b) => { const s = .006 + a * .135, sm = Math.min(s, MOUTH.end), lip = skin(sm, seam(sm)), sh = shape(sm), th = b * Math.PI, deep = lower ? .62 * (lip[1] - (sh.mid - sh.h)) * (1 - .42 * Math.exp(-(((b - .5) / .15) ** 2)) * smooth(.14, .34, a) * smooth(1, .7, a)) : .45 * (sh.mid + sh.h - lip[1]), shut = a > .99 ? 0 : 1 - .7 * smooth(.106, .141, s);
+      return [.5 - s + (lower ? under(sm) : 0), lip[1] + (lower ? under(sm) * .36 - .0006 : .0006) + (lower ? -1 : 1) * deep * Math.sin(th) ** .7 * shut, lip[2] * .935 * Math.cos(th) * shut]; }, { uv: (a, b) => patch(MOUTH_UV, b, a) });
+    if (lower) inside(g); list.push(dress(g, 2, x => lower ? jaw(clamp(.5 - x)) * smooth(.141, .112, .5 - x) : 0, null, () => [0, .5]));
   }
   if (near) {
     // lips: rolls of flesh round both jaws, meeting at the corners
-    for (const lower of [false, true]) { const pts = []; for (let i = -14; i <= 14; i++) { const s = MOUTH.end * 1.01 * (Math.abs(i) / 14) ** 1.5, p = skin(Math.max(s, .0006), seam(Math.min(s, MOUTH.end))), k = Math.abs(i) / 14; pts.push([p[0] + (lower ? under(s) * .98 : 0) - .0012, p[1] + (lower ? under(s) * .36 - .0014 : .0006) * (1 - .4 * k), Math.sign(i) * (p[2] - .0003)]); }
-      const g = tube(pts, t => { const k = Math.abs(t * 2 - 1); return (lower ? .0033 : .0032) * (1 - .55 * k * k); }, { seg: 8, smooth: 44, flat: .92 }), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, ...patch(LIP_UV, uv.getY(i), .5 - .5 * Math.sin(uv.getX(i) * 6.283)));
+    for (const lower of [false, true]) { const pts = []; for (let i = -14; i <= 14; i++) { const s = MOUTH.end * 1.01 * (Math.abs(i) / 14) ** 1.5, p = skin(Math.max(s, .0006), seam(Math.min(s, MOUTH.end))), k = Math.abs(i) / 14; pts.push([p[0] + (lower ? under(s) * .98 - .0016 : 0) - .0012, p[1] + (lower ? under(s) * .36 - .0014 : .0006) * (1 - .4 * k), Math.sign(i) * (p[2] - .0003)]); }
+      const g = tube(pts, t => { const k = Math.abs(t * 2 - 1); return (lower ? .0027 : .0024) * (1 - .5 * k * k); }, { seg: 8, smooth: 44, flat: .92 }), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, ...patch(LIP_UV, uv.getY(i), .5 - .5 * Math.sin(uv.getX(i) * 6.283)));
       list.push(dress(g, 2, x => lower ? jaw(clamp(.5 - x)) : 0, null, () => [0, .5])); }
     // the broad plate behind the upper lip, which slides over the corner of the mouth and swings down with the jaw
-    const edge = (a, b) => { const s = lerp(.020, .1005, a) + .0030 * Math.sin(b * Math.PI) * smooth(.75, 1, a), full = Math.sqrt(Math.max(0, 1 - ((clamp(a, .86, 1) - .86) / .145) ** 2)), mid = mouthY(Math.min(s, .1)) + lerp(.0030, .0042, a), hw = lerp(.0014, .0088, smooth(0, .95, a)) * lerp(.45, 1, full); return [s, mid + (b - .5) * 2 * hw]; };
-    const g = sheet(16, 8, (a, b) => { const [s, y] = edge(a, b), p = skin(s, vAt(s, y)), rim = Math.min(b, 1 - b, (1 - a) * 2.4) * 2; return [p[0], y, p[2] - .0012 + .0036 * smooth(0, .22, rim) * smooth(0, .15, a) + .0007 * smooth(.1, 1, rim) - .0004 * Math.exp(-(((b - .62) / .1) ** 2))]; }, { uv: (a, b) => { const [s, y] = edge(a, b); return uvBody(s, vAt(s, y)); } });
-    if (g.attributes.normal.getZ(76) < 0) inside(g); dress(g, 0, (x, y, z, i) => .3 * smooth(.3, 1, (i % 17) / 16), i => { const [s, y] = edge((i % 17) / 16, Math.floor(i / 17) / 8); return [s, vAt(s, y)]; }); list.push(g, mirror(g));
+    const edge = (a, b) => { const s = lerp(PLATE.from, PLATE.to - .00002, 1 - (1 - a) ** 1.7), [mid, hw] = plateAt(s); return [s, mid + (b - .5) * 2 * hw]; };
+    const g = sheet(20, 8, (a, b) => { const [s, y] = edge(a, b), p = skin(s, vAt(s, y)), rim = Math.min(b, 1 - b, (1 - a) * 2.0) * 2; return [p[0], y, p[2] - .0010 + .0030 * smooth(0, .20, rim) * smooth(0, .15, a) + .0008 * smooth(.1, 1, rim)]; }, { uv: (a, b) => { const [s, y] = edge(a, b); return uvBody(s, vAt(s, y)); } });
+    if (g.attributes.normal.getZ(4 * 21 + 10) < 0) inside(g); dress(g, 0, (x, y, z, i) => .3 * smooth(.3, 1, (i % 21) / 20), i => { const [s, y] = edge((i % 21) / 20, Math.floor(i / 21) / 8); return [s, vAt(s, y)]; }); list.push(g, mirror(g));
+    // and the thin skin at the corner that stretches between the jaws as they open
+    const web = sheet(8, 6, (a, b) => { const s = lerp(.068 + .014 * Math.sin(b * Math.PI), .136, a), sm = Math.min(s, MOUTH.end), p = skin(sm, seam(sm)); return [.5 - s + under(s) * b, p[1] + under(s) * .36 * b, p[2] + .0004]; }, { uv: (a, b) => patch(MOUTH_UV, b, lerp(.10, .30, Math.sin(b * Math.PI))) });
+    dress(web, 2, (x, y, z, i) => jaw(clamp(.5 - x)) * smooth(0, 1, Math.floor(i / 9) / 6), null, () => [0, .5]); const back = inside(web.clone()); list.push(web, back, mirror(web), mirror(back));
   }
   // eyes: a clear dome standing just proud of the head
   const nu = near ? 26 : 10, nv = near ? 5 : 2, ring = i => [(i % (nu + 1)) / nu * -Math.PI * 2, Math.floor(i / (nu + 1)) / nv], c0 = skin(EYE.s, vAt(EYE.s, EYE.y));
@@ -62,26 +65,29 @@ function fin(id, nu, nv, base, tip, tile, { z = () => 0, bow = 0, flex = (u, v) 
 }
 // a hard spine from a to b, thinner to its point
 function spike(id, a, b, u, thick) {
-  const m = [lerp(a[0], b[0], .5) - .0030, lerp(a[1], b[1], .5) + .001 * Math.sign(b[1] - a[1])], g = tube([a, m, b].map(p => [.5 - p[0], p[1], 0]), t => thick * (1 - t * .88), { seg: 5, smooth: 6 }), uv = g.attributes.uv, T = FIN_UV.spiny, len = Math.abs(b[1] - a[1]);
-  for (let k = 0; k < uv.count; k++) uv.setXY(k, T[0] + .0625 * T[2], T[1] + .5 * T[3]);
+  const m = [lerp(a[0], b[0], .5) - .0006, lerp(a[1], b[1], .5) + .0003 * Math.sign(b[1] - a[1])], g = tube([a, m, b].map(p => [.5 - p[0], p[1], 0]), t => thick * (1 - t * .88), { seg: 5, smooth: 6 }), uv = g.attributes.uv, T = FIN_UV.spiny, len = Math.abs(b[1] - a[1]);
+  for (let k = 0; k < uv.count; k++) uv.setXY(k, T[0] + .0145 * T[2], T[1] + .5 * T[3]);
   attr(g, 'aJaw', 1, () => 0); attr(g, 'aBase', 3, () => [.5 - a[0], a[1], 0]); return attr(g, 'aFin', 4, (x, y) => { const v = clamp(Math.abs(y - a[1]) / len); return [id, u, v * .97, v]; });
 }
 const topAt = s => shape(s).mid + shape(s).h, lowAt = s => shape(s).mid - shape(s).h;
-const SPINES = [.026, .056, .082, .093, .092, .084, .072, .057, .040];
+const SPINES = [.024, .050, .075, .088, .088, .081, .069, .054, .038];
 function buildFins(fine) {
   const list = [], n = fine ? 2 : 1, wave = (a, f) => (u, v) => a * v * Math.sin(u * f + v * 2);
-  const tail = fin(0, 12 * n, 7 * n, u => { const e = 2 * u - 1; return [.800 + .022 * (1 - e * e), shape(.81).mid + shape(.81).h * .985 * e]; }, u => { const e = Math.abs(2 * u - 1); return [.938 + .062 * e ** 1.35 - .014 * smooth(.92, 1, e), lerp(-.114, .116, u)]; }, FIN_UV.tail, { z: (u, v) => { const e0 = Math.abs(2 * u - 1), s = lerp(.800 + .022 * (1 - e0 * e0), .930 + .058 * e0 ** 1.25, v), w = shape(Math.min(s, .88)).w, e = 2 * u - 1; return .0007 + (s < .878 ? w * Math.sqrt(Math.max(0, 1 - (e * .97) ** 2)) ** .9 * 1.04 : 0) * smooth(.80, .44, v); }, bow: -.16, flex: (u, v) => 3 * Math.max(0, v - .5) ** 2 });
+  const tail = fin(0, 12 * n, 7 * n, u => { const e = 2 * u - 1; return [.800 + .022 * (1 - e * e), shape(.81).mid + shape(.81).h * .985 * e]; }, u => { const e = Math.abs(2 * u - 1); return [.930 + .070 * e ** 1.5 - .020 * smooth(.88, 1, e), lerp(-.112, .114, u)]; }, FIN_UV.tail, { z: (u, v) => { const e0 = Math.abs(2 * u - 1), s = lerp(.800 + .022 * (1 - e0 * e0), .930 + .058 * e0 ** 1.25, v), w = shape(Math.min(s, .88)).w, e = 2 * u - 1; return .0007 + (s < .878 ? w * Math.sqrt(Math.max(0, 1 - (e * .97) ** 2)) ** .9 * 1.04 : 0) * smooth(.80, .44, v); }, bow: -.16, flex: (u, v) => 3 * Math.max(0, v - .5) ** 2 });
   list.push(tail, mirror(tail));
-  // first dorsal: nine spines with skin slung between them, cut back behind each point
-  const sx = i => .325 + i * .0215, spine = i => { const s = sx(i), b = topAt(s) - .004; return [[s, b], [s + .018 + SPINES[i] * .40, b + SPINES[i]]]; };
-  const pick = (u, k) => { const t = clamp(u) * 8, i = Math.min(7, Math.floor(t)), f = t - i, a = spine(i)[k], b = spine(i + 1)[k], c = spine(i)[0], d = spine(i + 1)[0], sag = k ? .26 * Math.sin(Math.min(1, f * .92 + .08) ** .75 * Math.PI) ** .8 + .05 : 0, x = lerp(a[0], b[0], f), y = lerp(a[1], b[1], f); return [lerp(x, lerp(c[0], d[0], f), sag), lerp(y, lerp(c[1], d[1], f), sag)]; };
-  list.push(fin(1, 8 * n * (fine ? 3 : 1), 3 * n, u => pick(u, 0), u => pick(u, 1), FIN_UV.spiny, { z: (u, v) => .0040 * v * Math.sin(u * 8 * Math.PI) * .5 }));
-  if (fine) for (let i = 0; i < 9; i++) list.push(spike(1, ...spine(i), i / 8, .00175));
-  const soft = (s0, s1, h0, h1, lean, dir, edge, ramp = .07) => [u => { const s = lerp(s0, s1, u); return [s, dir * -.004 + edge(s)]; }, u => { const s = lerp(s0, s1, u), h = lerp(h0, h1, u ** .55) * smooth(ramp - .30, ramp, u) * (1 + .16 * smooth(.8, 1, u)); return [s + lean * (.40 + .60 * h / h0), edge(s) + dir * h]; }];
-  list.push(fin(2, 12 * n, 4 * n, ...soft(.538, .700, .082, .030, .052, 1, topAt), FIN_UV.soft, { z: wave(.005, 9), bow: .12 }), fin(3, 10 * n, 4 * n, ...soft(.590, .706, .074, .030, .048, -1, lowAt, .24), FIN_UV.anal, { z: wave(.004, 8), bow: .12 }));
-  if (fine) { list.push(spike(2, [.535, topAt(.535) - .004], [.565, topAt(.535) + .046], 0, .0016)); [[.588, .018], [.597, .034], [.607, .046]].forEach(([s, h]) => list.push(spike(3, [s, lowAt(s) + .004], [s + .010 + h * .55, lowAt(s) - h], 0, .0019))); }
+  // first dorsal: nine stiff spines, and between each pair a skin that hangs from the point of the one in front and meets the next lower down
+  const sx = i => .322 + i * .0218, spine = i => { const s = sx(i), b = topAt(s) - .004; return [[s, b], [s + .016 + SPINES[i] * .40, b + SPINES[i]]]; };
+  for (let i = 0; i < 8; i++) { const [a, c] = spine(i), [b, d] = spine(i + 1), T = FIN_UV.spiny, N = fine ? 6 : 3;
+    const g = fin(1, N, 2 * n, f => [lerp(a[0], b[0], f), topAt(lerp(a[0], b[0], f)) - .004], f => { const t = .95 - .24 * smooth(0, .8, f) - .10 * Math.sin(f * Math.PI); return [lerp(lerp(a[0], c[0], t), lerp(b[0], d[0], t), f), lerp(lerp(a[1], c[1], t), lerp(b[1], d[1], t), f)]; }, [T[0] + T[2] * (.030 + i * .119), T[1], T[2] * .119, T[3]], { z: (f, v) => .0016 * v * Math.sin(f * Math.PI) * (i % 2 ? 1 : -1) });
+    const q = g.attributes.aFin; for (let k = 0; k < q.count; k++) q.setY(k, (i + q.getY(k)) / 8); list.push(g); }
+  if (fine) for (let i = 0; i < 9; i++) list.push(spike(1, ...spine(i), i / 8, .0021));
+  // the soft fins: highest just behind their own spines, hollow along the edge, drawn out a little at the back
+  const soft = (s0, s1, h0, h1, lean, dir, edge, ramp, start) => [u => { const s = lerp(s0, s1, u); return [s, dir * -.004 + edge(s)]; }, u => { const s = lerp(s0, s1, u), h = lerp(h0, h1, u ** .62) * lerp(start, 1, Math.sin(clamp(u / ramp) * Math.PI / 2)) * (1 + .22 * smooth(.8, 1, u)); return [s + lean * (.36 + .64 * h / h0), edge(s) + dir * h]; }];
+  const back = soft(.536, .700, .084, .027, .050, 1, topAt, .13, .56), vent = soft(.590, .706, .080, .027, .046, -1, lowAt, .30, .22);
+  list.push(fin(2, 14 * n, 4 * n, ...back, FIN_UV.soft, { z: wave(.005, 9), bow: .12 }), fin(3, 12 * n, 4 * n, ...vent, FIN_UV.anal, { z: wave(.004, 8), bow: .12 }));
+  if (fine) for (const [id, f, u, w] of [[2, back, 0, .0017], [3, vent, 0, .0020], [3, vent, .085, .0021], [3, vent, .17, .0020]]) { const a = f[0](u), b = f[1](u); list.push(spike(id, a, [lerp(a[0], b[0], 1.04), lerp(a[1], b[1], 1.04)], u, w)); }
   // paired fins: the pectoral folded back along the flank, the pelvic under the belly with its one spine in front
-  const pec = fin(4, 8 * n, 5 * n, u => [.270 + .005 * u, lerp(-.016, -.038, u)], u => { const a = lerp(.06, -.86, u), r = lerp(.126, .066, u ** 1.2) * (1 - .14 * smooth(.12, 0, u)); return [.273 + r * Math.cos(a), -.025 + r * Math.sin(a)]; }, FIN_UV.pec, { z: (u, v) => skin(.300, .4)[2] - .0030 + .024 * v ** .8 + .005 * Math.sin(v * 3) * (1 - u), flex: (u, v) => v * 1.6 });
+  const pec = fin(4, 8 * n, 5 * n, u => [.270 + .005 * u, lerp(-.016, -.038, u)], u => { const a = lerp(.02, -.80, u), r = lerp(.124, .058, smooth(.18, 1, u)) * (1 - .20 * (1 - Math.sin(clamp(u / .24) * Math.PI / 2))); return [.273 + r * Math.cos(a), -.025 + r * Math.sin(a)]; }, FIN_UV.pec, { z: (u, v) => skin(.300, .4)[2] - .0030 + .024 * v ** .8 + .005 * Math.sin(v * 3) * (1 - u), flex: (u, v) => v * 1.6 });
   const root = .318, pel = fin(5, 7 * n, 4 * n, u => [root + .020 * u, lowAt(root) + .006 + .003 * u], u => [root + .094 + .004 * u - .036 * u * u, lowAt(root) - lerp(.050, .004, u)], FIN_UV.pale, { z: (u, v) => .018 + .016 * v * (1 - .5 * u), flex: (u, v) => v * .7 });
   for (const g of [pec, pel]) list.push(g, mirror(g));
   return join(list);
