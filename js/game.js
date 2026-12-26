@@ -68,7 +68,7 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
     if (mode !== 'strike' && (mode !== 'retrieve' || since < .4)) return;
     struck = 1; view.kick(.6); sound.play('strike', .6);
     const f = water.bite?.fish, r = water.strike();
-    if (r === 'hooked') { if (f.y < .9) breach(f, .2 + clamp(f.w / 40, 0, .3), .7); else { scenery.ripple(f.x, f.z, .7); sound.play('slurp', .7, pan(f.x)); } say(f.name || GAME.on, f.name ? GAME.famous : ''); hookedAt = Math.hypot(f.x - view.me.x, f.z - view.me.z); go('fight'); }
+    if (r === 'hooked') { if (f.y < .9) breach(f, .2 + clamp(f.w / 40, 0, .3), .7); else { scenery.ripple(f.x, f.z, .7); sound.play('slurp', .7, pan(f.x)); } { const big = f.name || f.w >= LUNKER; say(big ? GAME.onBig : GAME.on, big ? GAME.famous : ''); } hookedAt = Math.hypot(f.x - view.me.x, f.z - view.me.z); go('fight'); }
     else { if (mode === 'strike') go('retrieve'); if (r === 'early' || r === 'slipped') mark('missed'); if (r === 'early') say(GAME.early, GAME.earlyMore); else if (r === 'slipped') say(GAME.slipped, GAME.slippedMore); else twitchNow = true; }
   }
   const feet = m => Math.round(m * 3.281);

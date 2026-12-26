@@ -141,3 +141,4 @@ Nothing in `js/` knows about it, and it only imports from `js/`, so work here ne
 - `places/effects.js`: the bite's jolt and buzz, the glow after a perfect cast, fish showing at the top (back only, never out of the water), and drawing a beaten one to the net.
 - Guernsey's land (`places/martinsview.js`) keeps only the triangles the drifting boat can see; its grass is read from the rock's own picture, not worked out for each pixel.
 - High scores (`js/scoreboard.js`) fill the screen. Daily: biggest, how many and total weight for every place. All time: by area, whatever the fish; the server also keeps each name's best of each (`fish` table in `server/worker.js`). A place marked `soon` in `js/scenarios.js` (Falmouth) is on no menu, daily or table.
+- A fish with a name is a surprise until it is landed, everywhere: before that it is only "a big one", as is any other big fish.

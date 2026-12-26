@@ -12,7 +12,8 @@ import { createFish } from './fishes.js'; import { lineTo, lipOf } from '../js/l
 import { DECK, EYE, HOME, Reef, TIP, YOU, lengthOf, weightText } from './reef.js';
 import { LINE } from './reeffight.js';
 import { WORDS } from './words.js';
-const W = WORDS.reef, SHORT = 9, LONG = 32, PER_TURN = .95;          // metres of line for one turn of the handle: a bigger reel than on the Menai, for deeper water
+// a fish with a name is only ever 'a big one' until it is in the net, and so is any other over BIG lb, so that the clue doesn't give it away
+const W = WORDS.reef, BIG = 10, SHORT = 9, LONG = 32, PER_TURN = .95;          // metres of line for one turn of the handle: a bigger reel than on the Menai, for deeper water
 
 export function playReef({ stage, scene, camera, panel, sound, tackle, time, gotAway }) {
   const P = stage.place, you = { x: 0, z: 0 }, aiming = createAim({ scene, camera, panel, sound, you, eye: DECK + EYE, near: SHORT, far: LONG, start: 16, y: .3, ahead: -1 }), from = { x: 0, z: 0 };
@@ -27,10 +28,10 @@ export function playReef({ stage, scene, camera, panel, sound, tackle, time, got
     for (const e of g.events.splice(0)) {
       const K = e.type;
       if (K === 'splash') setTimeout(() => { stage.splash(e.x, e.z, .4); sound.play('plop', .8); }, 750);
-      else if (K === 'follow') e.name ? panel.say(...W.by.follow(e.name, e.kind, e.likes), 3) : panel.say(W.follow[e.kind], W.want[e.kind], 3); else if (K === 'left') panel.say(e.name ? W.by.left(e.name) : W.left[e.kind], W.why[e.why], 3); else if (K === 'spat' && e.slipped) panel.say(W.slipped); else if (K === 'spat' && e.name) panel.say(W.by.spat(e.name));
-      else if (K === 'top') fx.top(e); else if (K === 'hit') { fx.bite(); sound.play('strike', .8); stage.splash(e.x, e.z, .4); panel.say(W.hit); } else if (K === 'hooked') panel.say(e.name || W.hooked[e.kind], W.first[e.kind], 3);
+      else if (K === 'follow') e.name || e.w > BIG ? panel.say(...W.by.follow(e.likes), 3) : panel.say(W.follow[e.kind], W.want[e.kind], 3); else if (K === 'left') panel.say(e.name ? W.by.left : W.left[e.kind], W.why[e.why], 3); else if (K === 'spat' && e.slipped) panel.say(W.slipped); else if (K === 'spat' && e.name) panel.say(W.by.spat);
+      else if (K === 'top') fx.top(e); else if (K === 'hit') { fx.bite(); sound.play('strike', .8); stage.splash(e.x, e.z, .4); panel.say(W.hit); } else if (K === 'hooked') panel.say(e.name || g.fight?.fish.w > BIG ? W.by.hooked : W.hooked[e.kind], W.first[e.kind], 3);
       else if (K === 'dive') { fx.jolt(.6); sound.play('twitch', .8); } else if (K === 'run') sound.play('splash', .4); else if (K === 'thrash') { fx.jolt(.35); stage.splash(e.x, e.z, 1.2); sound.play('bigsplash', .7); }
-      else if (K === 'over') { const got = e.why === 'netted', n = F.fish.name, sub = got ? '' : [n && W.free(n) + '.', gotAway?.(F.fish)].filter(Boolean).join(' '); if (!got) fx.jolt(.5); sound.play(got ? 'fanfare' : 'snap'); if (got) { stage.splash(e.x, e.z, .8); hung = F.fish; } panel.say(got ? `${n || W.name[e.kind]}: ${weightText(e.w)}` : W.over[e.why], sub, 3.6); done = got ? 1.3 : 3.4; }
+      else if (K === 'over') { const got = e.why === 'netted', n = F.fish.name, sub = got ? '' : gotAway?.(F.fish) || ''; if (!got) fx.jolt(.5); sound.play(got ? 'fanfare' : 'snap'); if (got) { stage.splash(e.x, e.z, .8); hung = F.fish; } panel.say(got ? `${n || W.name[e.kind]}: ${weightText(e.w)}` : W.over[e.why], sub, 3.6); done = got ? 1.3 : 3.4; }
       else if (W[K] && typeof W[K] === 'string' && K !== 'twitch' && K !== 'stuck') panel.say(W[K]);
     }
   }
@@ -67,7 +68,7 @@ export function playReef({ stage, scene, camera, panel, sound, tackle, time, got
       if (F && !F.result) {
         const need = F.side && F.mood !== 'rest' ? -Math.sign(F.right) : 0, dive = F.mood === 'dive', k = F.scale ??= Math.max(12, near) / Math.max(6, aiming.feet(F.hookedAt - LINE.net)), ft = fx.landing ? (fx.out && Math.max(1, aiming.feet(fx.out))) : Math.max(1, Math.round(aiming.feet(Math.max(0, F.dist - LINE.net)) * k));      // it starts from what the lure read, and only ever means how far out
         panel.ui.lean(need, need * turn > .3); if (!fx.landing) panel.ui.tension(F.gauge, F.stamina, .55, .25, turns > .4);
-        panel.ui.fishOut(ft, F.fish.name ? `${F.fish.name}, ${T.fishOut(ft)}` : undefined);
+        panel.ui.fishOut(ft);
         panel.ui.coach(F.warn > 0 ? dive ? W.about : W.off_ : dive ? F.off < .8 ? W.low : W.diving : F.mood === 'thrash' ? GAME.ease : F.mood === 'run' ? need < 0 ? GAME.leanLeft : GAME.leanRight : fx.landing ? '' : F.tension > LINE.limit * .8 ? GAME.tooHard : F.tension < .8 && F.t > 1 ? GAME.slackLine : GAME.windNow);
       }
       return { kick: fx.kick, yaw: YOU.yaw - (g.ready ? aim : away), pitch, zoom: hung ? 0 : aiming.zoom(g.ready ? aiming.at.d : far) * .8, bend, crank, lift: hung ? 1.15 : 0, lean, swing, slack: l || F || g.bite ? 0 : .2, target, giving: !!F?.giving, shake: F?.mood === 'dive' && !F.warn ? .5 : 0 };
