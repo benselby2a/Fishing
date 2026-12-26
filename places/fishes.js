@@ -56,8 +56,8 @@ function build(name, fine) {
 }
 const BEND = `uniform vec4 uSwim; attribute vec4 aFish; varying vec4 vFish; float swimAt(float s) { float k = max(0., s - .30); return uSwim.y * (.012 + uSwim.w * s * s) * sin(6. * s - uSwim.x) + uSwim.z * k * k; }`;
 function material(name, U) {
-  const K = KIND[name], [ex, ey, er] = K.eye, m = dress(new THREE.MeshStandardMaterial({ roughness: .3, metalness: 0, side: THREE.DoubleSide, alphaTest: .35 }), { fragHead: `${NOISE}\nvarying vec4 vFish; uniform vec2 uMine; uniform float uWet; float shine, rough1, see;`, uniforms: {}, surf: `vec4 f = vFish; vec3 c = vec3(.5); shine = 0.; rough1 = .4; see = 1.; const float uKeel = ${K.keel ? '1.' : '0.'};
-    if (f.z < .5) { ${LOOK[name]}
+  const K = KIND[name], [ex, ey, er] = K.eye, m = dress(new THREE.MeshStandardMaterial({ roughness: .3, metalness: 0, side: THREE.DoubleSide, alphaTest: .35 }), { fragHead: `${NOISE}\nvarying vec4 vFish; uniform vec2 uMine; uniform vec3 uTone; uniform float uWet; float shine, rough1, see;`, uniforms: {}, surf: `vec4 f = vFish; vec3 c = vec3(.5); shine = 0.; rough1 = .4; see = 1.; const float uKeel = ${K.keel ? '1.' : '0.'};
+    if (f.z < .5) { ${LOOK[name]} c *= uTone;
       float edge = ${K.gill.toFixed(3)} - .55 * pow(f.y * .5 - .04, 2.), d = f.x - edge; c *= 1. - .62 * exp(-pow((d - .002) / .0032, 2.)) * smoothstep(.93, .75, abs(f.y)); float d2 = f.x - (edge - .062 + .03 * f.y); c *= 1. - .28 * exp(-pow(d2 / .0022, 2.)) * smoothstep(.8, .5, abs(f.y));
       float my = ${name === 'pike' ? '-.10 - 1.1 * f.x' : name === 'tuna' ? '-.10 - 3.0 * f.x' : '-.12 - 1.8 * f.x'}, ml = ${name === 'pike' ? '.098' : name === 'tuna' ? '.072' : '.082'}; c *= 1. - .80 * exp(-pow((f.y - my) / ${name === 'pike' ? '.055' : '.035'}, 2.)) * smoothstep(ml, ml - .012, f.x); }
     else if (f.z < 1.5) { ${FINS[name]} float ray = .5 + .5 * sin(f.x * (f.w > 5.5 ? 20. : f.w > 4.5 ? 150. : 95.) + .6 * f.y); c *= .84 + .24 * ray; float rag = f.y + .05 * tn(vec2(f.x * 40., f.w * 7.), 256.); diffuseColor.a = mix(1., see, .5 + .5 * f.y) * step(rag, 1.03); rough1 = .42; }
@@ -68,9 +68,10 @@ function material(name, U) {
   m.customProgramCacheKey = () => 'fish ' + name; return m;
 }
 const kits = {};
-export function createFish(name, length, seed = 1) {
-  const kit = kits[name] ||= [build(name, true), build(name, false)], U = { uSwim: { value: new THREE.Vector4(seed * 2.3, .4, 0, { mackerel: .095, pike: .11, tuna: .05, pollack: .09 }[name]) }, uMine: { value: new THREE.Vector2((seed * .618) % 1, seed % 5) }, uWet: { value: 1 } }, mat = material(name, U), group = new THREE.LOD(), sw = U.uSwim.value;
-  kit.forEach((g, i) => { const m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = true; group.addLevel(m, i * 5 * length + i * 2); }); group.scale.setScalar(length); let tail = .4, turn = 0;
+// tone: what its colours are multiplied by; stout: how deep and broad it is for its length
+export function createFish(name, length, seed = 1, { tone = [1, 1, 1], stout = 1 } = {}) {
+  const kit = kits[name] ||= [build(name, true), build(name, false)], U = { uSwim: { value: new THREE.Vector4(seed * 2.3, .4, 0, { mackerel: .095, pike: .11, tuna: .05, pollack: .09 }[name]) }, uMine: { value: new THREE.Vector2((seed * .618) % 1, seed % 5) }, uWet: { value: 1 }, uTone: { value: new THREE.Vector3(...tone) } }, mat = material(name, U), group = new THREE.LOD(), sw = U.uSwim.value;
+  kit.forEach((g, i) => { const m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = true; group.addLevel(m, i * 5 * length + i * 2); }); group.scale.set(length, length * stout, length * stout); let tail = .4, turn = 0;
   return { group, length, name, set wet(v) { U.uWet.value = v; },
     update(dt, { speed = .5, turn: to = 0, limp = 0 } = {}) { const e = 1 - Math.exp(-dt * 6); tail += (clamp(.35 + speed * .5, 0, 1.5) * (1 - limp) - tail) * e; turn += (clamp(to, -1.5, 1.5) - turn) * e; sw.x = (sw.x + dt * (2.5 + 8 * speed / Math.sqrt(length))) % 628.318; sw.y = tail; sw.z = turn * .9; }, dispose() { mat.dispose(); } };
 }

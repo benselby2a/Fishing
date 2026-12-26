@@ -86,5 +86,6 @@ for (const s of SPOTS) for (let i = 0; i < 40; i++) { const w = new Water(mulber
   assert.equal(f.tables(good.day).day[0].ts, then); assert.equal(f.tables('').places.menai.ts, then); assert(Math.abs(sent.at(-1).at - Date.now()) < 6e4); }
 console.log('board: ok');
 // the museum: every famous bass has a picture and a full label, true to the rules
-{ const { legends, museumPage } = await import('../js/museum.js'), fs = await import('node:fs'), { FAMOUS } = await import('../js/bass.js'), all = legends({ 'Tall Paul': 2 }); assert.equal(all.length, FAMOUS.length);
+{ const { legends, pikes, museumPage } = await import('../js/museum.js'), fs = await import('node:fs'), { FAMOUS } = await import('../js/bass.js'), all = legends({ 'Tall Paul': 2 }), more = pikes({ 'Long John': 1 }); assert.equal(all.length, FAMOUS.length); assert.equal(more.length, 13); assert(more.find(p => p.name === 'Long John').had);
+  for (const f of more) { for (const k of ['weight', 'age', 'haunt', 'weak', 'about']) assert(f[k] && !/undefined|NaN/.test(f[k]), `${f.name}: ${k}`); assert(fs.statSync(new URL('../' + f.pic, import.meta.url)).size > 5000, f.pic); }
   for (const f of all) { for (const k of ['weight', 'age', 'haunt', 'weak', 'when', 'about']) assert(f[k] && !/undefined|NaN/.test(f[k]), `${f.name}: ${k}`); assert(fs.statSync(new URL('../' + f.pic, import.meta.url)).size > 5000, f.pic); } assert(/twice/.test(museumPage({ 'Tall Paul': 2 }))); }

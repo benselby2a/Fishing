@@ -25,7 +25,7 @@ window.fishes = async (names, d = 1, yaw = 0, pitch = -.05) => { const { createF
 if (q.has('look') || !play) look();
 else {
   const root = document.querySelector('#ui'), panel = createPanel({ canvas: renderer.domElement, root, place: name }), { ui } = panel, sound = createSound(), tackle = createTackle({ scene, camera });
-  const game = play({ stage, scene, camera, panel, sound, tackle, time }), W = WORDS[name]; let t = 3, on = false, state = null, last = 0; sound.setTime(time);
+  const game = play({ stage, scene, camera, panel, sound, tackle, time, counts: !today?.practice }), W = WORDS[name]; let t = 3, on = false, state = null, last = 0; sound.setTime(time);
   const step = (dt, show = true) => { t += dt; if (on) { state = game.update(dt, t); panel.clear(); closer += ((state.zoom || 0) - closer) * Math.min(1, dt * 2.2); camera.fov = wide * (1 - closer); camera.updateProjectionMatrix(); stand(state.yaw, state.pitch, state.eye); tackle.setVisible(!state.hidden); if (!state.hidden) tackle.update(dt, { aspect: camera.aspect, fovScale: Math.tan(camera.fov * Math.PI / 360) / Math.tan(wide * Math.PI / 360), ...state }); if (game.over) { on = false; quiet(); panel.setMode('title'); finish(); } } if (show) stage.update(dt, t); else stage.place.update?.(dt, t, camera); };
   const quiet = () => { sound.reel(0); sound.drag(0); }, menu = () => location.assign('index.html'), more = [[WORDS.menu, menu]], D = WORDS.daily, P = WORDS.practice, board = today && !today.practice ? createBoard() : null; let held = false;
   const begin = () => { sound.start(); panel.input.askMotion(); panel.card(null); today ? game.start(today.seed, today.opts) : game.start((Math.random() * 1e9) | 0); on = true; };

@@ -1,5 +1,6 @@
-// The museum in the logbook: a little local history, and the famous bass in their glass cases, each with a label. The pictures are made by tools/legends.mjs. No three.js here
+// The museum in the logbook: a little local history, and the famous bass and pike in their glass cases, each with a label. The pictures are made by tools/legends.mjs. No three.js here
 import { FAMOUS, lengthOf } from './bass.js';
+import { PIKES } from '../places/pikelegends.js';
 import { MUSEUM as M } from './museumtext.js';
 import { T } from './text.js';
 
@@ -13,18 +14,24 @@ export const picOf = name => `pics/${name.toLowerCase().replace(/ /g, '-')}.webp
 // known: { name: how many times you have landed it }
 export const legends = (known = {}) => [...FAMOUS].sort((a, b) => a.w - b.w).map(f => ({ name: f.name, pic: picOf(f.name), weight: M.about(Math.round(f.w)), age: M.years(ageOf(lengthOf(f.w))), haunt: M.haunts[f.area], weak: T.lureNames[f.likes], when: M.when[f.likes], about: M.profiles[f.name], had: known[f.name] || 0 }));
 
+const pikeAge = lb => Math.round(6 + lb * .3);
+export const pikes = (known = {}) => PIKES.map(p => ({ name: p.name, pic: picOf(p.name), weight: M.about(Math.round(p.w)), age: M.years(pikeAge(p.w)), haunt: M.pikeHaunts[p.haunt], weak: M.beats[p.beat], about: M.profiles[p.name], had: known[p.name] || 0 }));
+
 // all the pictures at once, as soon as the logbook is open, so that they are there when the museum is. (Not loading="lazy": an iPhone may never get round to one inside a panel that scrolls)
 const got = {};
-export function fetchPics() { for (const f of FAMOUS) if (!got[f.name]) { const i = got[f.name] = new Image(); again(i); i.src = picOf(f.name); } }
+export function fetchPics() { for (const f of [...FAMOUS, ...PIKES]) if (!got[f.name]) { const i = got[f.name] = new Image(); again(i); i.src = picOf(f.name); } }
 // one that doesn't come is asked for again, a little later each time
 export function again(img) { let n = 0; img.addEventListener('error', () => { if (++n < 7) setTimeout(() => { img.src = img.src.split('?')[0] + '?again=' + n; }, 400 * n * n); }); }
 
 export function museumPage(known) {
   let n = 0; const no = () => `<small class="no">${M.exhibit(++n)}</small>`;
+  const cases = (list, rows) => list.map(f => `<article class="exhibit"><div class="case"><img src="${f.pic}" width="880" height="460" alt=""><b class="plate">${f.name}</b></div>
+      <div class="label">${no()}<p>${f.about}</p><dl>${rows.map(k => `<div><dt>${M.labels[k]}</dt><dd>${f[k]}</dd></div>`).join('')}</dl><p class="had ${f.had ? 'yes' : ''}">${f.had ? M.landed(f.had) : M.notYet}</p></div></article>`).join('');
   return `<p class="intro">${M.intro}</p><h3>${M.strait}</h3>
     ${M.places.map(([name, sub, about]) => `<article class="label">${no()}<h4>${name}</h4><p class="sub">${sub}</p><p>${about}</p></article>`).join('')}
     <h3>${M.legends}</h3><p class="intro">${M.legendsMore}</p>
-    ${legends(known).map(f => `<article class="exhibit"><div class="case"><img src="${f.pic}" width="880" height="460" alt=""><b class="plate">${f.name}</b></div>
-      <div class="label">${no()}<p>${f.about}</p><dl>${['weight', 'age', 'haunt', 'weak', 'when'].map(k => `<div><dt>${M.labels[k]}</dt><dd>${f[k]}</dd></div>`).join('')}</dl><p class="had ${f.had ? 'yes' : ''}">${f.had ? M.landed(f.had) : M.notYet}</p></div></article>`).join('')}
+    ${cases(legends(known), ['weight', 'age', 'haunt', 'weak', 'when'])}
+    <h3>${M.broads}</h3><p class="intro">${M.broadsMore}</p>
+    ${cases(pikes(known), ['weight', 'age', 'haunt', 'weak'])}
     <button class="how" data-log>${M.back}</button>`;
 }

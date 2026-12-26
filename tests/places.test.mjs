@@ -42,7 +42,7 @@ function broads(seed, good, opts) {
     if (g.ready) { const all = lies().filter(l => { for (let k = .1; k < .97; k += .06) if (shore(l.x * k, B.z + (l.z - B.z) * k) < .2 && k > .12) return false; return true; }), l = all[Math.floor(rnd() * all.length)], d = Math.hypot(l.x, l.z - B.z); g.cast(Math.atan2(-l.x, l.z - B.z) + (rnd() - .5) * (good ? .03 : .15), d + (rnd() - .5) * (good ? 1 : 4)); next = .5; }
     else if (g.fight) { const F = g.fight; if (F.result) { (g.took ||= []).push(F.t); (g.why ||= []).push(F.result); g.finish(); continue; } if (F.canNet) F.net(); else { F.turned(); lean = F.mood === 'run' && good && F.since > .35 ? -Math.sign(F.right) : F.mood === 'run' && F.since > .9 ? -Math.sign(F.right) * .6 : 0; wind = F.mood === 'run' || F.mood === 'walk' ? (F.since < (good ? .3 : .6 + 1.5 * ((F.t * 7) % 1)) ? 1 : 0) : F.tension > 15 ? 0 : 1; } }
     else if (g.bite) { if (g.bite.t > (good ? .35 : .55) + rnd() * .4) g.strike(); }
-    else if (g.eight) { const e = g.eight, at = good ? .9 + (rnd() - .5) * .16 : .85 + (rnd() - .5) * 1.1; if (!sees) sees = at; if (!e.side || e.run > sees) { twitch = e.side ? -e.side : 1; sees = 0; if (!good && rnd() < .1) twitch = -twitch; } }
+    else if (g.eight) { const e = g.eight, at = good ? (e.best[0] + e.best[1]) / 2 + (rnd() - .5) * .16 : .85 + (rnd() - .5) * 1.1; if (!sees) sees = at; if (!e.side || e.run > sees) { twitch = e.side ? -e.side : 1; sees = 0; if (!good && rnd() < .1) twitch = -twitch; } }
     else { wind = good ? .45 : .6; next -= DT; if (next < 0) { way = -way; twitch = good || rnd() < .6 ? way : 1; next = good ? .85 : .6 + rnd() * 1.6; } }
     g.update(DT, { wind, twitch, lean });
   }
@@ -52,6 +52,10 @@ const bn = [], bg = []; for (let i = 0; i < N; i++) { bn.push(broads(i + 1, 0));
 const how = (l, k) => mean(l.map(g => g.log.filter(t => t === k).length)), bs = l => ({ fish: mean(l.map(g => g.caught.length)), best: mean(l.map(g => Math.max(0, ...g.caught))), none: l.filter(g => !g.caught.length).length / l.length, big: l.filter(g => g.caught.some(w => w > 20)).length / l.length, follow: how(l, 'follow'), eight: how(l, 'eight'), hit: how(l, 'hit'), hooked: how(l, 'hooked'), took: mean(l.flatMap(g => g.took || [])), lost: l.flatMap(g => g.why || []).filter(w => w !== 'netted').join(' ').slice(0, 200) });
 say('broads new', bs(bn)); say('broads good', bs(bg));
 assert(shore(B.x, B.z) > 0 && EIGHT.from > 1 && TIP > 0 && CASTS); assert(bs(bn).fish >= .5 && bs(bg).fish > 1.3 * bs(bn).fish); assert(bs(bg).best > bs(bn).best * 1.4); assert(bs(bg).eight > .9, 'they follow to your feet');
+
+{ const { PIKES, legendsOf } = await import('../places/pikelegends.js'), met = new Set(), got = l => l.filter(g => g.named.length).length / l.length; assert.equal(PIKES.length, 13);
+  for (let i = 1; i < 400; i++) { const g = new Broads(i), n = g.fish.filter(f => f.name); assert.deepEqual(n.map(f => f.name), legendsOf(i).map(p => p.name)); assert.equal(new Set(n.map(f => f.name)).size, 3); for (const f of n) { met.add(f.name); assert.equal(f.lie.at, PIKES.find(p => p.name === f.name).haunt); } } assert.equal(met.size, 13, 'they all turn up');
+  say('legends landed, new then good', [got(bn), got(bg)]); assert(got(bg) > .3 && got(bg) > 2 * got(bn), 'the good land one with a name'); }
 
 // ---- Falmouth
 function tuna(seed, good) {

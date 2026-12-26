@@ -39,7 +39,7 @@ buildScenery({ renderer, scene, camera, quality }) -> {
 ```
 Layer 0 is reflected in the water; put things on layer 1 to leave them out (the main camera sees both).
 ## js/museum.js, js/museumtext.js
-Local history, opened from the logbook: three labels on the Strait and a glass case for each of `FAMOUS`. Weight, age (`ageOf`), haunt and lure come from the rules; the rest is in `museumtext.js`. The pictures in `pics/`, each fish with its belongings (`tools/legendprops.mjs`), are made by `node tools/legends.mjs`: run it again if the bass model or `FAMOUS` changes. The pictures are all fetched as the logbook opens, and asked for again if they fail.
+Local history, opened from the logbook: three labels on the Strait and a glass case for each of `FAMOUS`, then the thirteen pike of the Broads (`PIKES` in `places/pikelegends.js`: the same characters, three about in each game, which only take on the figure of eight, each to its own beat). Weight, age (`ageOf`), haunt and lure come from the rules; the rest is in `museumtext.js`. The pictures in `pics/`, each fish with its belongings (`tools/legendprops.mjs`), are made by `node tools/legends.mjs`: run it again if the bass or pike model, `FAMOUS` or `PIKES` changes. The pictures are all fetched as the logbook opens, and asked for again if they fail.
 
 ## js/bassmodel.js, js/tackle.js, js/lures.js, js/ledge.js
 ```

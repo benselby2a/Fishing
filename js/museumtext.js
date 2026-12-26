@@ -1,7 +1,7 @@
 // What the labels say in the museum, opened from the logbook. Weights, ages, haunts and lures come from the game's own rules: see museum.js
 export const MUSEUM = {
-  open: 'Local history', openMore: 'The Strait, and its legends', title: 'Local history', back: 'Back to the logbook',
-  intro: 'A small collection concerning the Menai Strait and its larger residents. Please don’t tap the glass.',
+  open: 'Local history', openMore: 'The Strait, the Broads and their legends', title: 'Local history', back: 'Back to the logbook',
+  intro: 'A small collection concerning the Menai Strait and its larger residents, with a loan from Norfolk. Please don’t tap the glass.',
   strait: 'The Strait', legends: 'The legends', legendsMore: 'Thirteen bass that everybody here knows by name.', exhibit: n => `Exhibit ${n}`,
   places: [
     ['The bridge', '1826', 'Thomas Telford’s suspension bridge opened in January 1826. Until then you took the ferry, and cattle bound for market had to swim.'],
@@ -12,7 +12,22 @@ export const MUSEUM = {
   about: lb => `About ${lb} lb`, years: n => `About ${n} years`, haunts: ['Church Island', 'The Swellies', 'Under the Bridge'],
   when: { shad: 'Dawn or evening, in mist', surface: 'Dawn or evening, in mist or flat calm', minnow: 'Dawn or evening', metal: 'Evening, or in falling snow', soft: 'Midday, or in falling snow' },
   landed: n => n === 1 ? 'Landed by you, once' : n === 2 ? 'Landed by you, twice' : `Landed by you, ${n} times`, notYet: 'Still at large',
+  broads: 'The Norfolk Broads', broadsMore: 'Thirteen pike, all said to be related to somebody on the Strait. None has ever taken a lure except at the angler’s feet.',
+  pikeHaunts: { reeds: 'Along the reeds', posts: 'By the old posts', island: 'Round the island', lilies: 'Under the lilies' }, beats: { slow: 'A slow figure of eight', steady: 'A steady figure of eight', quick: 'A quick figure of eight' },
   profiles: {
+    'Great-Aunty Soup': 'Lives under the lilies and feels the cold. Won’t be hurried at the table. The recipe is older than the windmill, and nobody has asked what’s in it.',
+    'Cruising Katie': 'Does a lap of the reeds every morning, at a pace that worries the ducks. The horse was asked along, but prefers a dry field.',
+    'Stealthy Sofie': 'Seldom seen arriving and never seen to leave. Finds Norfolk pleasantly flat, like home. Plants a small flag wherever it seems polite.',
+    'Crafty Charlie': 'Hides behind a post slightly thinner than Charlie is. Follows everything, takes nothing, and still believes Blackburn will go up this year.',
+    'Midnight Matt': 'Keeps late hours and says very little about them. Brought the bat to Norfolk, where it has mostly been used for leaning on.',
+    'Juggernaut Jojo': 'Comes out of the lilies like a lorry off a slip road. Mirrors, signal and handbag, though not always in that order.',
+    'Patient Paul': 'Has been watching the same lure since Tuesday. Good things come to those who wait, and the Chablis needs an hour to chill anyway.',
+    'Relentless Keena': 'Once followed a day boat to Wroxham and back. Doesn’t speed up or slow down. The tractor was needed to bring the boat home.',
+    'Judge Jude': 'Sits by the old posts and considers each lure on its merits. Most are dismissed. Court rises at six, for rosé.',
+    'Toothy Trevor': 'Around seven hundred teeth, all of them in use. Gave back the last angler’s rod, but only because it had stopped tasting of anything.',
+    'Lurking Louise': 'Paints the Broads from underneath, which is harder than it looks. Doesn’t care for interruptions. Several lures have been part of the work since.',
+    'Long John': 'So long that the head has usually left before the tail hears about it. Travels to away matches. Gave up standing on match days, for reasons of anatomy.',
+    'Broadland Ben': 'The biggest on the Broads, and the reason the staging has a rail. Seldom moves for less than a pint. Holidays on the Menai Strait, under another name.',
     'Cheeky Charlie': 'Known by the dark spots, the blue and white halves, and following a lure right to your boots before leaving. Blackburn supporter, so well used to disappointment.',
     'Jumping Jojo': 'Brassy, and rarely in the water for long once hooked. Holds the local record for time spent in the air, and has yet to drop the handbag.',
     'Tall Paul': 'Long, lean and quick, with a ragged fin nobody has explained. Will chase anything shiny. Partial to a Chablis, which is what one drinks with fish.',

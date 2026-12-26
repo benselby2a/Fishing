@@ -145,8 +145,18 @@ function reds(b, f) {      // all red, with a white trim
   g.add(cloth(b, f, .272, .635, .0088, red, { fold }), cloth(b, f, .263, .283, .0130, red), cloth(b, f, .2805, .2855, .0135, white), cloth(b, f, .262, .2655, .0138, white), cloth(b, f, .616, .621, .0116, white, { fold }), sleeve(b, red, white)); return g;
 }
 // at: how far left of the fish's middle, in lengths of the fish; back: behind it, metres; turn, lean: radians
+// a pennant on a brass stand, in halves or plain
+const pennant = (a, b) => () => { const cloth = picture(512, 256, (g, w, h) => { g.fillStyle = a; g.fillRect(0, 0, w, h); g.fillStyle = b; g.fillRect(0, h / 2, w, h / 2); g.fillStyle = 'rgba(255,255,255,.9)'; g.fillRect(0, 0, 26, h); }), geo = new THREE.PlaneGeometry(.23, .15, 40, 16), p = geo.attributes.position, uv = geo.attributes.uv;
+  for (let i = 0; i < p.count; i++) { const u = uv.getX(i); p.setY(i, p.getY(i) * (1 - u * .94)); p.setZ(i, .012 * Math.sin(u * 7.5) * u); } geo.computeVertexNormals();
+  return group([geo, mat(0xffffff, { map: cloth, roughness: .8 }), .117, .225, 0], [cyl(.0035, .0035, .31, 16), brass(), 0, .155, 0], [cyl(.032, .036, .010, 40), brass(), 0, .005, 0], [new THREE.SphereGeometry(.007, 20, 14), brass(), 0, .313, 0]); };
 export const PROPS = {
   'Tall Paul': { make: chablis, at: .565, turn: .1, size: 1.12 }, 'Jumping Jojo': { make: handbag, at: .53, turn: .32 }, 'Big Ben': { make: ale, at: .55 }, 'Fierce Louise': { make: easel, at: .60, turn: .30 },
   'Aunty Soup': { make: soup, at: .575, size: 1.18 }, 'Galloping Katie': { make: horse, at: .60, size: 1.0, turn: -.12 }, 'Viking Sofie': { make: flag, at: .475, size: .88 }, 'Bearded Matt': { wear: () => new THREE.Group().add(beardOf(1), cap()), make: bat, at: .60, lean: -.20 }, 'Unstoppable Keena': { make: tractor, at: .60, turn: -.30 }, 'Big John': { wear: reds },
   'Terrible Trevor': { wear: hoops, make: rod, at: .60, back: -.10, lean: -1.02 }, 'Cheeky Charlie': { wear: shirt }, 'Mighty Jude': { make: rose, at: .545, size: 1.45 },
+};
+// and the pike. Clothes are cut for bass, so these only have what stands beside them
+export const PIKE_PROPS = {
+  'Great-Aunty Soup': { make: soup, at: .60, size: 1.3 }, 'Cruising Katie': { make: horse, at: .62, turn: -.12 }, 'Stealthy Sofie': { make: flag, at: .53, size: .95 }, 'Crafty Charlie': { make: pennant('#1f5fb4', '#f4f4f0'), at: .72, size: 1.05 }, 'Midnight Matt': { make: bat, at: .62, lean: -.20 },
+  'Juggernaut Jojo': { make: handbag, at: .60, turn: .32, size: 1.15 }, 'Patient Paul': { make: chablis, at: .60, turn: .1, size: 1.2 }, 'Relentless Keena': { make: tractor, at: .63, turn: -.30, size: 1.1 }, 'Judge Jude': { make: rose, at: .59, size: 1.6 }, 'Toothy Trevor': { make: rod, at: .62, back: -.10, lean: -1.02 },
+  'Lurking Louise': { make: easel, at: .63, turn: .30, size: 1.1 }, 'Long John': { make: pennant('#c4122e', '#b00f28'), at: .72, size: 1.2 }, 'Broadland Ben': { make: ale, at: .60, size: 1.2 },
 };
