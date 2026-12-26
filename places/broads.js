@@ -1,5 +1,6 @@
 // The Norfolk Broads: pike, on a big lure from a staging among the reeds. The rules only, no three.js. Metres; the water is y = 0, +x east, +z ahead.
 // The game: put it along the reeds, work it left and right, and see what comes behind it. The old ones only take at your feet, on the turn of a figure of eight. Three of those have names (pikelegends.js).
+import { AVERAGE, owed } from '../js/daily.js';
 import { clamp, lerp, mulberry, smooth, wrap } from '../js/strait.js';
 import { PikeFight } from './pikefight.js';
 import { BEATS, legendsOf } from './pikelegends.js';
@@ -41,8 +42,8 @@ export function goodSpots(g) {
 }
 
 export class Broads {
-  constructor(seed = 1, { time = 'dawn', casts = CASTS, near = LURE.notice } = {}) {
-    this.most = casts; this.near = near;       // near: from how far off a pike will come to a lure
+  constructor(seed = 1, { time = 'dawn', casts = CASTS, near = LURE.notice, day = null } = {}) {
+    this.most = casts; this.near = near; this.day = day; this.made = []; this.sure = false;       // near: from how far off a pike will come to a lure
     const r = this.rand = mulberry(seed); Object.assign(this, { time, t: 0, casts: 0, events: [], caught: [], named: [], lure: null, eight: null, bite: null, fight: null, over: false });
     this.fish = [24 + r() * 9, 17 + r() * 5, 13 + r() * 3, 11 + r() * 2, 9, 7.5, 6.5, 5.5, 4.5, 3.8, 3.2].map((w, id) => ({ id, w: w * (.94 + r() * .12), state: 'hold', name: '', keen: 0, wary: 0, h: r() * 6.28, speed: 0, turn: 0, y: .8 }));
     const free = [...LIES]; for (const f of this.fish) { const i = Math.floor(r() * free.length), l = free.splice(i, 1)[0]; Object.assign(f, { x: l.x, z: l.z, lie: l }); }
@@ -68,9 +69,10 @@ export class Broads {
   }
   // the keenest one can be before it is at your feet
   most_(f) { return clamp(.98 - f.w * .033, .34, .9); }
-  cast(bearing, d) {
+  // neat: how good the cast was, 0..1. On a daily challenge (day) it may be owed a bite, by the Menai Strait's own rule (js/daily.js)
+  cast(bearing, d, neat = AVERAGE) {
     if (!this.ready || this.casts >= this.most) return false; const a = bearing + (this.rand() - .5) * .02; let x = YOU.x - Math.sin(a) * d, z = YOU.z + Math.cos(a) * d;
-    const deep = shore(x, z); this.casts++; if (deep < -.6) { this.say('reeds', { x, z }); this.end(); return true; } [x, z] = push(x, z, .15);
+    const deep = shore(x, z); this.casts++; this.made.push({ neat: LIES.some(l => Math.hypot(l.x - x, l.z - z) < 2) ? Math.min(1, neat + .1) : neat * .75, end: 'none' }); this.sure = !!this.day && owed(this.day, this.made, this.most - this.casts); if (deep < -.6) { this.say('reeds', { x, z }); this.end(); return true; } [x, z] = push(x, z, .15);
     this.lure = { x, z, y: .1, h: 0, speed: 0, action: 0, way: 0, last: this.t, pull: 0, pace: .5, advice: 'good', next: 'good', held: 0, told: 0, heeded: -9, pleased: 0, neat: 1 - smooth(.4, 4, shore(x, z)) , t: 0 }; this.beats = [];
     for (const f of this.fish) if (f.state === 'hold' && Math.hypot(f.x - x, f.z - z) < 1) this.flee(f, 20);
     this.say('splash', { x, z }); return true;
@@ -98,7 +100,14 @@ export class Broads {
     this.beats = this.beats.filter(b => this.t - b[0] < 3.2); const rhythm = clamp(this.beats.reduce((a, b) => a + b[1], 0) / 2.6), [lo, hi] = LURE.speed, pace = go < lo ? smooth(0, lo, go) : 1 - .7 * smooth(hi, hi * 1.7, go);
     l.action += (clamp(.38 * pace + .66 * rhythm) * fit - l.action) * Math.min(1, dt * 1.6);
     for (const f of this.fish) this.tempt(f, dt);
+    if (this.sure && !this.bite) this.owe(dt, d); if (this.bite) return;
     if (d < EIGHT.from) { const f = this.follower; if (f && f.keen > .2) { this.eight = { fish: f, t: 0, side: 0, turns: 0, phase: 0, run: 0, ...BEATS[f.beat || 'steady'] }; f.keen = Math.max(f.keen, .3); this.say('eight', { w: f.w, name: f.name, beat: f.beat }); } else { this.say('home'); this.end(); } }
+  }
+  // sure: this cast is owed a bite, however it is wound. An ordinary pike, the best of them after a very neat cast, comes after the lure on its way home and takes it before it is at your feet. Those with names come of their own accord or not at all
+  owe(dt, d) {
+    const l = this.lure, gap = f => Math.hypot(f.x - l.x, f.z - l.z); l.far ??= d; if (d > l.far * .7 && d > EIGHT.from + 4) return; let f = this.follower; if (f?.name) return;
+    if (!f) { f = this.fish.filter(f => !f.name && f.state === 'hold').sort((a, b) => !a.wary !== !b.wary ? (a.wary ? 1 : -1) : this.made.at(-1).neat > .9 ? b.w - a.w : gap(a) - gap(b))[0]; if (!f) return; if (gap(f) > 5) { [f.x, f.z] = push(l.x - Math.cos(l.h) * 3, l.z - Math.sin(l.h) * 3, .2); f.y = l.y + .4; } f.wary = 0; f.state = 'follow'; f.keen = .3; this.say('follow', { w: f.w, name: f.name, x: f.x, z: f.z }); }
+    f.keen = Math.max(.3, f.keen) + dt * .12; if (d < EIGHT.from + 1) this.take(f);
   }
   tempt(f, dt) {
     const l = this.lure, r = this.rand, d = Math.hypot(f.x - l.x, f.z - l.z);
@@ -107,7 +116,7 @@ export class Broads {
     f.keen = Math.min(this.most_(f), f.keen + (l.action > .5 ? (l.action - .42) * .24 : (l.action - .5) * .42) * dt);
     if (f.keen <= 0 || d > 11) { this.say('left', { w: f.w, name: f.name, why: l.advice }); this.flee(f, 14); } else if (f.keen >= wants(f.w) && d < 2) this.take(f);
   }
-  take(f) { f.state = 'bite'; f.speed = 3; const l = this.lure; this.bite = { fish: f, t: 0, window: 1.15 - Math.min(.3, f.w * .009) }; this.eightDone = !!this.eight; this.eight = null; f.x = l.x; f.z = l.z; f.y = .25; this.say('hit', { w: f.w, x: l.x, z: l.z }); }
+  take(f) { const slow = this.sure ? .3 : 0; this.sure = false; if (this.made.length) this.made.at(-1).bit = true; f.state = 'bite'; f.speed = 3; const l = this.lure; this.bite = { fish: f, t: 0, window: 1.15 + slow - Math.min(.3, f.w * .009) }; this.eightDone = !!this.eight; this.eight = null; f.x = l.x; f.z = l.z; f.y = .25; this.say('hit', { w: f.w, x: l.x, z: l.z }); }
   // at your feet: sweep it round, one side and then the other, never letting it stop. It takes as the lure swings wide
   turning(dt, twitch) {
     const e = this.eight, f = e.fish, l = this.lure; e.t += dt; e.run += dt; const pace = clamp(1.1 - e.run * .35, .1, 1); e.phase += dt * 3.3 * pace * (e.side ? 1 : .7);

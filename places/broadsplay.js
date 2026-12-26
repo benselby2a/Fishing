@@ -22,7 +22,7 @@ export function playBroads({ stage, scene, camera, panel, sound, tackle, time, c
     update(dt, t) {
       if (hello) { panel.say(W.about, hello.map(n => n.replace(/ /g, '\u00a0')).join(', '), 4); hello = null; }
       let F = g.fight, twitch = 0; const l = g.lure, turns = panel.wind, wind = turns * PER_TURN; if (g.ready || F?.result) panel.setMode(F ? 'cast' : 'aim'); else panel.setMode(F ? 'fight' : g.bite ? 'strike' : fly ? 'cast' : 'retrieve');
-      if (g.ready) { const c = aiming.aiming(dt, t, spots ||= goodSpots(g), over); aim = aiming.at.a; pitch = aiming.pitch; if (c) { g.cast(c.bearing, c.d); castAt = c.d; fly = .8; spots = null; panel.say(aiming.word, '', 1.2); } }
+      if (g.ready) { const c = aiming.aiming(dt, t, spots ||= goodSpots(g), over); aim = aiming.at.a; pitch = aiming.pitch; if (c) { g.cast(c.bearing, c.d, c.neat); castAt = c.d; fly = .8; spots = null; panel.say(aiming.word, '', 1.2); } }
       else { const tw = panel.hit('twitch'); if (tw && l) twitch = tw.way || -(l.way || 1); if (panel.hit('strike')) { const r = g.strike(); sound.play('strike'); if (r === 'early') panel.say(W.early); F = g.fight; } }
       const turn = F ? panel.lean : 0; if (F?.canNet) F.net(); fly = Math.max(0, fly - dt); if (!fly || !l) g.update(dt, { wind: F ? wind * 1.25 : wind, twitch: F ? 0 : twitch, lean: turn });
       if (twitch) { held = .28 * twitch; sound.play('twitch', .5); } held *= Math.exp(-dt * 5); lean += ((F ? turn : clamp(held * 5, -1, 1)) - lean) * Math.min(1, dt * 9); crank += turns * 6.283 * dt; sound.reel(turns); sound.drag(F?.giving ? .7 : 0); const back = g.ready ? panel.drawn : 0; swing += (back - swing) * Math.min(1, dt * (back ? 12 : 16));
