@@ -103,7 +103,7 @@ let kit = null;
 const shareKit = () => kit ||= { ...paintSkin(), fins: paintFins(), near: [buildBody(NEAR, 34, true), buildFins(true)], far: [buildBody(FAR, 13, false), buildFins(false)] };
 // as createFish in fishes.js. A big one is deeper and darker
 export function createPollack(length, seed, { tone, stout }) {
-  const { head, finish, scales, cloud, fins, near, far } = shareKit(), lb = (length / .345) ** 3, big = smooth(4, 18, lb), r = mulberry(Math.round(seed * 7919) + 11), u = value => ({ value }), REST = shape(.40).w, full = stout * lerp(.95, 1.10, big);
+  const { head, finish, scales, cloud, fins, near, far } = shareKit(), lb = (length / .345) ** 3, big = smooth(4, 18, lb), r = mulberry(Math.round(seed * 7919) + 11), u = value => ({ value }), full = stout * lerp(.95, 1.10, big), REST = shape(.40).w * Math.min(1, full);
   const swim = new THREE.Vector4(seed * 2.3, .4, 0, 0), lie = new THREE.Vector4(0, 1, 0, REST), uniforms = { uSwim: u(swim), uLie: u(lie), uStout: u(full), uTone: u(new THREE.Vector3(...tone)), uMine: u(new THREE.Vector4(r(), r(), (.45 + .75 * r()) * lerp(1.1, .75, big), clamp(.72 * big + .32 * r()))), uWet: u(1), tHead: u(head), tScales: u(scales), tCloud: u(cloud) };
   const finMat = finMaterial(fins, uniforms, false), mats = [skinMaterial({}, uniforms, true), skinMaterial({}, uniforms, false), finMat], shade = [bodyShade(uniforms), finMaterial(fins, uniforms, true)], group = new THREE.LOD();
   [near, far].forEach((g, i) => { const b = new THREE.Mesh(g[0], mats[i]), f = new THREE.Mesh(g[1], finMat); [b, f].forEach((m, k) => { m.castShadow = m.receiveShadow = true; m.customDepthMaterial = shade[k]; }); b.add(f); group.addLevel(b, i * 4 * length + i * 1.5); }); group.scale.set(length, length * full, length * full);

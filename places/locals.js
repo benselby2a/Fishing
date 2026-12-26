@@ -10,7 +10,7 @@ const place = (you, s, deep) => [WORDS.locals[side(Math.atan2(s.x - you.x, you.z
 const PLACES = {
   reef(g, W) {
     const s = g.spots()[0];
-    return { who: g.fish.filter(f => f.name).map(f => ({ name: f.name, lb: Math.round(f.w), size: T.tips.about(Math.round(f.w)), about: `${MUSEUM.reefHaunts[f.haunt]}. ${MUSEUM.paces[f.likes]}.` })), at: s, where: s ? W.where(...place(g.you, s, g.depth(s.x, s.z))) : W.drift };
+    return { who: g.fish.filter(f => f.name).map(f => ({ name: f.name, lb: Math.round(f.w), size: T.tips.about(Math.round(f.w)), about: `${MUSEUM.reefHaunts[f.haunt]}. ${MUSEUM.paces[f.likes]}.` })), at: s, where: s ? W.where(...place(g.you, s, g.depth(s.x, s.z)), s.reef.rock) : W.drift };
   },
   broads(g, W) {
     const out = s => Math.hypot(s.x - STAGING.x, s.z - STAGING.z), s = goodSpots(g).sort((a, b) => out(a) - out(b))[0], lie = s && g.fish.map(f => f.lie).filter(l => Math.hypot(l.x - s.x, l.z - s.z) < 4)[0];

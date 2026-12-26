@@ -1,5 +1,6 @@
 // The Broads in winter: a sheet of still water shut in by reeds, alders beyond, a drainage mill on the marsh, a thatched boathouse, and the staging you stand on.
 import * as THREE from '../lib/three.module.min.js';
+import { survey } from '../js/drape.js';
 import { NOISE, Shape, dress, fbm } from '../js/air.js';
 import { frosted } from '../js/frost.js';
 import { clamp, lerp, mulberry, smooth } from '../js/strait.js';
@@ -41,9 +42,10 @@ export function buildBroads({ renderer, scene, quality }) {
   lists.forEach((list, i) => { const m = new THREE.InstancedMesh(geos[i], look, list.length); list.forEach(([x, y, z, k], j) => { M.compose(P.set(x, y, z), Q.setFromEuler(E.set(R(-.07, .07), r() * 6.283, R(-.07, .07))), S.set(k * R(.85, 1.15), k * R(.88, 1.1), k)); m.setMatrixAt(j, M); m.setColorAt(j, C.setRGB(1, .98, .94).multiplyScalar(R(.74, 1.12))); }); m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; scene.add(m); });
   land(scene); woods(scene, r); staging(scene); mill(scene); boathouse(scene); dinghy(scene);
   // posts in the water, and what is left of the lilies
-  const s = new Shape(); for (const [x, z] of POSTS) s.tube([[x, -2.4, z, .10], [x + .03, .2, z, .095], [x + .05, .75 + .3 * Math.sin(x * 9), z + .02, .085], [x + .05, .78 + .3 * Math.sin(x * 9), z + .02, .01]], 10, [.5, .48, .42]); const posts = new THREE.Mesh(s.build(true), wood({ above: .25, snow: .9 })); posts.castShadow = true; scene.add(posts);
+  const s = new Shape(); for (const [x, z] of POSTS) s.tube([[x, -2.4, z, .10], [x + .03, .2, z, .095], [x + .05, .75 + .3 * Math.sin(x * 9), z + .02, .085], [x + .05, .78 + .3 * Math.sin(x * 9), z + .02, .01]], 10, [.5, .48, .42]); const posts = new THREE.Mesh(s.build(true), wood({ above: .25, snow: .9 })); posts.userData.rock = posts.castShadow = true; scene.add(posts);
   const leaf = new THREE.CircleGeometry(1, 14, .25, 5.8).rotateX(-Math.PI / 2), pads = new THREE.InstancedMesh(leaf, dress(new THREE.MeshStandardMaterial({ roughness: .45, side: THREE.DoubleSide })), WEED.length * 26); let n = 0;
   for (const w of WEED) for (let i = 0; i < 26; i++) { const a = r() * 6.283, d = w.r * Math.sqrt(r()); M.compose(P.set(w.x + Math.cos(a) * d, .012 + r() * .012, w.z + Math.sin(a) * d), Q.setFromEuler(E.set(R(-.05, .05), r() * 6.283, R(-.05, .05))), S.setScalar(R(.05, .13))); pads.setMatrixAt(n, M); pads.setColorAt(n++, C.setRGB(R(.10, .24), R(.085, .13), .035)); } pads.receiveShadow = true; scene.add(pads);
+  scene.updateMatrixWorld(true); survey(scene, YOU.x, YOU.z);         // the staging, the old posts and the dinghy, for the line to lie over
   return { light: { at: [0, 16], wide: 34, tall: 24 }, sea: { box: { x: -62, z: -14, w: 124, d: 122 }, map: (x, z) => ({ rough: .22 + .5 * smooth(0, 16, shore(x, z)), edge: 9 }), reach: 700 },
     look: (t, w, k) => ({ calm: Math.max(k.calm, .82), murk: new THREE.Color(.0125, .0135, .0065), mist: t === 'midday' ? [.0012, 1.4, .8] : t === 'dawn' ? [Math.max(k.mist[0], .009), Math.max(k.mist[1], 1.3), .9] : [Math.max(k.mist[0], .005), 1.2, .9] }) };
 }
@@ -71,7 +73,7 @@ function staging(scene) {
   const s = new Shape(), r = mulberry(12), R = (a, b) => a + (b - a) * r(), z1 = YOU.z + 1.0, z0 = BANK - 3; let z = z0;
   while (z < z1) { const w = R(.138, .150), v = R(.72, 1.12), y = DECK - .035 + R(-.004, .004), x0 = -.95 + R(-.03, .02), x1 = .95 + R(-.02, .03); s.box(x0, y, z, x1, y + .034, z + w, [v, v * .985, v * .95], 1, .97); z += w + R(.008, .014); }
   const b = (x0, y0, z0, x1, y1, z1, v) => s.box(x0, y0, z0, x1, y1, z1, [v, v, v]); for (const x of [-.8, .8]) b(x - .04, DECK - .16, z0, x + .04, DECK - .036, z1 - .05, .6); for (let q = YOU.z + .9; q > BANK - 2; q -= 2.1) for (const x of [-1.0, 1.0]) { const h = DECK + (q > YOU.z ? .52 : .10); s.tube([[x, -2.6, q, .075], [x, h - .02, q, .068], [x, h, q, .062], [x, h + .001, q, .002]], 12, [.72, .70, .64]); }
-  const m = new THREE.Mesh(s.build(), wood({ above: .30, snow: .42, frost: .34 })); m.castShadow = m.receiveShadow = true; scene.add(m);
+  const m = new THREE.Mesh(s.build(), wood({ above: .30, snow: .42, frost: .34 })); m.castShadow = m.receiveShadow = m.userData.rock = true; scene.add(m);
 }
 function mill(scene) {       // a brick tower with a white cap and its sails stopped, a long way over the marsh
   const s = new Shape(), at = [22, 176], H = 11, br = [.40, .20, .135]; s.tube([[at[0], -.5, at[1], 3.3], [at[0], H, at[1], 2.15]], 28, br); const cap = []; for (let i = 0; i <= 7; i++) { const t = i / 7; cap.push([at[0], H + 2.3 * Math.sin(t * 1.57), at[1], 2.35 * Math.cos(t * 1.52) + .02]); } s.tube(cap, 24, [.62, .62, .58]);
@@ -92,5 +94,5 @@ function dinghy(scene) {      // an old clinker boat, tied up beside the staging
   const s = new Shape(), L = 3.1, hull = (u, v, k) => { const w = .62 * Math.sin(Math.min(1, u * 1.35 + .06) * 1.571) ** .7 * (u > .98 ? .92 : 1), a = (v - .5) * 2, lap = Math.floor(Math.abs(a) * 5.999) * .006; return [a * w * (1 - .12 * (1 - Math.abs(a))) * k + Math.sign(a) * lap, .40 * Math.abs(a) ** 2.1 + .10 * (1 - u) ** 2 - .13, -L / 2 + L * u]; };
   for (const k of [1, .955]) { const n = 26, m = 24, base = s.count; for (let i = 0; i <= n; i++) for (let j = 0; j <= m; j++) { const p = hull(i / n, j / m, k); s.v(p[0], p[1] + (k < 1 ? .018 : 0), p[2], 0, 1, 0, 0, 0, k < 1 ? [.95, .82, .62] : [.62, .74, .70]); } for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const q = base + i * (m + 1) + j; k < 1 ? s.i.push(q, q + m + 1, q + 1, q + 1, q + m + 1, q + m + 2) : s.i.push(q, q + 1, q + m + 1, q + 1, q + m + 2, q + m + 1); } }
   const g = new THREE.Group(), body = new THREE.Mesh(s.build(true), wood({ above: .12, snow: .8, frost: .3 })); const t = new Shape(); for (const z of [-.75, .15, 1.0]) t.box(-.54, .13, z, .54, .155, z + .2, [.9, .8, .62]); t.box(-.50, -.05, 1.52, .50, .30, 1.55, [.8, .7, .52]); for (const x of [-1, 1]) t.tube([[x * .06, .39, -1.54, .02], [x * .42, .30, -1.0, .022], [x * .62, .27, -.1, .022], [x * .60, .27, 1.52, .022]], 6, [.95, .85, .65]);
-  const fit = new THREE.Mesh(t.build(), body.material); body.castShadow = fit.castShadow = body.receiveShadow = true; g.add(body, fit); g.position.set(1.85, .05, YOU.z - .3); g.rotation.y = .06; scene.add(g);
+  const fit = new THREE.Mesh(t.build(), body.material); body.castShadow = fit.castShadow = body.receiveShadow = body.userData.rock = true; g.add(body, fit); g.position.set(1.85, .05, YOU.z - .3); g.rotation.y = .06; scene.add(g);
 }

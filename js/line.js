@@ -4,7 +4,7 @@ import * as THREE from '../lib/three.module.min.js';
 import { shared } from './murk.js';
 import { clamp, mulberry } from './strait.js';
 import { V } from './modelkit.js';
-import { drape } from './drape.js';
+import { corner, drape } from './drape.js';
 
 const FAR = 48, DROPS = 36, WET = 3.5;        // points from the tip to the lure; drops at once; seconds a lure drips for
 export function createLine(scene, front, top = .03) {     // front: how many points lie between the reel and the rod's tip; top: an end no higher than this is in the water
@@ -60,14 +60,17 @@ export function createLine(scene, front, top = .03) {     // front: how many poi
   const tip = u.uPts.value[front - 1], p = V(), q = V(); let slack = .5, under = false, wet = 0, hum = 0, drip = 0;
   return { points: u.uPts.value, color: u.uColor.value,
     // once `points` are set, in the world. to: the far end; load 0..1: how hard it is pulled; calm: no surprises on this frame
-    update(dt, to, loose, load, calm) {
+    // ground: how high what it may lie on stands at (x, z), if not the rocks of js/drape.js. leaves: where the last clear stretch of it begins: the tip, or the edge it hangs from
+    leaves: V(),
+    update(dt, to, loose, load, calm, ground) {
       now += dt; const far = tip.distanceTo(to); u.uTo.value.copy(to);
       const was = slack, k = Math.max(0, loose - .05); slack += (loose - slack) * (1 - Math.exp(-dt * 10)); if (calm) slack = loose;
       // a cast line hardly dips: seen from the rod, any deep belly looks as if it drops straight into the sea at your feet
       u.uSag.value = Math.max(0, slack - .05) ** 1.7 * 1.1 * (far < 1.5 ? .12 + far * .16 : .36 * 1.5 / far + far * .022) * (1 - clamp(load * 3 - .6));
       // it lies over any rock in its way, and slides off again rather than dropping through
       const sag = u.uSag.value, lies = u.uOver.value; for (let i = 0; i <= FAR; i++) { const t = T[i], y = tip.y + (to.y - tip.y) * t; Y[i] = Math.max(y - sag * 4 * t * (1 - t), Math.min(y, .006)); }
-      const met = mesh.visible && far > .8 && drape(tip, to, T, Y, over), fall = calm ? 0 : Math.exp(-dt * 9); for (let i = 0; i <= FAR; i++) lies[i] = Math.max(met ? over[i] : 0, lies[i] * fall);
+      const met = mesh.visible && far > .8 && drape(tip, to, T, Y, over, ground), fall = calm ? 0 : Math.exp(-dt * 9); for (let i = 0; i <= FAR; i++) lies[i] = Math.max(met ? over[i] : 0, lies[i] * fall);
+      this.leaves.copy(tip); if (met) { this.leaves.lerp(to, corner.t); this.leaves.y = corner.y; }
       // it snaps tight: a hum, and what water it was carrying flies off
       const snap = dt > 0 && !calm ? (was - slack) / dt : 0; if (snap > .9 && far > 2 && hum < .3) { hum = 1; for (let i = 0; i < 12; i++) { p.lerpVectors(tip, to, (.02 + .5 * r() * r())); if (p.y > .03) shed(p, .02, .5, .0055); } }
       hum *= Math.exp(-dt * 5); q.subVectors(to, tip); u.uHum.value.set(q.z, 0, -q.x).normalize().multiplyScalar(.022 * hum * hum * Math.cos(now * 71)); u.uHum.value.y = .012 * hum * hum * Math.sin(now * 63);

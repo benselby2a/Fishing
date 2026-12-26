@@ -2,12 +2,13 @@
 import * as THREE from '../lib/three.module.min.js';
 import { shared } from './murk.js';
 import { clamp } from './strait.js';
+import { NEARER } from './marks.js';
 const OUT = .3, NEAR = 1.2;          // no higher than this over the water and it counts as in it; closer to your feet than this there is nothing to see
 // y: how far over the water it lies; through: seen even behind a wave, where there is a swell; drip: spray's, if there is one
 export function createEntry(scene, { y = .03, through = false, drip } = {}) {
   const U = { t: { value: 0 }, go: { value: 0 }, pull: { value: 0 }, a: { value: 0 }, way: { value: new THREE.Vector2(1, 0) }, uSunCol: shared.uSunCol };
   const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, depthTest: !through, uniforms: U, vertexShader: 'varying vec2 p; void main() { p = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    transparent: true, depthWrite: false, uniforms: U, vertexShader: NEARER(through),
     fragmentShader: `varying vec2 p; uniform float t, go, pull, a; uniform vec2 way; uniform vec3 uSunCol;
       float hash(vec2 q) { return fract(sin(dot(q, vec2(41.3, 289.1))) * 43758.5); }
       void main() { float r = length(p), back = -dot(p, way), side = abs(p.x * way.y - p.y * way.x), edge = 1. - smoothstep(.55, 1., r);

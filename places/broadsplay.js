@@ -46,7 +46,7 @@ export function playBroads({ stage, scene, camera, panel, sound, tackle, time, g
       if (F && !F.result) {
         const need = F.mood === 'run' && Math.abs(F.right || 0) > .3 ? -Math.sign(F.right) : 0; panel.ui.lean(need, need * turn > .3);
         if (!fx.landing) panel.ui.tension(F.gauge, F.stamina, .55, .25, turns > .4); { const ft = fx.landing ? fx.out && Math.max(1, aiming.feet(fx.out)) : Math.max(1, aiming.feet(F.dist)); panel.ui.fishOut(ft); }
-        panel.ui.coach(fx.landing ? '' : F.mood === 'thrash' ? GAME.ease : F.tension > PIKE.limit * .8 ? GAME.tooHard : F.tension < .8 && F.t > 1 ? GAME.slackLine : F.giving ? GAME.letRun : need ? (need < 0 ? GAME.leanLeft : GAME.leanRight) : F.mood === 'sulk' ? GAME.windNow : '');
+        panel.ui.coach(fx.landing ? '' : F.mood === 'thrash' ? GAME.ease : F.tension > PIKE.limit * .8 ? GAME.tooHard : F.tension < .8 && F.t > 1 ? GAME.slackLine : F.giving ? GAME.letRun : need ? '' : F.mood === 'sulk' ? GAME.windNow : '');
       }
       return { wet: !!at && !fly && !F?.result, pull: F && !F.result ? F.tension / PIKE.limit : 0, kick: fx.kick, yaw: YOU.yaw - (g.ready ? aim : away), pitch, zoom: aiming.zoom(g.ready ? aiming.at.d : far), bend, crank, lift: g.eight ? -.5 : 0, lean: g.eight ? clamp(-(g.eight && l ? (l.x - YOU.x) : 0)) : lean, swing, slack: l || F || g.bite ? 0 : .2, target, giving: !!F?.giving, shake: F?.mood === 'sulk' ? .6 : 0 };
     },

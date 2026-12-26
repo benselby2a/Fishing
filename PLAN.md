@@ -84,14 +84,40 @@ Much cheaper than a new location, and each gives the swim choice something to do
 - **Falmouth:** further out, with fewer birds and bigger fish.
 
 ## What every location needs
-1. **Rules**, with no graphics, and two robot players. Target: a beginner scores on at least 80% of goes, and a good player does two to three times as well.
-2. **Look:** one still picture for you to approve, before any more is built.
-3. **Playing** by touch and keys, upright and sideways, left-handed too.
-4. **Words:** five short lines before you start, and prompts as you fish.
-5. **Legends:** three for its museum page. You choose the names.
-6. **Scores:** the day's, and the biggest by place. A new location joins `js/scenarios.js` with the most and least that can be believed.
-7. **Daily challenge:** it joins the rotation on a set date, so that days gone by keep the place they had. With eight locations each would come round about once a week.
-8. **Tests:** the rules, and one go played through to its score.
+**It behaves as the Menai Strait does** (the user's rule, 2026-12-26): the same screens, controls, layout, prompts and scoring. Only the scenery, the fish and what they like change. Use the shared parts; never make a place its own version of one. If a place can't work like the Menai, ask first.
+
+### Ask the user first
+One message, with a suggestion for each, before any code:
+1. **Where exactly**, and where you stand: bank, staging, rocks or boat.
+2. **Which fish**, and what makes it different to catch.
+3. **Theme for the legends** (the Menai has friends and family, Guernsey *Only Fools and Horses*, Norfolk *Harry Potter*), then the names, weights and a line about each, for approval.
+4. **Lures:** which three, and which is the daily challenge's.
+5. **Anything a local would look for** in the view, and a photo if they have one.
+6. **When it joins the daily challenge**, and whether it is hidden from the menu until then.
+
+Then one still picture for approval before the rest is built.
+
+### The same as the Menai
+| What | Where it comes from |
+|---|---|
+| Start card: three points at most, the legends about, where to cast | `places/locals.js`, `words.js` |
+| Reel, pad, twitch, strike and lean buttons, upright, sideways and left-handed | `js/ui.js`, `js/input.js` through `places/panel.js` |
+| Good places to cast shown as circles, some beside things you can see | `places/aim.js`, `js/cues.js` |
+| Interest bar, depth chart, distance; every tip changes the fish's mind | `js/depthchart.js`, `places/heed.js` |
+| Advice only in the one yellow pill, never repeated in white | `js/ui.js` |
+| Line lies over anything solid, and a ripple where it meets the water | `js/drape.js`, `js/entry.js` |
+| A named fish is only "a big one" until it is landed | `reefplay.js`, `broadsplay.js` |
+| Fish on the mat in its hat, details, shared picture, let go | `places/haul.js`, `js/postcard.js` |
+| Three casts in the daily, six on open fishing, count, summary and shared picture | `places/play.js`, `js/daycard.js` |
+| Three lures with rating bars that are true | `places/ratings.js` |
+| Three legends a day, museum page, high scores by area | `js/museum.js`, `js/boardrules.js` |
+| Loading screen with its own words, sound, pause, settings | `js/loader.js`, `js/text.js` |
+
+### As hard as the Menai
+In the daily a player of average skill hooks one, two and three fish on about 90, 50 and 25 days in 100 (`LUCK` in `js/daily.js`), and skill earns more. Compare with `tools/compare.mjs`.
+
+### Tests
+The rules in Node, one go played through in `placespage`, and the place added to `heed`, `places`, `placeshand` and `board`.
 
 ## Before the fifth
 - **Try the first four on an iPhone.** Nobody has yet. Speed, heat and how the buttons feel should shape the rest.

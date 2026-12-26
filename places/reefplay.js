@@ -1,7 +1,7 @@
-// Playing St Martin's Point: the rules in reef.js and reeffight.js, on the screen. You stand at the rail of the drifting boat, facing the lighthouse.
+// Playing St Martin's Point: the rules in reef.js and reeffight.js, on the screen. You stand at the rail of the boat, facing the lighthouse.
 import * as THREE from '../lib/three.module.min.js';
 import { createDepthChart } from '../js/depthchart.js';
-import { GAME } from '../js/gametext.js';
+import { rockOff } from './martins.js'; import { GAME } from '../js/gametext.js';
 import { createLure } from '../js/lures.js';
 import { clamp, lerp } from '../js/strait.js';
 import { T } from '../js/text.js';
@@ -42,10 +42,10 @@ export function playReef({ stage, scene, camera, panel, sound, tackle, time, got
     update(dt, t) {
       let F = g.fight, twitch = 0; const l = g.lure, turns = panel.wind, wind = turns * PER_TURN; panel.setMode(fx.landing ? 'land' : g.ready || F?.result ? F ? 'cast' : 'aim' : F ? 'fight' : g.bite ? 'strike' : fly ? 'cast' : 'retrieve');
       if (g.ready) {
-        if (!spots || (due -= dt) < 0) { spots = g.spots(LONG - 1); due = 3; } const c = aiming.aiming(dt, t, spots, () => ({ text: '' })); aim = aiming.at.a; pitch = aiming.pitch;
+        if (!spots || (due -= dt) < 0) { spots = g.spots(LONG - 1); due = 3; } const c = aiming.aiming(dt, t, spots, p => rockOff(p.x, p.z).d < 0 ? { bad: true, text: GAME.on_.rock } : { text: '' }); aim = aiming.at.a; pitch = aiming.pitch;
         if (c) { g.cast(c.bearing, c.d, c.neat); castAt = c.d; fly = .8; spots = null; fx.cast(c, aiming.word); }
       } else { const tw = panel.hit('twitch'); if (tw && l && !fly) twitch = tw.way || -(l.way || 1); if (panel.hit('strike')) { const r = g.strike(); sound.play('strike'); if (r === 'hooked') fx.jolt(.6); if (r === 'early') panel.say(W.early); F = g.fight; } }
-      const turn = F ? panel.lean : 0; fx.step(dt, F); fly = Math.max(0, fly - dt); const pull = fx.landing || F?.canNet ? fx.draw(dt, F, { x: you.x, z: you.z - .9 }, () => F.finish('netted')) : 0; if (!fx.landing) g.update(dt, { wind: fly ? 0 : wind * (F ? 1.35 : 1), twitch, lean: turn }); place(); P.ride(t); events(F);
+      const turn = F ? panel.lean : 0; fx.step(dt, F); fly = Math.max(0, fly - dt); const pull = fx.landing || F?.canNet ? fx.draw(dt, F, { x: you.x, z: you.z - 1.35 }, () => F.finish('netted')) : 0; if (!fx.landing) g.update(dt, { wind: fly ? 0 : wind * (F ? 1.35 : 1), twitch, lean: turn }); place(); P.ride(t); events(F);
       if (twitch) { held = .28 * twitch; sound.play('twitch', .5); } held *= Math.exp(-dt * 5); lean += ((F ? turn : clamp(held * 5, -1, 1)) - lean) * Math.min(1, dt * 9); crank += (pull || turns) * 6.283 * dt; sound.reel(fx.landing ? pull : turns); sound.drag(F?.giving ? .7 : 0); const back = g.ready ? panel.drawn : 0; swing += (back - swing) * Math.min(1, dt * (back ? 12 : 16));
       if (F?.result && (done -= dt) <= 0) { g.finish(); hung = null; }
       // the water: the reefs, and gulls over the nearest
@@ -69,7 +69,7 @@ export function playReef({ stage, scene, camera, panel, sound, tackle, time, got
         const need = F.side && F.mood !== 'rest' ? -Math.sign(F.right) : 0, dive = F.mood === 'dive', k = F.scale ??= Math.max(12, near) / Math.max(6, aiming.feet(F.hookedAt - LINE.net)), ft = fx.landing ? (fx.out && Math.max(1, aiming.feet(fx.out))) : Math.max(1, Math.round(aiming.feet(Math.max(0, F.dist - LINE.net)) * k));      // it starts from what the lure read, and only ever means how far out
         panel.ui.lean(need, need * turn > .3); if (!fx.landing) panel.ui.tension(F.gauge, F.stamina, .55, .25, turns > .4);
         panel.ui.fishOut(ft);
-        panel.ui.coach(F.warn > 0 ? dive ? W.about : W.off_ : dive ? F.off < .8 ? W.low : W.diving : F.mood === 'thrash' ? GAME.ease : F.mood === 'run' ? need < 0 ? GAME.leanLeft : GAME.leanRight : fx.landing ? '' : F.tension > LINE.limit * .8 ? GAME.tooHard : F.tension < .8 && F.t > 1 ? GAME.slackLine : GAME.windNow);
+        panel.ui.coach(F.warn > 0 ? dive ? W.about : W.off_ : dive ? F.off < .8 ? W.low : '' : F.mood === 'thrash' ? GAME.ease : F.mood === 'run' && need ? '' : fx.landing ? '' : F.tension > LINE.limit * .8 ? GAME.tooHard : F.tension < .8 && F.t > 1 ? GAME.slackLine : GAME.windNow);
       }
       return { wet: !!at && !fly && !hung && !F?.result, pull: F && !F.result ? F.tension / LINE.limit : 0, kick: fx.kick, yaw: YOU.yaw - (g.ready ? aim : away), pitch, zoom: hung ? 0 : aiming.zoom(g.ready ? aiming.at.d : far) * .8, bend, crank, lift: hung ? 1.15 : 0, lean, swing, slack: l || F || g.bite ? 0 : .2, target, giving: !!F?.giving, shake: F?.mood === 'dive' && !F.warn ? .5 : 0 };
     },

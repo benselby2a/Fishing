@@ -49,7 +49,6 @@ export function createUI(root) {
   <div class="message" role="status"><b></b><span></span></div>
   <div class="cue" data-part="cue" role="alert"><b>${T.strikeNow}</b></div>
   <div class="middle">
-    <p class="hint coach" role="status" hidden></p>
     <div class="slot power" data-part="power" role="img" aria-label="${T.power.name}" hidden>${arc('needle-power', [[38, 62, 'good']])}<em></em></div>
     <div class="lean" data-part="lean" role="status">${['left', 'right'].map(d => `<i class="to-${d}" aria-hidden="true">${ICONS[d].repeat(3)}</i>`).join('<b></b>')}</div>
     <div class="slot tension" data-part="tension" role="meter" aria-label="${T.line}" aria-valuemin="0" aria-valuemax="100">
@@ -71,10 +70,10 @@ export function createUI(root) {
   <div class="here" aria-hidden="true" hidden><b>${T.teach.here}</b>${ICONS.down}</div>
   <div class="upper">
     <section class="teach" role="status" hidden><header><h2></h2><small></small><button data-skip></button></header><div class="say"><i class="phone" aria-hidden="true"></i><p></p></div><button class="main" data-skip>${T.teach.start}</button></section>
-    <div class="slot interest" data-part="interest"><div><div class="head"><p></p><b class="far"></b></div><div class="keen"><small>${T.interestName}</small><div class="bar"><i></i></div></div></div></div>
+    <div class="slot interest" data-part="interest"><div><div class="head"><p></p><div class="bar" role="img" aria-label="${T.interestName}"><i></i></div><b class="far"></b></div></div></div>
   </div>
   <div class="layer"></div>`;
-  const $ = q => root.querySelector(q), layer = $('.layer'), hint = $('.hint'), parts = [...root.querySelectorAll('[data-part]')];
+  const $ = q => root.querySelector(q), layer = $('.layer'), parts = [...root.querySelectorAll('[data-part]')];
   const needles = { power: $('#needle-power'), tension: $('#needle-tension') };
   const text = (el, s) => { if (el.textContent !== s) el.textContent = s; };
   const last = {};
@@ -82,7 +81,9 @@ export function createUI(root) {
   let mode = 'title', soundOn = true, panel = null, back = null, msgTimer = 0;
   const under = [$('.upper'), $('.hud'), $('.left'), $('.right'), $('.middle')];
 
-  let coachTimer = 0;
+  // the one piece of advice at a time, in the yellow pill: arrows if there is a way to lean or twitch, and the words of whatever matters most
+  let coachTimer = 0, asked = '', told = '', leanTo = ['', false, null];
+  const tellNow = () => { const [to, held, words] = leanTo, way = to || (told ? 'none' : ''); if (root.dataset.lean !== way) root.dataset.lean = way; root.classList.toggle('leaning', held && !!to && !told); const s = told || to && (held ? words.held || words[to] : words[to]); if (s) text($('.lean b'), s); };
   const byKeys = () => matchMedia('(hover: hover) and (pointer: fine)').matches;
   const words = h => byKeys() ? h.keys : (root.dataset.motion && h.motion) || h.touch;
 
@@ -149,7 +150,7 @@ export function createUI(root) {
     teach(step, n) {
       const el = $('.teach'); el.hidden = !step; ui.here(null); ui.throwTo(null);
       if (!step) { delete root.dataset.teach; return; }
-      root.dataset.teach = step; root.dataset.next = ''; hint.hidden = true; ui.message('');
+      root.dataset.teach = step; root.dataset.next = ''; ui.coach(''); ui.message('');
       const s = T.teach.steps[step], last = step === 'done';
       text(el.querySelector('small'), last ? '' : T.teach.count(Math.min(n, 7))); text(el.querySelector('header button'), last ? '' : T.teach.skip);
       text(el.querySelector('h2'), s.title); text(el.querySelector('p'), words(s)); el.querySelector('.main').hidden = !last;
@@ -175,7 +176,8 @@ export function createUI(root) {
     },
     here(at) { const el = $('.here'); el.hidden = !at; if (at) el.style.transform = `translate(${Math.round(Math.min(root.clientWidth - 60, Math.max(60, at[0])))}px,${Math.round(at[1])}px)`; },
     // a running word of advice in a fight, with nothing to dismiss
-    coach(s) { if (root.dataset.coach !== s) { root.dataset.coach = s; clearTimeout(coachTimer); hint.hidden = !s; text(hint, s || ''); if (s) coachTimer = setTimeout(() => { hint.hidden = true; }, 7000); } },
+    // what to do now, in the one place there is for it; it takes the words of the lean, never its arrows, as there is only ever one thing said. Gone after a while if nothing changes
+    coach(s) { if (asked === s) return; asked = told = s; clearTimeout(coachTimer); tellNow(); if (s) coachTimer = setTimeout(() => { told = ''; tellNow(); }, 7000); },
     ringLabel(s, x, y) {          // x, y (optional): where the ring is on the screen, in CSS pixels
       const el = $('.ring'); set('ring', s || '', v => { text(el, v); el.classList.toggle('empty', !v); });
       if (x === undefined) return set('ringat', '', () => { el.style.transform = ''; el.classList.remove('free'); });
@@ -204,13 +206,14 @@ export function createUI(root) {
       const el = $('.interest'), n = Math.round(clamp01(v) * 50) / 50;
       set('int', n, () => { el.style.setProperty('--keen', n); el.classList.toggle('hot', n > .7); });
       set('adv', words ?? (advice && advice !== 'good' ? T.advice[advice] : n > .7 ? T.keen : n > .08 ? T.interested : T.advice.good), s => text(el.querySelector('p'), s));
+      set('do', !!advice && !['good', 'cover'].includes(advice), is => el.classList.toggle('do', is));       // something to do about it, so it is said in yellow
     },
     // feet: what is left to wind; or words, where that isn't what matters
     far(left, words) { set('left', words ?? left, n => text($('.far'), words ?? T.toGo(n))); },
     // the arrows over the gauge. way: -1 lean left, 1 right, 'both' either will do, 0 no need; held: you are doing it
     lean(way, held, words = T.leanTo) {
-      const to = way === 'both' ? way : way ? (way < 0 ? 'left' : 'right') : '';
-      set('lean', to && (held ? words.held : words[to]), s => { root.dataset.lean = to; root.classList.toggle('leaning', !!held && !!to); text($('.lean b'), s); });
+      const to = way === 'both' ? way : way ? (way < 0 ? 'left' : 'right') : ''; if (leanTo[0] === to && leanTo[1] === !!held && leanTo[2] === words) return;
+      leanTo = [to, !!held, words]; tellNow();
     },
     fishOut(left, words) { set('out', words ?? left, n => text($('.tension .out'), words ?? T.fishOut(n))); },
     // which way to twitch to get off a snag: -1 left, 1 right, 'both' either will do, 0 not snagged. It lights the buttons, and says so with the same arrows as a lean unless it is only a hint

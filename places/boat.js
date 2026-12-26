@@ -8,6 +8,13 @@ const DECK = .85;        // metres over the water; the same in falmouth.js and m
 const ONBOARD = 'vec3 P = (uAboard * vec4(vMurkPos, 1.)).xyz, N = normalize(mat3(uAboard) * wn);';
 const GRAIN = `{ ${ONBOARD} float across = abs(P.z - 1.29) < .16 ? P.z : P.x, alongs = abs(P.z - 1.29) < .16 ? P.x : P.z; float g = tn(vec2(across * 210., alongs * 5.), 4096.) * .6 + tn(vec2(across * 62. + 3., alongs * 1.7), 4096.) * .5; diffuseColor.rgb *= .58 + .72 * g; float wet = smoothstep(.50, .66, tfbm(P.xz * 1.6, 512.)); diffuseColor.rgb *= mix(1., .62, wet); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.42, .39, .35), smoothstep(.45, .7, tfbm(P.xz * 3.1 + 7., 512.)) * .35 * (1. - wet)); }`;
 const WORN = `{ ${ONBOARD} vec2 q = abs(N.y) > .6 ? P.xz : vec2(P.x + P.z, P.y); float n = tfbm(q * 2.3, 512.), run = tfbm(vec2(q.x * 9., q.y * .9), 512.); diffuseColor.rgb *= .90 + .16 * n; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.40, .31, .20), smoothstep(.60, .80, run) * .22 * step(abs(N.y), .6)); diffuseColor.rgb *= 1. - .30 * smoothstep(.10, .0, P.y - .85) * step(abs(N.y), .6); }`;
+// how high the part you stand in is at a point of the world, for the line and rod to lie on: the capping, its cleats, and the deck inside it. -9 off the boat
+const P = new THREE.Vector3(), CAP = 1.645;
+export function topAt(boat, x, z) {
+  P.set(x, boat.position.y + CAP, z).applyMatrix4(boat.userData.aboard); const { x: X, z: Z } = P, a = Math.abs(X);
+  if (a > 1.55 || Z > 1.43 || Z < -2.6) return -9;
+  P.y = a > 1.26 || Z > 1.15 ? CAP + (Math.abs(a - 1.22) < .16 && Math.abs(Z - 1.29) < .1 ? .1 : 0) : DECK; return P.applyMatrix4(boat.matrixWorld).y;
+}
 // ten metres of fishing boat: you stand in the cockpit by the stern rail, the wheelhouse ahead of you. -z is the bow
 export function buildBoat(scene) {
   const g = new THREE.Group(), G = [.80, .81, .80], NAVY = [.035, .065, .13], DARK = [.045, .05, .055], STEEL = [.62, .64, .66], TEAK = [.42, .27, .145], hull = new Shape(), s = new Shape(), metal = new Shape(), glass = new Shape(), teak = new Shape();

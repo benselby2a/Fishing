@@ -41,6 +41,8 @@ export function heightAt(x, z) {
 
 // Over whatever lies between a and b, pulled tight: how much to raise each point of a line whose heights are ys at the distances ts (0 to 1).
 // height: heightAt, or a made-up one in the tests. Returns false when nothing is in the way
+// corner: how far along the line last leaves what it lies on, and how high, if it does
+export const corner = { t: 0, y: 0 };
 const STEPS = 160, hull = new Int16Array(STEPS + 2), H = new Float32Array(STEPS + 1);
 export function drape(a, b, ts, ys, out, height = heightAt) {
   const N = ts.length; let hit = false; out.fill(0);
@@ -54,6 +56,7 @@ export function drape(a, b, ts, ys, out, height = heightAt) {
   H[0] = ys[0]; H[STEPS] = ys[N - 1]; let n = 0;
   for (let i = 0; i <= STEPS; i++) { if (H[i] < -90) continue; while (n > 1 && (H[hull[n - 1]] - H[hull[n - 2]]) * (i - hull[n - 1]) <= (H[i] - H[hull[n - 1]]) * (hull[n - 1] - hull[n - 2])) n--; hull[n++] = i; }
   for (let i = 1, k = 0; i < N - 1; i++) { const at = ts[i] * STEPS; while (k < n - 2 && hull[k + 1] < at) k++; const p = hull[k], q = hull[k + 1]; out[i] = Math.max(0, H[p] + (H[q] - H[p]) * (at - p) / (q - p) - ys[i]); }
+  corner.t = hull[n - 2] / STEPS; corner.y = H[hull[n - 2]];
   // a corner that falls between two points: lift both, or the straight piece between them would cut it off
   for (let c = 1; c < n - 1; c++) { const t = hull[c] / STEPS; let i = 1; while (i < N - 1 && ts[i] < t) i++; const k = (t - ts[i - 1]) / (ts[i] - ts[i - 1]), y = (ys[i - 1] + out[i - 1]) * (1 - k) + (ys[i] + out[i]) * k, short = H[hull[c]] - y; if (short > 0) { if (i > 1) out[i - 1] += short; if (i < N - 1) out[i] += short; } }
   return true;

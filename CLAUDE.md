@@ -8,6 +8,9 @@ Read this, then only the parts of `DESIGN.md` you need (search it by file name).
 - The daily challenge is the same for everybody: no help for beginners, no choice of lure, nothing random but the shared seed.
 - Finished work goes straight to `main` and is pushed. Don't wait for GitHub Pages.
 
+## A new location
+It must look and behave as the Menai Strait does. Ask the user for what is needed first (the theme for the legends, the fish, the spot): the questions and the checklist are under "What every location needs" in `PLAN.md`.
+
 ## Saving tokens
 - Never print `lib/`, `js/sleevedata.js` or `js/version.js`. `style.css` is 68 KB: search it.
 - Lines are long. Search with `grep -no '.\{80\}word.\{80\}'`, and pipe anything else through `cut -c1-300`.

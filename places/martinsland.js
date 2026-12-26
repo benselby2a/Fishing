@@ -1,5 +1,6 @@
 // How the land lies at St Martin's Point, for the drawing only: the real head from height data (EU-DEM, by OpenTopoData), the point itself from photographs.
 // You look north-west from the boat, so -z is north-west and +x north-east. at(E, N): metres east and north of the lighthouse, in the game's own x and z.
+import { ROCKS } from './martins.js';
 import { fbm, noise } from '../js/air.js';
 import { clamp, lerp, smooth } from '../js/strait.js';
 export const LIGHT = { x: 18, z: 9 }, R2 = Math.SQRT1_2;
@@ -23,7 +24,9 @@ function head(x, z) {
 // the point: its spine from the rocks awash at the seaward end to the neck. [x, z, height, half its width, how much of it is grass]
 const SPINE = [[1, 20, .9, 3.5, 0], [8, 14.5, 5, 4.5, 0], [11.2, 11.6, 13.6, 4.8, 0], [14.6, 9.8, 14.2, 5.2, 0], [19.4, 8.6, 11.4, 6.4, 0], [30, -2, 9.8, 6.4, 0], [43, -16, 7.6, 7, 0], [53, -28, 3.6, 5.6, 0], [60, -40, 12, 10, .15], [63, -66, 27, 14, .7], [69, -92, 22, 20, 1], [76, -125, 18, 29, 1], [80, -165, 21, 42, 1], [70, -215, 36, 60, 1]];
 // rocks awash and reefs that show, off either side: x, z, how wide, how high
-export const STRAYS = [[-9, 3, 2.6, 1.3], [2, -21, 5.2, 3.2], [13, -36, 3.2, 1.8], [22, -57, 8.5, 5.2], [6, -62, 4.6, 2.6], [38, 10, 2.4, 1.1], [47, 2, 1.7, .6], [92, -52, 8.5, 4.2], [104, -66, 10, 5.4], [84, -34, 3, 1.2], [-24, -30, 3.4, 1.6], [-20, 12, 1.4, .4]];
+export const STRAYS = [...ROCKS, [-9, 3, 2.6, 1.3], [2, -21, 5.2, 3.2], [13, -36, 3.2, 1.8], [22, -57, 8.5, 5.2], [6, -62, 4.6, 2.6], [38, 10, 2.4, 1.1], [47, 2, 1.7, .6], [92, -52, 8.5, 4.2], [104, -66, 10, 5.4], [84, -34, 3, 1.2], [-24, -30, 3.4, 1.6], [-20, 12, 1.4, .4],
+  // reefs breaking the surface towards the boat, all but ROCKS a little further off than you can cast (tests/reef.test.mjs)
+  [-9, 27, 2.6, 1.1], [-13, 24, 1.7, .6], [-23, 40, 3.6, 2.1], [-27, 46, 2, .7], [2, 23, 1.3, .35], [36, 26, 3, 1.5], [45, 38, 1.8, .5], [58, 38, 4.6, 2.8], [52, 52, 1.7, .5]];
 // the nearest of the spine: how far off, by its own width there, and which side (+ the north-east one, which is grassy)
 function spine(x, z) {
   let best = 9, h = 0, w = 1, green = 0, side = 0;

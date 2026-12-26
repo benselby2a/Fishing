@@ -21,11 +21,11 @@ export const T = {
   strikeNow: 'Strike!',
 
   line: 'Line tension', fish: 'Fish strength',
-  leanTo: { left: 'Lean left', right: 'Lean right', held: 'Good, keep leaning', both: 'In the rocks: lean' }, snagged: { left: 'Caught up: twitch left', right: 'Caught up: twitch right', both: 'Caught on the rocks' },
-  tension: { slack: 'Slack: wind', good: 'Good', high: 'Ease off', over: 'Stop winding', let: 'Let it run' },
+  leanTo: { left: 'Lean left', right: 'Lean right', held: 'Good, keep leaning', both: 'In the rocks: lean' }, snagged: { left: 'Twitch left', right: 'Twitch right', both: 'Twitch it free' },
+  tension: { slack: 'Slack', good: 'Good', high: 'Tight', over: 'Too tight', let: 'Taking line' },
   power: { name: 'Casting power', soft: 'Soft', good: 'Just right', hard: 'Hard' },
   follow: 'Nothing following', interested: 'Something is following', keen: 'It’s right behind it',
-  advice: { slower: 'Wind slower', faster: 'Wind faster', pause: 'Let it pause', twitch: 'Give it a twitch', cover: 'Good water, fish close', sawing: 'Stop winding: it’ll snap', snagLeft: 'Snagged: twitch left', snagRight: 'Snagged: twitch right', good: 'That’s the way' },
+  advice: { slower: 'Wind slower', faster: 'Wind faster', pause: 'Let it pause', twitch: 'Give it a twitch', cover: 'Good water, fish close', sawing: 'Stop winding: it’ll snap', snagLeft: 'Snagged', snagRight: 'Snagged', good: 'That’s the way' },
 
   lures: 'Lures', close: 'Close', chosen: 'In use',
 
@@ -71,7 +71,7 @@ export const T = {
     size: (a, b) => `${(a / 1e6).toFixed(1)} of ${(b / 1e6).toFixed(1)} MB`, ready: 'Ready', slow: 'Still going. Your connection is slow', failed: 'Couldn’t load the game. Check your connection.', noGL: 'This needs 3D graphics, which your browser has turned off.', again: 'Try again',
   },
   toGo: n => `${n} ft out`, fishOut: n => n ? `${n} ft out` : 'At the net',
-  depth: { top: 'On top', down: n => `${n} ft down`, on: ', on the bottom', off: n => `, ${n} ft off the bottom` },
+  depth: { top: 'On top', down: n => `${n} ft down`, on: ', on the bottom', off: n => `, ${n} ft off the bottom`, short: n => `Depth: ${n} ft` },
   tips: { title: 'Word from the locals', full: 'Full help', who: 'Who’s about today', about: lb => `about ${lb} lb`, casts: (n, kind = 'bass') => n < 1 ? 'This is your last cast.' : n === 1 ? 'One cast left, so make it count.' : `You have ${n} casts${n < 8 ? ' left' : ''}, and the biggest ${kind} counts.`, where: 'Where', lure: 'Hot lure', set: 'Today’s lure', how: 'How', big: 'For a big one', lean: 'When it runs one way, lean the other. Stop winding when yellow and red slide left.', named: n => `${n} has been seen there.`, use: n => `Fish with the ${n.toLowerCase()}`, keep: n => `Keep the ${n.toLowerCase()}`, go: 'Start fishing', goOn: 'Continue Fishing' },
   strengths: { draw: 'Attracts', set: 'Hooks', keep: 'Holds' }, outOf: (n, w) => `${w}: ${n} out of 5`,
   offer: { ready: 'Update ready', restart: 'Restart', dismiss: 'Not now' },
@@ -85,7 +85,7 @@ export const T = {
     name: 'Main menu', learn: 'How to fish', learnFirst: 'Learn to fish', learnMore: 'New here? Start with this.<br>Two minutes, one easy fish', freeMore: 'Pick a place and a swim.<br>As many goes as you like', scores: 'High scores', swim: 'Three cast daily challenge', casts: n => n === 1 ? 'Last cast' : `${n} casts left`,
     left: (n, best) => `${n} ${n === 1 ? 'cast' : 'casts'} left${best ? `. Best so far: ${best}` : ''}`, over: best => best ? `Done for today: ${best}<br>See your casts, or start again` : 'Done for today, with a blank.<br>See your casts, or start again',
     skies: { dawn: { fair: 'Dawn, fair', mist: 'Dawn, in mist', snow: 'Dawn, snow about', still: 'Dawn, flat calm' }, midday: { fair: 'Midday, fair', snow: 'Midday, snow about', still: 'Midday, flat calm' }, evening: { fair: 'Evening, fair', snow: 'Evening, snow about', still: 'Evening, flat calm' } },
-    locations: { menai: ['Menai Strait', 'Sea bass on lures, from the rocks'], reef: ['Guernsey', 'Pollack on lures, from a boat drifting off St Martin’s Point'], broads: ['Norfolk Broads', 'Pike from the old staging, right up to your feet'], falmouth: ['Off Falmouth', 'Bluefin tuna, from the boat. Find one, then wear it out'] },
+    locations: { menai: ['Menai Strait', 'Sea bass on lures, from the rocks'], reef: ['Guernsey', 'Pollack on lures, from a boat at anchor off St Martin’s Point'], broads: ['Norfolk Broads', 'Pike from the old staging, right up to your feet'], falmouth: ['Off Falmouth', 'Bluefin tuna, from the boat. Find one, then wear it out'] },
     tomorrow: n => `Tomorrow: ${n}`, tryIt: 'Practise',
     topDay: 'Biggest fish today', topHaul: 'Biggest haul today', topAll: 'Biggest fish of all time', yourDay: 'Your best today', yourAll: 'Your best ever', nobody: 'Nobody on the board yet',
     today: 'Today', dayBefore: 'The day before', dayAfter: 'The day after', tabs: { day: 'Daily', all: 'All time' }, areas: 'Area', areaNames: { menai: 'Menai', broads: 'Norfolk', falmouth: 'Falmouth', reef: 'Guernsey' }, kinds: { bass: 'Bass', pike: 'Pike', tuna: 'Tuna', pollack: 'Pollack', }, timed: 'One tuna, and the fastest wins', yours: w => `Yours: ${w}`, yoursNone: 'You’re not on this one yet.', loading: 'Fetching the board', offline: 'The board can’t be reached. Your catches are kept, and go up when it can.',

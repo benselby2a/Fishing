@@ -6,8 +6,8 @@ import { winter } from '../js/frost.js';
 import { clamp, lerp, mulberry, smooth } from '../js/strait.js';
 import { shoreMaterial } from '../js/terrain.js';
 import { coast, landMaterial } from './cornwall.js';
-import { buildBoat } from './boat.js';
-import { MID, OFF } from './martins.js'; import { DRIFT } from './reef.js';
+import { createLife } from './martinslife.js'; import { buildBoat, topAt } from './boat.js';
+import { MID, OFF, rockOff } from './martins.js'; 
 import { at, height, land, off } from './martinsland.js';
 
 const HEAVE = `vec4 heave(vec2 p, float t) { float far = length(p - vec2(0., 4.)), k = smoothstep(3., 70., far); vec2 u = vec2(.22, .975), v = vec2(-.48, .877), w = vec2(.76, .65); float a = dot(p, u) * .125 + t * .72, b = dot(p, v) * .31 + t * 1.12, c = dot(p, w) * .83 + t * 1.7, H = mix(.45, 1., k);
@@ -29,9 +29,9 @@ function headMaterial(renderer) {
       float bush = mott(vec2(P.x + P.z * .4, P.y * 1.5 + P.z * .8) * .084); gc = mix(gc, scrub, smoothstep(.46, .60, bush) * .8); gc *= (.55 + .8 * smoothstep(.25, .75, lump)) * (.60 + .8 * smoothstep(.32, .62, bush)); col = mix(col, gc, gw); rg = mix(rg, .96, gw); steep *= 1. - .9 * gw; diffuseColor.rgb = col;`); };
   m.customProgramCacheKey = () => key.call(m) + 'head'; return m;
 }
-// only what the boat ever sees, wherever she has drifted to: not the backs of things. Fewer triangles, and only the points they use
+// only what the boat ever sees, where she lies: not the backs of things. Fewer triangles, and only the points they use
 function seen(s) {
-  const g = s.build(true), P = g.attributes.position.array, I = g.index.array, eyes = [-1, 0, 1].flatMap(k => [[MID + k * DRIFT.far, 6, OFF], [MID + k * DRIFT.far, -6, OFF]]), keep = [];
+  const g = s.build(true), P = g.attributes.position.array, I = g.index.array, eyes = [[MID, 6, OFF], [MID, -6, OFF]], keep = [];
   for (let i = 0; i < I.length; i += 3) { const [a, b, c] = [I[i] * 3, I[i + 1] * 3, I[i + 2] * 3], ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2], nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
     if (Math.max(P[a + 1], P[b + 1], P[c + 1]) > -1.5 && eyes.some(([x, y, z]) => nx * (x - P[a]) + ny * (y - P[a + 1]) + nz * (z - P[a + 2]) > 0)) keep.push(I[i], I[i + 1], I[i + 2]); }
   const at = new Map(), order = []; const index = keep.map(k => at.get(k) ?? (at.set(k, order.length), order.push(k) - 1)), out = new THREE.BufferGeometry();
@@ -43,16 +43,16 @@ export function buildMartins({ scene, renderer }) {
   winter.uSnow.value = .3; const mat = headMaterial(renderer), range = (a, b, st) => { const n = Math.round((b - a) / st); return Array.from({ length: n }, (_, i) => a + (b - a) * i / n); }, put = s => { const m = new THREE.Mesh(seen(s), mat); m.frustumCulled = false; scene.add(m); };        // (no shadows: they are only worked out about the boat)
   const vert = (s, x, z) => { const [y, green] = land(x, z); s.v(x, y, z, 0, 1, 0, 0, 0, [.72 + .5 * (fbm(x * .1, 9, z * .1, 3) - .2), green, y > 5 && green > .3 ? tread(x, z) : 0]); return y; };
   // near: the light's own rock finely, the rest of the point less so. far: rays from the boat, so that detail goes where it is seen
-  { const s = new Shape(), xs = [...range(-30, -4, 1.6), ...range(-4, 34, .5), ...range(34, 62, .85), ...range(62, 131, 2)], zs = [...range(-190, -84, 2.6), ...range(-84, -40, 1.3), ...range(-40, -8, .85), ...range(-8, 25, .5)], W = zs.length, ys = []; for (const x of xs) for (const z of zs) ys.push(vert(s, x, z));
+  { const s = new Shape(), xs = [...range(-30, -4, 1.6), ...range(-4, 34, .5), ...range(34, 62, .85), ...range(62, 131, 2)], zs = [...range(-190, -84, 2.6), ...range(-84, -40, 1.3), ...range(-40, -8, .85), ...range(-8, 57, .5)], W = zs.length, ys = []; for (const x of xs) for (const z of zs) ys.push(vert(s, x, z));
     for (let i = 0; i < xs.length - 1; i++) for (let j = 0; j < W - 1; j++) { const k = i * W + j; if (Math.max(ys[k], ys[k + 1], ys[k + W], ys[k + W + 1]) > -4) s.i.push(k, k + 1, k + W, k + 1, k + W + 1, k + W); } put(s); }
   { const s = new Shape(), N = 250, M = 60, W = M + 1, ys = []; for (let i = 0; i <= N; i++) for (let j = 0; j <= M; j++) { const a = lerp(-1.45, .75, i / N), r = 175 * (1750 / 175) ** (j / M); ys.push(vert(s, MID + Math.sin(a) * r, OFF - Math.cos(a) * r)); }
     const inside = k => { const x = s.p[k * 3], z = s.p[k * 3 + 2]; return x > -28 && x < 127 && z > -186; }; for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) { const k = i * W + j, q = [k, k + 1, k + W, k + W + 1]; if (Math.max(...q.map(v => ys[v])) > -4 && !q.every(inside)) s.i.push(k, k + W, k + 1, k + 1, k + W, k + W + 1); } put(s); }
-  const light = lighthouse(scene), boat = buildBoat(scene), spot = new THREE.Vector2(MID, OFF); far(scene); boat.rotation.order = 'YXZ';
-  const api = { boat, at: spot, light: { at: [MID, OFF], wide: 9, tall: 9 }, sea: { box: { x: -40, z: -62, w: 150, d: 130 }, map: (x, z) => { const d = off(x, z), race = smooth(4, 26, d) * smooth(-30, -5, x) * smooth(60, 24, x); return { vx: .55 * race + .1, vz: .12 * race, rough: .96, edge: Math.max(0, d) * .55, foam: .62 * (1 - smooth(.2, 3.2, d)) + .30 * race * smooth(.52, .70, fbm(x * .035, 2, z * .16, 3)), boil: .5 * race * smooth(.5, .7, fbm(x * .09, 5, z * .12, 3)) }; }, heave: HEAVE, reach: 8000 },
+  const light = lighthouse(scene), life = createLife(scene, heaveAt), boat = buildBoat(scene), spot = new THREE.Vector2(MID, OFF); far(scene); boat.rotation.order = 'YXZ';
+  const api = { boat, height: (x, z) => rockOff(x, z).d < 1 ? land(x, z)[0] : topAt(boat, x, z), at: spot, light: { at: [MID, OFF], wide: 9, tall: 9 }, sea: { box: { x: -40, z: -62, w: 150, d: 130 }, map: (x, z) => { const d = off(x, z), race = smooth(4, 26, d) * smooth(-30, -5, x) * smooth(60, 24, x); return { vx: .55 * race + .1, vz: .12 * race, rough: .96, edge: Math.max(0, d) * .55, foam: .78 * (1 - smooth(.2, 3.8, d)) + .30 * race * smooth(.52, .70, fbm(x * .035, 2, z * .16, 3)), boil: .5 * race * smooth(.5, .7, fbm(x * .09, 5, z * .12, 3)) }; }, heave: HEAVE, reach: 8000 },
     look: (t, w, k) => ({ calm: Math.min(k.calm, .3), haze: k.haze * .6, murk: k.murk.clone().multiply(new THREE.Color(.9, 1.25, 1.35)) }),
     // the boat lies off the end of the point, so that from her rail you look at the lighthouse
-    ride(t) { const [h, sx, sz] = heaveAt(spot.x, spot.y, t - .2); boat.position.set(spot.x, h * .95 + .03, spot.y); boat.rotation.set(sx * .8 + .010 * Math.sin(t * 1.5), Math.PI / 2, sz * 1.1 + .018 * Math.sin(t * 1.15)); boat.updateMatrixWorld(true); boat.userData.aboard.copy(boat.matrixWorld).invert(); },
-    update(dt, t) { light(t); api.ride(t); } };
+    ride(t) { const [h, sx, sz] = heaveAt(spot.x, spot.y, t - .2); boat.position.set(spot.x, h * .6 + .03, spot.y); boat.rotation.set(sx * .5 + .004 * Math.sin(t * 1.1), Math.PI / 2, sz * .6 + .006 * Math.sin(t * .8)); boat.updateMatrixWorld(true); boat.userData.aboard.copy(boat.matrixWorld).invert(); },
+    update(dt, t) { light(t); life(t); api.ride(t); } };
   return api;
 }
 // a coast far off, from points east and north of the lighthouse: [E, N, how high, how far back its top is], left to right as you see it

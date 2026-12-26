@@ -112,7 +112,7 @@ export function createTackle({ scene, camera, order }) {
   let now = 0, raised = 0, load = 0, shake = 0, spun = 0, rest = V();
   let swing = 0, lift = 0, lean = 0, bend = 0, fresh = true, leftAway = 0, twist = 0;
   return {
-    tip, get middle() { return line.points[2]; }, get rings() { return line.points.slice(2, FRONT); },
+    tip, leaves: line.leaves, get middle() { return line.points[2]; }, get rings() { return line.points.slice(2, FRONT); },
     update(dt, s) {
       dt = Math.min(dt, .1); const ease = k => fresh ? 1 : 1 - Math.exp(-dt * k), f = s.fovScale || 1, aspect = s.aspect || camera.aspect, base = Math.tan(camera.fov * Math.PI / 360) / f;
       swing += (clamp(s.swing || 0) - swing) * ease(26); lift += (clamp(s.lift || 0, -1, 1) - lift) * ease(12 + 25 * (s.snap || 0)); lean += (clamp((s.lean || 0) * mirror, -1, 1) - lean) * ease(9 + 28 * (s.snap || 0)); bend += (clamp(s.bend || 0) - bend) * ease(14);
@@ -156,7 +156,7 @@ export function createTackle({ scene, camera, order }) {
       // line: up from the roller through every ring, then away
       const pts = line.points, ring = (t, drop, out) => { const k = t * N, i = Math.min(N - 1, Math.floor(k)); T.subVectors(C[i + 1], C[i]).normalize(); side.crossVectors(T, uUp.value).normalize(); n.crossVectors(side, T); out.lerpVectors(C[i], C[i + 1], k - i).addScaledVector(n, -drop); };
       const spin = rotor.rotation.z; pts[0].set(.027 * Math.cos(spin) - .002 * Math.sin(spin), SPOOL_Y + .027 * Math.sin(spin), -.068).applyMatrix4(grip.matrix); GUIDES.forEach(([t, r], i) => ring(t, blank(t) + r * 1.75, pts[i + 2])); pts[1].lerpVectors(pts[0], pts[2], .5); ring(1, .002, pts[FRONT - 1]);
-      for (const p of pts) p.applyMatrix4(world); tip.copy(pts[FRONT - 1]); line.update(dt, s.target || tip, clamp(s.slack || 0), bend, fresh);
+      for (const p of pts) p.applyMatrix4(world); tip.copy(pts[FRONT - 1]); line.update(dt, s.target || tip, clamp(s.slack || 0), bend, fresh, s.ground);
       SHAPES.forEach(([a, b, r, on], i) => { const seen = on !== left || left.visible; if (on === left) { left.updateMatrix(); P.copy(a).applyMatrix4(left.matrix); T.copy(b).applyMatrix4(left.matrix); } else { P.copy(a); T.copy(b); }
         P.applyMatrix4(grip.matrix).applyMatrix4(rig.matrix); T.applyMatrix4(grip.matrix).applyMatrix4(rig.matrix); caps.uCapA.value[i].set(P.x, P.y, seen ? P.z : 9, r * f); caps.uCapB.value[i].set(T.x, T.y, seen ? T.z : 9.1, 0); });
       fresh = false;

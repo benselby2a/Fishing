@@ -1,7 +1,7 @@
 // The little chart in the panel while you wind: the sea bed along your line, any weed on it, and how deep the lure is.
 import * as strait from './strait.js';
 
-const FT = 3.281, W = 280, H = 40, N = 44, STEP = .1, EDGE = .45, GREEN = 'rgba(104,196,120,', AMBER = 'rgba(236,178,84,';       // EDGE: metres of nearly right either side
+const FT = 3.281, W = 218, H = 40, N = 44, STEP = .1, EDGE = .45, GREEN = 'rgba(104,196,120,', AMBER = 'rgba(236,178,84,';       // EDGE: metres of nearly right either side
 const feet = m => Math.round(m * FT);
 // bed: metres of water at N points from `from` out to (x, z) and a little beyond; weed: whether it grows there. In Node too
 // sea: { depth(x, z), cover(x, z) }, the Menai Strait's unless you say
@@ -11,6 +11,9 @@ export function profile(from, x, z, reach, { depth, cover } = strait) {
   return { bed, weed, far, d };
 }
 export const words = (y, bed, T) => (y < .06 ? T.top : T.down(Math.max(1, feet(y)))) + (bed - y < .16 ? T.on : T.off(Math.max(1, feet(bed - y))));
+
+// how deep it is, to stand beside the chart, which shows the rest
+export const brief = (y, T) => T.short(feet(y));
 
 // how far outside the best depths, in metres: 0 within them
 export const off = (y, [a, z]) => Math.max(0, a - y, y - z);
@@ -40,7 +43,7 @@ export function createDepthChart(root, T, bay = strait) {
     const x = X(d), y = Math.min(Y(o.y), Y(here) - 2.5); g.setLineDash([2, 3]); g.strokeStyle = 'rgba(245,241,232,.6)'; g.beginPath(); g.moveTo(x, 9); g.lineTo(x, Y(here)); g.stroke(); g.setLineDash([]);
     g.fillStyle = '#f2b35e'; g.strokeStyle = 'rgba(12,22,28,.9)'; g.lineWidth = 1.5; g.beginPath(); g.ellipse(x, y, 4, 4, 0, 0, 7); g.fill(); g.stroke();
     const band = o.best?.(here, d), near = band ? off(o.y, band) : 9, fit = near === 0 ? 'good' : near < EDGE ? 'near' : ''; if (box.dataset.fit !== fit) box.dataset.fit = fit;
-    const s = words(o.y, here, T); if (s !== said) { said = s; p.textContent = s; box.setAttribute('aria-label', s); }
+    const s = words(o.y, here, T); if (s !== said) { said = s; p.textContent = brief(o.y, T); box.setAttribute('aria-label', s); }
   }
   return {
     // o: { from, x, z, y (metres down), cast (metres), best(bed): [from, to], the best depths over a bed that deep, or null; its second argument is how far along the chart }, or null when nothing is out
