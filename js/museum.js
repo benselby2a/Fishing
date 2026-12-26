@@ -19,16 +19,29 @@ export const pikeAge = lb => Math.round(2 + lb * .42), pollackAge = lb => Math.r
 export const pikes = (known = {}) => PIKES.map(p => ({ name: p.name, pic: picOf(p.name), weight: M.about(Math.round(p.w)), age: M.years(pikeAge(p.w)), haunt: M.pikeHaunts[p.haunt], weak: M.beats[p.beat], about: M.profiles[p.name], had: [p.name, ...p.was].reduce((a, n) => a + (known[n] || 0), 0) }));
 export const reefs = (known = {}) => REEF_LEGENDS.map(p => ({ name: p.name, pic: picOf(p.name), weight: M.about(Math.round(p.w)), age: M.years(pollackAge(p.w)), haunt: M.reefHaunts[p.haunt], weak: M.paces[p.likes], about: M.profiles[p.name], had: known[p.name] || 0 }));
 
-// all the pictures at once, as soon as the logbook is open, so that they are there when the museum is. (Not loading="lazy": an iPhone may never get round to one inside a panel that scrolls)
-const got = {};
-export function fetchPics() { for (const f of [...FAMOUS, ...PIKES, ...REEF_LEGENDS]) if (!got[f.name]) { const i = got[f.name] = new Image(); again(i); i.src = picOf(f.name); } }
-// one that doesn't come is asked for again, a little later each time
-export function again(img) { let n = 0; img.addEventListener('error', () => { if (++n < 7) setTimeout(() => { img.src = img.src.split('?')[0] + '?again=' + n; }, 400 * n * n); }); }
+// all the pictures at once, as soon as the logbook is open, so that they are there when the museum is. Each is fetched with a time limit, as on a phone that has been away a request can hang for good without ever
+// failing, and asked for again, a little later each time. It goes on the page once it is ready to paint: an iPhone may never get round to one that finishes loading inside a panel that scrolls
+const got = {}, wait = ms => new Promise(r => setTimeout(r, ms));
+async function fetchOne(src) {
+  for (let n = 0; ; n++) {
+    const stop = new AbortController(), late = setTimeout(() => stop.abort(), 5000 + n * 3000);
+    try {
+      const r = await fetch(n ? `${src}?again=${n}` : src, { signal: stop.signal, priority: 'high' }); if (!r.ok) throw new Error(r.status);
+      const img = new Image(880, 460), url = URL.createObjectURL(await r.blob()); img.alt = ''; img.decoding = 'sync'; img.src = url;
+      await new Promise((yes, no) => { img.onload = yes; img.onerror = no; }); await Promise.race([img.decode?.().catch(() => {}), wait(1500)]); return img;
+    } catch (e) { if (n > 6) throw e; } finally { clearTimeout(late); }
+    await wait(300 * (n + 1));
+  }
+}
+const pic = src => (got[src] ||= fetchOne(src).catch(() => { delete got[src]; return null; }));      // given up: the next look at the page starts afresh
+export function fetchPics() { for (const f of [...FAMOUS, ...PIKES, ...REEF_LEGENDS]) pic(picOf(f.name)); }
+// puts them in their cases on the page, each as it is ready
+export function hangPics(root) { for (const box of root.querySelectorAll('[data-pic]')) pic(box.dataset.pic).then(img => { if (img && box.isConnected) box.replaceChildren(img); else if (box.isConnected) box.textContent = M.noPic; }); }
 
 // area: whose legends to show (js/scenarios.js)
 export function museumPage(known, area = HOME) {
   let n = 0; const no = () => `<small class="no">${M.exhibit(++n)}</small>`;
-  const cases = (list, rows) => list.map(f => `<article class="exhibit"><div class="case"><img src="${f.pic}" width="880" height="460" alt=""><b class="plate">${f.name}</b></div>
+  const cases = (list, rows) => list.map(f => `<article class="exhibit"><div class="case"><div class="hang" data-pic="${f.pic}"></div><b class="plate">${f.name}</b></div>
       <div class="label">${no()}<p>${f.about}</p><dl>${rows.map(k => `<div><dt>${M.labels[k]}</dt><dd>${f[k]}</dd></div>`).join('')}</dl><p class="had ${f.had ? 'yes' : ''}">${f.had ? M.landed(f.had) : M.notYet}</p></div></article>`).join('');
   const rooms = {
     menai: () => `<h3>${M.strait}</h3><p class="intro">${M.legendsMore}</p>${cases(legends(known), ['weight', 'age', 'haunt', 'weak', 'when'])}`,

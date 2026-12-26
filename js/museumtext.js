@@ -2,7 +2,7 @@
 export const MUSEUM = {
   open: 'Legends', openMore: 'The fish everybody knows by name', title: 'Legends', back: 'Back to the logbook',
   regions: 'Region', intro: 'The larger residents, by region. Please don’t tap the glass.',
-  strait: 'The Menai Strait', legendsMore: 'Seven bass that everybody here knows by name.', exhibit: n => `Exhibit ${n}`,
+  strait: 'The Menai Strait', legendsMore: 'Seven bass that everybody here knows by name.', noPic: 'The picture won’t load. Close this and try again', exhibit: n => `Exhibit ${n}`,
   labels: { weight: 'Weight', age: 'Age', haunt: 'Usual haunt', weak: 'Susceptible to', when: 'Best tried' },
   about: lb => `About ${lb} lb`, years: n => `About ${n} years`, haunts: ['Church Island', 'The Swellies', 'Under the Bridge'],
   when: { shad: 'Dawn or evening, in mist', surface: 'Dawn or evening, in mist or flat calm', minnow: 'Dawn or evening', metal: 'Evening, or in falling snow', soft: 'Midday, or in falling snow' },

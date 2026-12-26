@@ -9,10 +9,10 @@ try {
   await start(p, root + 'index.html?debug&q=0');        // one real frame has been drawn: no need to go on drawing
   await until('!!document.querySelector(".toast.in")', 'shows who is winning');
   // the museum's pictures all come without scrolling to them, one that failed twice included
-  let failed = 0; await p.route('**/pics/tall-paul.webp*', r => failed++ < 2 ? r.abort() : r.continue());
+  let failed = 0; await p.route('**/pics/tall-paul.webp*', r => failed++ < 2 ? r.abort() : r.continue()); let hung = 0; await p.route('**/pics/hagrid.webp*', r => hung++ ? r.continue() : null);      // and one asked for that never answers
   await p.locator('[data-go=log]').click(); await p.locator('[data-museum]').click(); await until('(l => l.length === 7 && l.every(i => i.naturalWidth === 880))([...document.querySelectorAll(".exhibit img")])', 'shows every legend');
   for (const [r, n] of [['broads', 8], ['reef', 7]]) { await p.locator(`[data-region=${r}]`).click(); await until(`(l => l.length === ${n} && l.every(i => i.naturalWidth === 880))([...document.querySelectorAll('.exhibit img')])`, 'shows the legends of ' + r); }
-  assert(failed > 2); bad.splice(0, bad.length, ...bad.filter(m => !/ERR_FAILED/.test(m))); await p.locator('.panel.museum [data-close]').click();
+  assert(failed > 2 && hung > 1); bad.splice(0, bad.length, ...bad.filter(m => !/ERR_FAILED/.test(m))); await p.locator('.panel.museum [data-close]').click();
   await p.getByRole('button', { name: /go fishing/i }).click();
   assert.equal(await p.locator('[data-loc]').count(), 3, 'Falmouth is not finished'); await p.locator('[data-loc=broads]').click(); assert.deepEqual(await p.locator('[data-place]').evaluateAll(l => l.map(b => [b.dataset.place, b.getAttribute('aria-pressed')])), [['staging', 'true'], ['dyke', 'false'], ['boathouse', 'false']], 'the swims of the Broads'); await p.locator('[data-loc=menai]').click(); await p.locator('[data-place=bridge]').click(); await p.locator('[data-time=dawn]').click(); await p.locator('[data-lure=soft]').click(); await p.locator('[data-start]').click(); await until('game.mode === "aim"', 'reaches aim'); await p.waitForSelector('.panel.tips'); await p.locator('.tips [data-close]').click(); await p.waitForTimeout(700);
   const yaw = () => p.evaluate('view.cam.yaw'), y0 = await yaw(); await p.keyboard.down('ArrowLeft'); await until(`view.cam.yaw > ${y0 + .01}`, 'left arrow turns left'); await p.keyboard.up('ArrowLeft');

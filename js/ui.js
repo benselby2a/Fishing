@@ -1,6 +1,6 @@
 // The interface: title, readouts, control faces, cards and panels. It draws; js/input.js listens to the controls.
 import { swimName } from './swims.js'; import { T } from './text.js';
-import { CASTS } from './daily.js'; import { both } from './dates.js'; import { again, fetchPics, museumPage } from './museum.js'; import { MUSEUM } from './museumtext.js';
+import { CASTS } from './daily.js'; import { both } from './dates.js'; import { hangPics, fetchPics, museumPage } from './museum.js'; import { MUSEUM } from './museumtext.js';
 import { ICONS, LURE_PICS, REEL } from './icons.js';
 import { MIN_CM, LUNKER } from './angler.js';
 import { createMenu } from './menu.js';
@@ -257,7 +257,7 @@ export function createUI(root) {
         ${log.top?.length > 1 ? `<h3>${T.top}</h3><ol class="top">${log.top.slice(0, SHOWN).map((c, i) => `<li class="${c.weight >= LUNKER ? 'big' : ''}"><span>${i + 1}</span><b>${lbText(c.weight)}</b><small>${esc([c.name, c.when && both(c.when)].filter(Boolean).join('. '))}</small></li>`).join('')}</ol>` : ''}
         ${lastOnes.length ? `<h3>${T.last}</h3><ol>${lastOnes.map(c => `<li class="${c.weight >= LUNKER ? 'big' : ''}"><b>${lbText(c.weight)}</b><span>${c.length ? cm(c.length) + ' cm' : ''}</span>
           <small>${[c.name || c.kind && M.kinds[c.kind], T.lureNames[c.lure] || c.lure, swimName(c.spot) || c.spot, c.place && M.areaNames[c.place]].filter(Boolean).map(esc).join(', ')}</small>${c.when ? `<small class="on">${both(c.when)}</small>` : ''}</li>`).join('')}</ol>` : `<p class="empty">${T.empty}</p>`}`);
-      fetchPics(); const museum = area => { open('museum', MUSEUM.title, museumPage(log.known, area)); root.querySelectorAll('.exhibit img').forEach(again); $('[data-log]').onclick = () => ui.showLog(log); root.querySelectorAll('[data-region]').forEach(b => { b.onclick = () => { museum(b.dataset.region); $(`[data-region="${b.dataset.region}"]`).focus({ preventScroll: true }); }; }); }; $('[data-museum]').onclick = () => museum();
+      fetchPics(); const museum = area => { open('museum', MUSEUM.title, museumPage(log.known, area)); hangPics(root); $('[data-log]').onclick = () => ui.showLog(log); root.querySelectorAll('[data-region]').forEach(b => { b.onclick = () => { museum(b.dataset.region); $(`[data-region="${b.dataset.region}"]`).focus({ preventScroll: true }); }; }); }; $('[data-museum]').onclick = () => museum();
       const add = $('[data-naming]'); if (add) add.onclick = () => emit('naming');
     },
     closePanel: () => close(),
