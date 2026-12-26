@@ -2,7 +2,7 @@
 // On Menai days it is the game's own three casts for bass (js/daily.js); the others are played on places/index.html?daily
 import { mulberry } from './strait.js';
 import { CASTS, SKIES, dayOf, hash, swimOf } from './daily.js';
-import { OPEN, HOME } from './scenarios.js'; import { RATINGS } from '../places/ratings.js';
+import { OPEN, HOME } from './scenarios.js'; import { swimAt } from './swims.js'; import { RATINGS } from '../places/ratings.js';
 export { dayOf };
 // the first day it moved. Every day before was at the Menai Strait
 export const FROM = '2026-12-26', PLACES = OPEN.map(s => s.id), FIRST = ['reef', 'broads', 'menai'], ALL = FIRST.length;
@@ -34,5 +34,5 @@ export function keep(c, points) { const best = bests(); write({ day: c.day, plac
 // what goes on the board once all the casts are made, as on the Menai Strait: the biggest, how many and their weight together, on the place's first lure. Null if there is nothing to send
 export function dayEntry(c) {
   const r = runOf(c), got = r.casts.filter(o => o.oz); if (r.left || !got.length) return null; const top = got.reduce((a, b) => (b.oz > a.oz ? b : a));
-  return { points: top.oz, big: top.oz, fish: top.name, lure: Object.keys(RATINGS[c.place] || {})[0] || '', spot: '', day: c.day, scenario: c.place, n: got.length, total: got.reduce((a, o) => a + o.oz, 0) };
+  return { points: top.oz, big: top.oz, fish: top.name, lure: Object.keys(RATINGS[c.place] || {})[0] || '', spot: swimAt(c.place)?.id || '', day: c.day, scenario: c.place, n: got.length, total: got.reduce((a, o) => a + o.oz, 0) };
 }

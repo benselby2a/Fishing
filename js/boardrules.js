@@ -1,5 +1,5 @@
 // What may go on the high score board. The game cleans a name with this before sending; the server (server/) checks with the same file.
-import { SCENARIOS, HOME, kindsOf } from './scenarios.js';
+import { SWIMS } from './swims.js'; import { SCENARIOS, HOME, kindsOf } from './scenarios.js';
 import { placeOf } from './challenge.js';
 import { FAMOUS } from './bass.js'; import { PIKES } from '../places/pikelegends.js'; import { REEF_LEGENDS } from '../places/reeflegends.js'; import { RATINGS } from '../places/ratings.js';
 const NAMED = { menai: FAMOUS, broads: PIKES, reef: REEF_LEGENDS };
@@ -25,5 +25,5 @@ export function validEntry(e, now = Date.now()) {
   const at = Number.isInteger(e.at) && e.at <= now && e.at > now - 60 * 864e5 ? e.at : now;
   const n = bass && day && Number.isInteger(e.n) && e.n >= 1 && e.n <= DAY_CASTS && Number.isInteger(e.total) && e.total >= e.oz && e.total <= e.oz * e.n && (e.n === 1 || e.total > e.oz) ? e.n : 0;
   const whole = v => Number.isInteger(v) && v > 0, timed = rule.score === 'time', tally = !bass && day && whole(e.n) && e.n <= DAY_CASTS && whole(e.big) && whole(e.total) && e.big <= e.total && e.total <= e.big * e.n && (timed ? e.n === 1 && e.total <= 16000 : Math.abs(e.total - e.oz) <= e.n);
-  return { name, oz: e.oz, lure: bass || Object.keys(RATINGS[scenario] || {}).includes(e.lure) ? e.lure : '', spot: bass ? e.spot : '', day, scenario, fish: bass || kind ? famous(e.fish, e.oz, scenario) : '', kind, at, n: tally ? e.n : n, total: tally || n ? e.total : 0, big: tally ? e.big : 0 };
+  return { name, oz: e.oz, lure: bass || Object.keys(RATINGS[scenario] || {}).includes(e.lure) ? e.lure : '', spot: bass || (SWIMS[scenario] || []).some(s => s.id === e.spot) ? e.spot : '', day, scenario, fish: bass || kind ? famous(e.fish, e.oz, scenario) : '', kind, at, n: tally ? e.n : n, total: tally || n ? e.total : 0, big: tally ? e.big : 0 };
 }

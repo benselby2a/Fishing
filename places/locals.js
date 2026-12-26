@@ -24,8 +24,8 @@ export function locals(name, g, { today = null, time, sky, had = [], lure = null
     rows: [[M.where, where], lure ? [M.lure, lure.how, lure.id, lure.name] : [L.how, W.tell_], [M.big, W.big]] };
 }
 // the same for the main game's own card, showTips in js/ui.js. left: casts still to make, on a challenge. again: asked for while fishing
-export function tipsFor(name, g, { today = null, time, sky, had = [], lure, left, again }) {
+export function tipsFor(name, g, { today = null, time, sky, swim, had = [], lure, left, again }) {
   const W = WORDS[name], P = today?.practice, { who, where, at } = PLACES[name](g, W), seen = at && g.fish.find(f => f.name && !had.includes(f.name) && Math.hypot(f.x - at.x, f.z - at.z) < 6);
-  return { title: P ? WORDS.practice.title : '', kind: W.guide.kind, place: W.title, when: T.menu.skies[time]?.[sky] || '', lure, using: true, how: lure.how, where, named: seen?.name, big: W.big, again, begun: again || !!today && left < g.most,
+  return { title: P ? WORDS.practice.title : '', kind: W.guide.kind, place: swim ? `${swim.name}, ${W.title}` : W.title, when: T.menu.skies[time]?.[sky] || '', lure, using: true, how: lure.how, where, named: seen?.name, big: W.big, again, begun: again || !!today && left < g.most,
     swim: today && { casts: left, place: P ? WORDS.practice.why : W.place, sky: WORDS.sky[sky] || '' }, fish: who.map(f => ({ name: f.name, lb: f.lb, about: f.about })) };
 }

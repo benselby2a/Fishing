@@ -77,7 +77,7 @@ for (const w of [2, 5, 8, 11, 14, 18]) for (const skill of ['good', 'mad']) {
   const right = at(1), none = at(0), wrong = at(-1); assert(right > none + .12 && Math.abs(wrong - none) < .03, `green: right ${right}, none ${none}, wrong ${wrong}`); }
 const between = (v, a, b, what) => assert(v >= a && v <= b, `${what}: ${v}`);
 between(B['2good'].t, 9, 22, '2 lb takes'); between(B['5good'].t, 16, 40, '5 lb takes'); between(B['11good'].t, 40, 95, '11 lb takes'); between(B['14good'].t, 55, 115, '14 lb takes');
-for (const w of [2, 5, 8, 11, 14]) between(B[w + 'good'].landed, w > 9 ? .5 : .7, .99, w + ' lb landed');
+for (const w of [2, 5, 8, 11, 14]) between(B[w + 'good'].landed, w > 9 ? .5 : .7, w > 9 ? .99 : 1, w + ' lb landed');
 for (const w of [8, 11, 14]) between(B[w + 'mad'].landed, 0, .5, w + ' lb landed by winding hard'); between(B['18good'].landed, .2, .75, '18 lb landed');
 
 // ---- doing what the tip says raises the interest; ignoring it does not

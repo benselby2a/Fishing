@@ -19,7 +19,7 @@ export function gotAway(log, w) { const most = w > log.away; if (most) { log.awa
 export function recordAway(log, place, fish, lure, big) {
   const t = log.trips[place] ||= { count: 0, best: 0, big: 0, last: [] }, old = t.best, best = fish.w > old; t.count++; if (big) t.big++; if (best) { t.best = fish.w; t.name = fish.name || ''; }
   log.places[place] = Math.max(log.places[place] || 0, fish.w); if (fish.name) log.known[fish.name] = (log.known[fish.name] || 0) + 1;
-  t.last.unshift({ weight: fish.w, length: fish.len, name: fish.name || '', kind: fish.kind, place, lure, when: Date.now() }); t.last.length = Math.min(t.last.length, 20);
+  t.last.unshift({ weight: fish.w, length: fish.len, name: fish.name || '', kind: fish.kind, place, spot: fish.spot || '', lure, when: Date.now() }); t.last.length = Math.min(t.last.length, 20);
   store(log); return { best, by: old ? fish.w - old : 0, count: t.count };
 }
 // returns { best: a new best?, by: how much over the old best (or under it, less than 0) }

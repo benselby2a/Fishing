@@ -1,5 +1,5 @@
 // The high scores, which fill the screen: every day's table (biggest, how many, and their weight together), and all time by area.
-import { T } from './text.js';
+import { swimName } from './swims.js'; import { T } from './text.js';
 import { HOME, OPEN, kindsOf, pointsText, scenarioOf, tallyOf } from './scenarios.js';
 import { challengeOf, runOf } from './challenge.js'; import { clock, date } from './dates.js';
 const M = T.menu, TOP = 25;
@@ -20,7 +20,7 @@ export function createScoreboard({ root, layer, open, esc, oz, sky, field, nameF
     const timed = scenarioOf(place).score === 'time', on = ['big', 'n', 'total'].indexOf(order), cell = (n, i, say) => `<em class="${i === on ? 'on' : ''}" aria-label="${n ? say : ''}">${n ? (i === 1 ? n : short(n)) : '–'}</em>`;
     return `<div class="heads" aria-hidden="true">${M.heads.map((h, i) => `<span class="${i && i - 1 === on ? 'on' : ''}">${h}</span>`).join('')}</div><ol class="board haul">${ranked(rows, order).map((r, i) => line(r, i, me, cell(r.big, 0, oz(r.big)) + cell(r.n, 1, M.fishOf(r.n)) + cell(r.total, 2, M.inAll(oz(r.total))), [timed && pointsText(place, r.oz), r.fish, clock(r.ts)])).join('')}</ol>`;
   };
-  const ever = (rows, me) => `<ol class="board">${rows.map((r, i) => line(r, i, me, `<span>${pointsText(area, r.oz)}</span>`, [r.fish || (kindsOf(area).length > 1 ? M.kinds[r.kind] : ''), lureName(area, r.lure), T.spotNames[r.spot], r.ts && date(r.ts)])).join('')}</ol>`;
+  const ever = (rows, me) => `<ol class="board">${rows.map((r, i) => line(r, i, me, `<span>${pointsText(area, r.oz)}</span>`, [r.fish || (kindsOf(area).length > 1 ? M.kinds[r.kind] : ''), lureName(area, r.lure), swimName(r.spot), r.ts && date(r.ts)])).join('')}</ol>`;
   // o: { tables, name, today, best (your biggest bass ever, lb), waiting }. past(day): fetches the table of a day gone by
   return function scores(o) {
     let shown = null, seq = 0; const old = {};       // shown: the day gone by being looked at, or null for today

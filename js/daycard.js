@@ -2,7 +2,7 @@
 // Made as soon as the summary is up, as an iPhone only opens its share sheet inside the tap itself.
 import { T } from './text.js';
 import { FAMOUS } from './bass.js';
-import { SPOTS } from './strait.js';
+import { swimAt } from './swims.js';
 import { challengeOf } from './challenge.js';
 import { HOME, kindsOf, scenarioOf } from './scenarios.js';
 import { ranked } from './scoreboard.js';
@@ -19,7 +19,7 @@ export function posterOf(day, rows = []) {
   const c = challengeOf(day), home = c.place === HOME, name = scenarioOf(c.place).name;
   const who = home ? FAMOUS.filter(f => c.named.includes(f.name)) : { reef: reefLegendsOf, broads: legendsOf }[c.place]?.(c.seed) || [];
   const timed = scenarioOf(c.place).score === 'time', top = timed ? [] : ranked(rows.filter(r => (r.scenario || HOME) === c.place), 'big').slice(0, 3).map(r => ({ name: r.name, oz: r.big || r.oz }));
-  return { top, day: c.day, kind: kindsOf(c.place)[0], sky: T.menu.skies[c.time][c.weather], place: home ? `${SPOTS.find(s => s.id === c.spot).name}, ${name}` : name,
+  return { top, day: c.day, kind: kindsOf(c.place)[0], sky: T.menu.skies[c.time][c.weather], swim: swimAt(c.place, c.spot)?.name, place: [swimAt(c.place, c.spot)?.name, name].filter(Boolean).join(', '),
     view: `pics/day-${c.place}${home ? `-${c.spot}` : ''}-${c.time}.webp`, who: [...who].sort((a, b) => a.w - b.w).map(f => ({ name: f.name, lb: Math.round(f.w), pic: picOf(f.name) })) };
 }
 

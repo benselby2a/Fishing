@@ -74,7 +74,7 @@ export class Fight {
       mood: 'run', left: 0, t: 0, giving: false, side: 0, want: 0, led: .6, vx: 0, vz: 0, strain: 0, slack: 0, stuck: 0, shake: 0, dives: 0, diving: false, veer: .4, fray: 0, since: 0, safe: RIG.safe.rest, over: 0, against: 0, events: [] });
     this.dist = Math.hypot(fish.x - from.x, fish.z - from.z);
     this.line = Math.max(.6, this.dist - .5);
-    this.pull = 2.05 * fish.w ** .66;                    // lb, fresh
+    this.pull = 2.05 * fish.w ** .66 * (1 + .05 * Math.max(0, fish.w - 14));                    // lb, fresh
     this.top = Math.min(3, 1.5 + fish.w * .12);         // metres a second, fresh and free
     this.pick('run');
   }
