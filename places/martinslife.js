@@ -12,8 +12,8 @@ function shag(s, x, z, a, open) {
   if (open) for (const w of [1, -1]) s.tube([p(.02, .50, .05, .06 * w), p(-.02, .53, .075, .26 * w), p(-.06, .43, .07, .44 * w), p(-.10, .30, .015, .54 * w)], 5, INK);
 }
 // heave(x, z, t): how high the sea is there, and its slopes
-export function createLife(scene, heave) {
-  const M = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .7 }), s = new Shape(); for (const b of SHAGS) shag(s, ...b); scene.add(new THREE.Mesh(s.build(), M));
-  const buoys = BUOYS.map(([x, z, col]) => { const b = new Shape(); b.tube([[0, -.22, 0, .02], [0, -.16, 0, .16], [0, .02, 0, .22], [0, .18, 0, .16], [0, .24, 0, .03], [0, 1.5, 0, .016]], 9, col); b.box(.01, 1.18, -.012, .36, 1.48, .012, [.05, .05, .055]); const m = new THREE.Mesh(b.build(), M); m.position.set(x, 0, z); scene.add(m); return m; });
+export function createLife(scene, heave, { shags = SHAGS, buoys: floats = BUOYS } = {}) {
+  const M = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .7 }), s = new Shape(); for (const b of shags) shag(s, ...b); scene.add(new THREE.Mesh(s.build(), M));
+  const buoys = floats.map(([x, z, col]) => { const b = new Shape(); b.tube([[0, -.22, 0, .02], [0, -.16, 0, .16], [0, .02, 0, .22], [0, .18, 0, .16], [0, .24, 0, .03], [0, 1.5, 0, .016]], 9, col); b.box(.01, 1.18, -.012, .36, 1.48, .012, [.05, .05, .055]); const m = new THREE.Mesh(b.build(), M); m.position.set(x, 0, z); scene.add(m); return m; });
   return t => { for (const m of buoys) { const [h, sx, sz] = heave(m.position.x, m.position.z, t); m.position.y = h; m.rotation.set(sz * 1.5 + .06 * Math.sin(t * .9 + m.position.x), .4, -sx * 1.5 + .05 * Math.sin(t * 1.3 + m.position.z)); } };
 }

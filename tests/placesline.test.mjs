@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'; import { browser, ready } from './browser.mjs';
 const { page, close, root } = await browser();
 try {
-  await Promise.all(['reef', 'broads', 'broads&swim=dyke', 'broads&swim=boathouse'].map(async at => { const n = at.split('&')[0];
+  await Promise.all(['reef', 'reef&swim=telegraph', 'reef&swim=peastacks', 'broads', 'broads&swim=dyke', 'broads&swim=boathouse'].map(async at => { const n = at.split('&')[0];
     const { p, bad } = await page({ width: 390, height: 700 }); await p.goto(`${root}places/index.html?place=${at}&time=dawn&q=0`); await ready(p);
     const [seen, through] = await p.evaluate(async n => {
       const { heightAt } = await import('/js/drape.js'), H = stage.place.height || heightAt; let line; scene.traverse(o => { if (o.material?.uniforms?.uSag) line = o.material.uniforms; });

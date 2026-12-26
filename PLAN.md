@@ -78,9 +78,8 @@ Stop after any one: each is finished before the next begins.
 - **Needs** the Test's river first. The British record, 64 lb, came from the Tay in 1922, which makes a good museum piece.
 
 ## More swims where we are already
-Much cheaper than a new location, and each gives the swim choice something to do:
+Much cheaper than a new location: the same scenery from another place, adding only what is needed. Guernsey (Telegraph Bay, the Pea Stacks) and Norfolk (Reedy Dyke, Boathouse Bay) now have three each, listed in `js/swims.js`. The first is the default, and the only one the daily challenge uses.
 - **Guernsey:** a harbour wall at night under a lamp, with the shoal close in.
-- **Broads:** a moored boat on open water; a narrow dyke with the reeds on both sides.
 - **Falmouth:** further out, with fewer birds and bigger fish.
 
 ## What every location needs

@@ -28,12 +28,12 @@ function reef(seed, good, opts) {
   // though it is wound in flat out
   let i = 0; while (sureOf(date(i), .6, 'reef') < 3) i++; const g = new Reef(8, { casts: 3, near: 6, day: date(i) }); for (let k = 0; k < 9000 && !g.over; k++) { if (g.ready) { const s = g.spots()[0], u = g.you; if (s) g.cast(Math.atan2(s.x - u.x, u.z - s.z), s.d, .9); } g.update(DT, { wind: g.lure?.sunk ? 1.6 : 0 }); } assert.equal(bites(g), 3, 'three owed, three had'); }
 { const u = new Reef(4), s = u.spots(); assert(s.length > 0); for (let i = 0; i < 12000; i++) u.update(DT); assert.deepEqual([u.boat.x, u.boat.z], [new Reef(4).boat.x, new Reef(4).boat.z], 'the boat stays put'); for (let i = 1; i < 400; i++) assert(new Reef(i).spots(31).length > 2, `seed ${i}: places to choose from`);
-  const { STRAYS } = await import('../places/martinsland.js'), { ROCKS, rockOff } = await import('../places/martins.js');
+  const { strays } = await import('../places/martinsland.js'), { ROCKS, rockOff } = await import('../places/martins.js');
   // the rocks: a good place in deep water at the foot of each, and nothing swims or is wound through them
   for (let i = 1; i < 200; i++) { const g = new Reef(i), s = g.spots(31).filter(s => s.reef.rock); assert.equal(s.length, 2); for (const p of s) { const { d } = rockOff(p.x, p.z); assert(d > 1.5 && d < 3.5 && g.depth(p.x, p.z) > 3, `seed ${i}: ${d} m off, ${g.depth(p.x, p.z)} m deep`); } }
   for (const [x, z] of ROCKS) for (const by of [-.05, 0, .06]) { const g = new Reef(4), v = g.you, d = Math.hypot(x - v.x, z - v.z); for (const f of g.fish) f.wary = 999; g.cast(Math.atan2(x - v.x, v.z - z) + by, d + 4.5); let t = 0; while (g.lure && t++ < 1200) { g.update(DT, { wind: 1.3 }); if (g.lure) assert(rockOff(g.lure.x, g.lure.z).d > .3); for (const f of g.fish) assert(rockOff(f.x, f.z).d > .3); } assert(!g.lure, 'it comes home from behind a rock'); }
  
-  for (const [x, z, r] of STRAYS.filter(s => !ROCKS.includes(s))) assert(Math.hypot(x - u.you.x, z - u.you.z) - r * 1.25 > 32 * 1.05, `the rock at ${x}, ${z} is out of reach of a cast`); assert.equal(new Reef(9).fish[5].w, new Reef(9).fish[5].w);
+  for (const [x, z, r] of strays().slice(ROCKS.length)) assert(Math.hypot(x - u.you.x, z - u.you.z) - r * 1.25 > 32 * 1.05, `the rock at ${x}, ${z} is out of reach of a cast`); assert.equal(new Reef(9).fish[5].w, new Reef(9).fish[5].w);
   // a pollack wants an even pace
   const tempt = (kind, o) => { const g = new Reef(4), q = g.spots()[0], v = g.you, f = g.fish.find(f => f.kind === kind); for (const x of g.fish) x.wary = 999; g.cast(Math.atan2(q.x - v.x, v.z - q.z), q.d); for (let i = 0; i < 70; i++) g.update(DT); f.wary = 0; f.state = 'follow'; f.keen = .3; f.x = g.lure.x; f.z = g.lure.z - 1; f.y = g.lure.y; for (let i = 0; i < 60 && g.lure && !g.bite && f.state === 'follow'; i++) g.update(DT, o(i)); return g.bite ? 9 : f.keen; };
   const even = tempt('pollack', () => ({ wind: 1.1 })), jerky = tempt('pollack', i => ({ wind: i % 16 < 8 ? 1.6 : .4 })); say('tempt', [even, jerky]);
@@ -43,4 +43,13 @@ function reef(seed, good, opts) {
   // left on the bottom it catches, and a twitch frees it
   const g = new Reef(4), q = g.spots()[0], v = g.you; for (const f of g.fish) f.wary = 999; g.cast(Math.atan2(q.x - v.x, v.z - q.z), q.d); for (let i = 0; i < 260; i++) g.update(DT); assert.equal(g.lure.advice, 'stuck'); g.update(DT, { twitch: 1 }); assert(!g.lure.stuck); }
 
+// the other swims: rocks clear of the boat and in reach, everything else out of reach, two or three good places on any day, and fish in the water. Then back to the first
+{ const { setSwim } = await import('../places/reef.js'), M = await import('../places/martins.js'), { height, strays } = await import('../places/martinsland.js'), { swimsAt } = await import('../js/swims.js'), first = JSON.stringify(new Reef(7).reefs);
+  for (const { id } of swimsAt('reef').filter(s => ['telegraph', 'peastacks'].includes(s.id))) { setSwim(id); assert.equal(M.SWIM, id); const u = new Reef(1).you; assert.notEqual(JSON.stringify(new Reef(7).reefs), first);
+    for (const [x, z, r] of M.ROCKS) { const d = Math.hypot(x - u.x, z - u.z); assert(d - r * 1.12 > 9 && d < 30, `${id}: rock ${d} m off`); assert(height(x, z) > .3, `${id}: it shows`); }
+    for (const [x, z, r] of strays().slice(M.ROCKS.length)) assert(Math.hypot(x - u.x, z - u.z) - r * 1.25 > 32 * 1.05, `${id}: the rock at ${x}, ${z} is out of reach of a cast`);
+    for (let a = -1.25; a <= 1.25; a += .05) for (let d = 4; d <= 36; d += 1) { const x = u.x + Math.sin(a) * d, z = u.z - Math.cos(a) * d; assert(height(x, z) < 0 || M.rockOff(x, z).d < 1, `${id}: land ${d} m off at ${a}`); }
+    for (let i = 1; i < 300; i++) { const g = new Reef(i), s = g.spots(31); assert(s.length > 1, `${id}, seed ${i}: places to choose from`); assert(s.some(s => s.reef.rock)); for (const s of g.spots(31)) assert(M.rockOff(s.x, s.z).d > 1.2 && g.depth(s.x, s.z) > 1.5, `${id}, seed ${i}`); for (const f of g.fish) assert(M.rockOff(f.x, f.z).d > .3 && f.y < g.depth(f.x, f.z) + .01); }
+    const all = Array.from({ length: 40 }, (_, i) => reef(i + 1, 1)); say(id, mean(all.map(g => g.caught.length))); assert(mean(all.map(g => g.caught.length)) > 1.2, `${id}: there is fishing to be had`); }
+  setSwim(); assert.equal(M.SWIM, 'lighthouse'); assert.equal(JSON.stringify(new Reef(7).reefs), first); }
 console.log('ok reef');

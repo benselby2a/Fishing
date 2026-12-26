@@ -28,8 +28,8 @@ It must look and behave as the Menai Strait does. Ask the user for what is neede
 |---|---|
 | Menai Strait rules | `js/bass.js`, `js/fight.js`, `js/strait.js` |
 | Menai Strait play and picture | `js/game.js`, `js/view.js`, `js/scenery.js` |
-| Guernsey (`reef`) | `places/reef.js`, `reeffight.js`, `reefplay.js`, `martinsview.js`, `pollack.js` |
-| Norfolk (`broads`) | `places/broads.js`, `pikefight.js`, `broadsplay.js`, `broadsview.js`, `pikemodel.js` |
+| Guernsey (`reef`) | `places/reef.js`, `reeffight.js`, `reefplay.js`, `martinsview.js`, `martinsswims.js`, `pollack.js` |
+| Norfolk (`broads`) | `places/broads.js`, `pikefight.js`, `broadsplay.js`, `broadsview.js`, `broadswims.js`, `pikemodel.js` |
 | Both of those | `places/play.js` (the loop and cards), `aim.js`, `heed.js` (tips, help), `effects.js`, `haul.js`, `ratings.js`, `words.js` |
 | Falmouth, unfinished and hidden | `places/falmouth*.js` |
 | Daily challenge and its odds | `js/daily.js` (`LUCK`), `js/challenge.js` |

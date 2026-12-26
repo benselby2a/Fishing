@@ -5,8 +5,8 @@ export const SWIMS = {
   menai: SPOTS.map(s => ({ id: s.id, name: s.name, short: T.spotShort[s.id], about: s.about })),
   reef: [
     { id: 'lighthouse', name: 'Off the Lighthouse', short: 'Lighthouse', about: 'At anchor off the point, with rocks and reefs close by.' },
-    { id: 'telegraph', soon: true, name: 'Telegraph Bay', short: 'Telegraph', about: 'Tucked in under the cliffs. Shallower, with weedy ledges.' },
-    { id: 'peastacks', soon: true, name: 'The Pea Stacks', short: 'Pea Stacks', about: 'Deep water at the foot of the tall rocks.' },
+    { id: 'telegraph', name: 'Telegraph Bay', short: 'Telegraph', about: 'Tucked in under the cliffs. Shallower, with weedy ledges.' },
+    { id: 'peastacks', name: 'The Pea Stacks', short: 'Pea Stacks', about: 'Deep water at the foot of the tall rocks.' },
   ],
   broads: [
     { id: 'staging', name: 'The Old Staging', short: 'Staging', about: 'Open water, with a reedy island and old posts.' },

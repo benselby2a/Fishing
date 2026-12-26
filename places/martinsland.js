@@ -1,11 +1,14 @@
 // How the land lies at St Martin's Point, for the drawing only: the real head from height data (EU-DEM, by OpenTopoData), the point itself from photographs.
 // You look north-west from the boat, so -z is north-west and +x north-east. at(E, N): metres east and north of the lighthouse, in the game's own x and z.
-import { ROCKS } from './martins.js';
+import { MID, OFF, ROCKS, SWIM } from './martins.js'; import { VIEWS } from './martinsswims.js';
 import { fbm, noise } from '../js/air.js';
 import { clamp, lerp, smooth } from '../js/strait.js';
 export const LIGHT = { x: 18, z: 9 }, R2 = Math.SQRT1_2;
-export const at = (E, N) => [LIGHT.x + (E + N) * R2, LIGHT.z - (N - E) * R2];
-const real = (x, z) => { const a = x - LIGHT.x, b = LIGHT.z - z; return [(a - b) * R2, (a + b) * R2]; };
+const fixed = (E, N) => [LIGHT.x + (E + N) * R2, LIGHT.z - (N - E) * R2], real = (x, z) => { const a = x - LIGHT.x, b = LIGHT.z - z; return [(a - b) * R2, (a + b) * R2]; };
+// The land is laid out about the lighthouse as it is seen from the first swim. At the others (martinsswims.js) the boat is still at MID, OFF and still faces -z, and the land is turned about her instead
+export const view = () => VIEWS[SWIM]; const turn = v => [Math.sin(v.face / 57.2958), Math.cos(v.face / 57.2958)];
+export const at = (E, N) => { const v = view(); if (!v) return fixed(E, N); const [s, c] = turn(v), e = E - v.at[0], n = N - v.at[1]; return [MID + e * c - n * s, OFF - e * s - n * c]; };
+const laid = (x, z) => { const v = view(); if (!v) return [x, z]; const [s, c] = turn(v), r = x - MID, f = OFF - z; return fixed(v.at[0] + f * s + r * c, v.at[1] + f * c - r * s); };       // from the game's x and z to those
 // half the height in metres, one letter for each 67 m by 68 m, from the south up and west to east
 const A = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ', E0 = -1428, N0 = -582.7, DE = 67.24, DN = 68.43;
 const H = `00000000000000000000000000000 00000000000000000000000000000 00000002022000000000000000000 00000000020000000000000000000 00000000000020000000000000000 00000000049854220000000000000 000000002adlibd00000000000000 0000000008ozCrgb6000000000000
@@ -24,9 +27,10 @@ function head(x, z) {
 // the point: its spine from the rocks awash at the seaward end to the neck. [x, z, height, half its width, how much of it is grass]
 const SPINE = [[1, 20, .9, 3.5, 0], [8, 14.5, 5, 4.5, 0], [11.2, 11.6, 13.6, 4.8, 0], [14.6, 9.8, 14.2, 5.2, 0], [19.4, 8.6, 11.4, 6.4, 0], [30, -2, 9.8, 6.4, 0], [43, -16, 7.6, 7, 0], [53, -28, 3.6, 5.6, 0], [60, -40, 12, 10, .15], [63, -66, 27, 14, .7], [69, -92, 22, 20, 1], [76, -125, 18, 29, 1], [80, -165, 21, 42, 1], [70, -215, 36, 60, 1]];
 // rocks awash and reefs that show, off either side: x, z, how wide, how high
-export const STRAYS = [...ROCKS, [-9, 3, 2.6, 1.3], [2, -21, 5.2, 3.2], [13, -36, 3.2, 1.8], [22, -57, 8.5, 5.2], [6, -62, 4.6, 2.6], [38, 10, 2.4, 1.1], [47, 2, 1.7, .6], [92, -52, 8.5, 4.2], [104, -66, 10, 5.4], [84, -34, 3, 1.2], [-24, -30, 3.4, 1.6], [-20, 12, 1.4, .4],
+const SEEN = [[4.7, 36.7, 2.5, 1.5], [29, 44.4, 2.2, 1.1], [-9, 3, 2.6, 1.3], [2, -21, 5.2, 3.2], [13, -36, 3.2, 1.8], [22, -57, 8.5, 5.2], [6, -62, 4.6, 2.6], [38, 10, 2.4, 1.1], [47, 2, 1.7, .6], [92, -52, 8.5, 4.2], [104, -66, 10, 5.4], [84, -34, 3, 1.2], [-24, -30, 3.4, 1.6], [-20, 12, 1.4, .4],
   // reefs breaking the surface towards the boat, all but ROCKS a little further off than you can cast (tests/reef.test.mjs)
   [-9, 27, 2.6, 1.1], [-13, 24, 1.7, .6], [-23, 40, 3.6, 2.1], [-27, 46, 2, .7], [2, 23, 1.3, .35], [36, 26, 3, 1.5], [45, 38, 1.8, .5], [58, 38, 4.6, 2.8], [52, 52, 1.7, .5]];
+export const strays = () => view() ? [...ROCKS, ...view().strays] : SEEN;
 // the nearest of the spine: how far off, by its own width there, and which side (+ the north-east one, which is grassy)
 function spine(x, z) {
   let best = 9, h = 0, w = 1, green = 0, side = 0;
@@ -34,15 +38,23 @@ function spine(x, z) {
   return { d: best, h, w, green, side };
 }
 // metres from the water's edge, near enough for foam and shallows: + in the water
-export function off(x, z) { const s = spine(x, z); let d = (s.d - 1.25) * s.w; for (const [a, c, q] of STRAYS) d = Math.min(d, Math.hypot(x - a, (z - c) * 1.15) - q); return d; }
-export function land(x, z) {
-  const s = spine(x, z), rough = fbm(x * .16 + 5, 2, z * .16, 4) - .5, rib = Math.abs(fbm(x * .23 + z * .11, 7, z * .19 - x * .06, 4) - .5) * 2, hut = 1 - smooth(2.6, 5, Math.hypot(x - 20.6, z - 8.2)), d = s.d + (rough * .9 + (rib - .22) * .8) * (1 - .8 * hut), top = s.h * (1 + (rough * .34 - rib * .26) * (1 - hut));
+export function off(x, z) { if (view()) { const y = land(x, z, false)[0]; let d = y > -7.9 ? Math.max(0, -y * .8) : 99; for (const [a, c, q] of strays()) d = Math.min(d, Math.hypot(x - a, (z - c) * 1.15) - q); return d; } const s = spine(x, z); let d = (s.d - 1.25) * s.w; for (const [a, c, q] of SEEN) d = Math.min(d, Math.hypot(x - a, (z - c) * 1.15) - q); return d; }
+// near: with the rocks about the boat too. Gives the height, and how green it is
+export function land(x, z, near = true) {
+  const v = view(); if (!v) return lie(x, z, SEEN); const [X, Z] = laid(x, z), d = Math.hypot(x - MID, z - OFF), l = lie(X, Z, SEEN, v, 1 - smooth(110, 300, d)); if (!near) return l;
+  const y = lie(x, z, strays(), null, 1, true); return y[0] > l[0] ? y : l;
+}
+const teeth = v => v.points ||= v.teeth.map(([E, N, q, h]) => [...fixed(E, N), q, h]);
+// v: the swim, if not the first. fine: how much of the breaking up into beds and blocks is wanted. only: nothing but the rocks
+function lie(x, z, rocks, v, fine = 1, only) {
+  const s = only ? { d: 9, h: 0, w: 1, green: 0, side: 0 } : spine(x, z), rough = fbm(x * .16 + 5, 2, z * .16, 4) - .5, rib = Math.abs(fbm(x * .23 + z * .11, 7, z * .19 - x * .06, 4) - .5) * 2, hut = only ? 0 : 1 - smooth(2.6, 5, Math.hypot(x - 20.6, z - 8.2)), big = v ? Math.min(1, 9 / s.w) : 1, d = s.d + (rough * .9 + (rib - .22) * .8) * (1 - .8 * hut) * big, top = s.h * (1 + (rough * .34 - rib * .26) * (1 - hut) * big);
   let y = d < 1.35 ? top * (1 - smooth(s.side > 0 ? .1 : .32, 1.35, d) ** (s.side > 0 ? .85 : .72)) : -6 * smooth(1.35, 2.2, d);
-  for (const [a, c, q, h] of STRAYS) { const e = Math.max(0, Math.hypot(x - a, (z - c) * 1.15) / q + rough * .7); if (e < 1.7) y = Math.max(y, e < 1 ? h * (1 - e ** 2.4) : -6 * smooth(1, 1.7, e)); }
-  const far = z < -120 || x < -60 || x > 130 ? head(x, z) : -8; const green = far > y ? smooth(8, 20, far + (fbm(x * .024, 1, z * .024, 4) - .5) * 46) : s.green * smooth(-.25, .35, s.side * d) * smooth(3, 8, y); y = Math.max(y, far);
+  for (const [a, c, q, h] of rocks) { const e = Math.max(0, Math.hypot(x - a, (z - c) * 1.15) / q + rough * .7); if (e < 1.7) y = Math.max(y, e < 1 ? h * (1 - e ** 2.4) : -6 * smooth(1, 1.7, e)); }
+  let turf = 0; if (v?.teeth) for (const [a, c, q, h] of teeth(v)) { const e = Math.max(0, Math.hypot(x - a, z - c) / q + (rough * .9 + (rib - .22) * .8) * Math.min(1, 7 / q)); if (e < 2.2) { const k = e < 1.35 ? h * (1 + rough * .34 - rib * .26) * (1 - smooth(.04, 1.35, e) ** .8) : -6 * smooth(1.35, 2.2, e); if (k > y) { y = k; turf = .5 * smooth(12, 22, k); } } }
+  const far = !only && (v || z < -120 || x < -60 || x > 130) ? head(x, z) : -8; const green = far > y ? smooth(8, 20, far + (fbm(x * .024, 1, z * .024, 4) - .5) * 46) : turf || (v && s.w > 12 ? s.green * smooth(8, 18, y + (fbm(x * .04, 1, z * .04, 4) - .5) * 30) : 0) || s.green * smooth(-.25, .35, s.side * d) * smooth(3, 8, y); y = Math.max(y, far);
   if (y < -5) return [y, 0];
   // beds of dark gneiss standing nearly on end, broken into blocks: less of it under the grass
   const k = smooth(-3, .6, y) * (1 - .75 * green * smooth(6, 14, y)) * (far > 0 && y === far ? .8 : 1), T = 1.7, tilt = x * .85 + z * .42, q = (y + tilt + 1.6 * noise(x * .32, 4, z * .32)) / T, f = Math.floor(q), lift = (f + smooth(.55, .95, q - f)) * T - tilt - .5 - 1.6 * noise(x * .32, 4, z * .32) + .5; 
-  if (z > -230) y = lerp(y, lift, .72 * k * (1 - hut)) + ((fbm(x * .55, 6, z * .55, 4) - .5) * 1.9 + (fbm(x * 1.6, 3, z * 1.6, 3) - .5) * .8) * k * (1 - hut); if (hut) y = lerp(y, 11.1, hut); return [y, green];
+  if (v || only) { const f = k * fine * (1 - hut) * (y === far ? .45 : lerp(.3, 1, smooth(-125, -70, z))); y = lerp(y, lift, .72 * f) + ((fbm(x * .55, 6, z * .55, 4) - .5) * 1.9 + (fbm(x * 1.6, 3, z * 1.6, 3) - .5) * .8) * f; } else if (z > -230) y = lerp(y, lift, .72 * k * (1 - hut)) + ((fbm(x * .55, 6, z * .55, 4) - .5) * 1.9 + (fbm(x * 1.6, 3, z * 1.6, 3) - .5) * .8) * k * (1 - hut); if (hut) y = lerp(y, 11.1, hut); return [y, green];
 }
 export const height = (x, z) => land(x, z)[0];

@@ -5,7 +5,7 @@
 import { powerOf } from './ratings.js'; import { come, did, easeOf, showing, warm } from './heed.js';
 import { AVERAGE, owed } from '../js/daily.js';
 import { clamp, mulberry, smooth, wrap } from '../js/strait.js';
-import { MID, OFF, ROCKS, clearOf, rockOff, shore } from './martins.js';
+import { BED, MID, OFF, ROCKS, clearOf, rockOff, shore } from './martins.js';
 import { ReefFight } from './reeffight.js';
 import { PACES, reefLegendsOf } from './reeflegends.js';
 export { DECK, EYE, TIMES, YOU, setSwim } from './martins.js';
@@ -17,7 +17,6 @@ export const LURE = { sink: 1.6, hold: .95, rise: .8, speed: [.65, 1.55], steady
 // the other lures, where they differ from the sandeel. A free trip can use any of them; the challenge is always the first
 export const LURES = { soft: {}, shad: { sink: 1.25, hold: .72, speed: [.5, 1.2] }, metal: { sink: 2.3, hold: 1.15, speed: [.9, 1.8] } };
 const GAP = 1.4;         // how close to a rock that shows they lie, m
-const EVERY = 13;        // metres along from one reef to the next
 // SLIP: how often a strike doesn't go home, and BIG: how much heavier the very best ordinary one is, so that Guernsey is no easier than the Menai Strait (tools/compare.mjs)
 export const SLIP = .1, BIG = 9;
 export const wants = f => f.name ? 1.02 : clamp(.56 + .034 * f.w, .64, .96);
@@ -26,9 +25,9 @@ export const lengthOf = f => .345 * Math.cbrt(f.w);
 
 export class Reef {
   constructor(seed = 1, { time = 'dawn', casts = CASTS, near = null, day = null, lure = null, made = [], ease = 0 } = {}) {
-    this.fixed = near; this.ease = day ? 0 : ease; this.topIn = 5; this.use(lure || 'soft'); const r = this.rand = mulberry(seed); Object.assign(this, { time, most: casts, day, sure: false, made: made.map(c => ({ ...c })), t: 0, casts: made.length, events: [], caught: [], named: [], landed: [], lure: null, bite: null, fight: null, over: false }); const along = r() - .5; this.boat = { x: MID, z: OFF };
+    this.fixed = near; this.ease = day ? 0 : ease; this.topIn = 5; this.use(lure || 'soft'); const r = this.rand = mulberry(seed); Object.assign(this, { time, most: casts, day, sure: false, made: made.map(c => ({ ...c })), t: 0, casts: made.length, events: [], caught: [], named: [], landed: [], lure: null, bite: null, fight: null, over: false }); const along = r() - .5, B = BED, of = ([a, b]) => a + r() * b; this.boat = { x: MID, z: OFF };
     // reefs all along in front of you, each with fish of its own: pollack low down beside it, bass over the top of the shallow ones
-    this.reefs = []; this.fish = []; for (let i = -3; i <= 3; i++) this.reefs.push({ x: i ? MID + (i + along * .4 + (r() - .5) * .45) * EVERY : MID + 3.5 + along * 4, z: OFF - 11.5 - 11 * ((i & 1) ? .1 + .35 * r() : .55 + .45 * r()), r: 3.8 + r() * 2.4, up: 2.4 + r() * 5, flat: .08 + r() * .75, spur: { a: r() * 6.28, d: 3.5 + r() * 4, r: 1.6 + r() * 2.4, up: r() * 4.5 } }); this.bed = [r() * 6.28, r() * 6.28, .7 + r() * 1.3]; 
+    this.reefs = []; this.fish = []; for (let i = -3; i <= 3; i++) this.reefs.push({ x: i ? MID + (i + along * .4 + (r() - .5) * .45) * B.along : MID + 3.5 + along * 4, z: OFF - 11.5 - 11 * ((i & 1) ? .1 + .35 * r() : .55 + .45 * r()), r: of(B.r), up: of(B.up), flat: of(B.flat), spur: { a: r() * 6.28, d: of(B.spur), r: 1.6 + r() * 2.4, up: r() * 4.5 } }); this.bed = [r() * 6.28, r() * 6.28, .7 + r() * 1.3]; 
     // and one at the foot of each rock that shows, on whichever side of it today: always a good place
     const mid = this.reefs[3]; ROCKS.forEach(([x, z, q], i) => { const u = this.you, d = q * 1.12 + 2.4, back = Math.atan2(u.z - z, u.x - x), side = r() < .5 ? -1 : 1, turn = .35 + .5 * r(), by = k => [x + Math.cos(back + k * turn) * d, z + Math.sin(back + k * turn) * d], far = ([X, Z]) => Math.abs(Math.atan2(X - u.x, u.z - Z)) > .9, [sx, sz] = far(by(side)) ? by(-side) : by(side), D = Math.hypot(u.x - sx, u.z - sz), X = sx + (u.x - sx) / D * 2.6, Z = sz + (u.z - sz) / D * 2.6; this.reefs = this.reefs.filter(o => o === mid || Math.hypot(o.x - X, o.z - Z) > 7.5); this.reefs.push({ x: X, z: Z, rock: i + 1, r: 3.4 + r() * 1.4, up: 2 + r() * 3, flat: .1 + r() * .5, spur: { a: r() * 6.28, d: 3.5 + r() * 3, r: 1.6 + r() * 2, up: r() * 3.5 } }); });
     for (const { x, z, spur: s } of this.reefs) { s.x = x + Math.cos(s.a) * s.d; s.z = z + Math.sin(s.a) * s.d; }
@@ -57,7 +56,7 @@ export class Reef {
   say(type, o = {}) { this.events.push({ type, ...o }); }
   get you() { return { x: this.boat.x + STAND.x, z: this.boat.z + STAND.z }; }
   // metres of water: a floor of thirteen or so that rolls, and the reefs standing up from it, pinnacles and tables, each with a spur of its own
-  depth(x, z) { const d = shore(x, z); if (d <= 0) return 0; let y = 4.6 * smooth(0, 5, d) + 8.4 * (1 - Math.exp(-d / 14)) + smooth(4, 14, d) * (this.bed[2] * Math.sin(x * .052 + this.bed[0]) + 1.1 * Math.sin(z * .23 + x * .09 + this.bed[1])) + .3 * Math.sin(x * .5 + z * .3), up = 0; for (const q of this.reefs) { if (Math.abs(q.x - x) > 13) continue; const s = q.spur; up = Math.max(up, q.up * (1 - smooth(q.flat, 1.3, Math.sqrt((q.x - x) ** 2 + (q.z - z) ** 2) / q.r)), s.up * (1 - smooth(.1, 1.2, Math.sqrt((s.x - x) ** 2 + (s.z - z) ** 2) / s.r))); } y += (up > .3 ? .25 * Math.sin(x * 2.1) * Math.sin(z * 1.7) : 0) - up; const off = rockOff(x, z).d; return off < 1.6 ? Math.max(0, y * smooth(-.2, 1.6, off)) : y; }
+  depth(x, z) { const d = shore(x, z); if (d <= 0) return 0; const B = BED; let y = 4.6 * smooth(0, 5, d) + B.floor * (1 - Math.exp(-d / 14)) + B.roll * smooth(4, 14, d) * (this.bed[2] * Math.sin(x * .052 + this.bed[0]) + 1.1 * Math.sin(z * .23 + x * .09 + this.bed[1])) + .3 * Math.sin(x * .5 + z * .3), up = 0; if (B.step) { const q = z * .105 + x * .031 + this.bed[1] + .25 * Math.sin(x * .19), f = q - Math.floor(q); y += B.step * (.5 - smooth(.3, .5, f) + smooth(.86, 1, f)); } for (const q of this.reefs) { if (Math.abs(q.x - x) > 13) continue; const s = q.spur; up = Math.max(up, q.up * (1 - smooth(q.flat, 1.3, Math.sqrt((q.x - x) ** 2 + (q.z - z) ** 2) / q.r)), s.up * (1 - smooth(.1, 1.2, Math.sqrt((s.x - x) ** 2 + (s.z - z) ** 2) / s.r))); } y += (up > .3 ? .25 * Math.sin(x * 2.1) * Math.sin(z * 1.7) : 0) - up; const off = rockOff(x, z).d; return off < B.foot ? Math.max(0, y * smooth(-.2, B.foot, off)) : y; }
   // the best depths over a bed that deep: just clear of the rocks, and higher in low light
   band(bed) { const up = this.time === 'midday' ? 0 : .5; return [Math.max(.6, bed - 3.6 - up), Math.max(1.6, bed - .9 - up)]; }
   lies(f) { const bed = this.depth(f.x, f.z); return Math.max(.8, bed - 1.3); }

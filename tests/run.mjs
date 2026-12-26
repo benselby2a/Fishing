@@ -5,8 +5,8 @@ import { spawn } from 'node:child_process'; import { availableParallelism } from
 const dir = import.meta.dirname + '/', root = path.join(dir, '..') + '/', KEPT = dir + '.passed.json', a = process.argv.slice(2);
 // how many of the processors each wants, the longest first so that nothing long is left till last. The first five of the quick ones take a second between them, and read files that are not imported, so they always run
 const QUICK = { reel: 1, reef: 1, fish: 1, broads: 1, lures: 1, places: 1, heed: 1, board: 0, sound: 0, update: 0, game: 0 }, ALWAYS = ['board', 'sound', 'update', 'game'];
-// the browser ones, and where the page each opens starts. Those that draw want the machine to themselves, as does input, which is timed
-const BROWSER = { placespage: 4, page: 4, input: 3, lesson: 1, away: 1, placeshand: 1, placesline: 1 }, HOME = ['index.html', 'style.css', 'js/main.js'], AWAY = ['places/index.html', 'style.css', 'places/play.js'];
+// the browser ones, and where the page each opens starts. Two at a time of those that draw, and of input, which is timed
+const BROWSER = { placespage: 2, page: 2, input: 2, lesson: 1, away: 1, placeshand: 1, placesline: 1 }, HOME = ['index.html', 'style.css', 'js/main.js'], AWAY = ['places/index.html', 'style.css', 'places/play.js'];
 const OPENS = { placespage: AWAY, placeshand: AWAY, placesline: AWAY, away: [...HOME, ...AWAY], page: HOME, lesson: HOME, input: ['style.css', 'js/ui.js', 'js/input.js', 'js/sound.js'] }, WANTS = { ...QUICK, ...BROWSER };
 const file = n => n === 'lesson' ? 'tools/lesson.mjs' : `tests/${n}.test.mjs`;
 // everything a file imports, and what that imports, to the end
