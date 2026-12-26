@@ -82,7 +82,8 @@ const FRONT = GUIDES.length + 3;              // points of line from the reel to
 // a spring that settles: kicked, it swings a little and stops
 const spring = (stiff, damp) => ({ x: 0, v: 0, step(dt) { for (let k = 0; k < 3; k++) { this.v += (-stiff * this.x - damp * this.v) * dt / 3; this.x += this.v * dt / 3; } return this.x; } });
 
-export function createTackle({ scene, camera }) {
+// order: when the line is drawn, where the water comes late and would be painted over it
+export function createTackle({ scene, camera, order }) {
   let mirror = 1;           // -1 for a left-handed angler: everything here is worked out for a right-handed one, and drawn the other way round
   const rig = new THREE.Group(), grip = new THREE.Group(), uCurve = { value: Array.from({ length: N + 2 }, () => V()) }, uUp = { value: V(0, 1, 0) };
   const metal = shaded(partsMaterial(), [0, 0, 0, 1]), moving = shaded(partsMaterial(), [1, 0, 0, 1]), rodMat = partsMaterial({ clearcoat: .9 }, { uniforms: { uCurve, uUp }, head: `uniform vec3 uCurve[${N + 2}]; uniform vec3 uUp;`, vertex: `{
@@ -90,9 +91,9 @@ export function createTackle({ scene, camera }) {
     vec3 a = uCurve[k], b = uCurve[k + 1], T0 = normalize(b - uCurve[max(k - 1, 0)]), T1 = normalize(uCurve[k + 2] - a), T = normalize(mix(T0, T1, f)), S = normalize(cross(T, uUp)), U = cross(S, T);
     transformed = mix(a, b, f) + S * position.x + U * position.y; vNormal = normalize(normalMatrix * (S * objectNormal.x + U * objectNormal.y - T * objectNormal.z)); }` });
   const put = (geo, mat, to) => { const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; to.add(m); return m; };
-  put(buildRod(), rodMat, rig); put(buildGrip(), metal, grip); const rotor = put(buildRotor(), moving, grip), spool = put(buildSpool(), moving, grip), crank = put(buildCrank(), moving, grip), right = createHand('right'), left = createHand('left'), line = createLine(scene, FRONT);
+  put(buildRod(), rodMat, rig); put(buildGrip(), metal, grip); const rotor = put(buildRotor(), moving, grip), spool = put(buildSpool(), moving, grip), crank = put(buildCrank(), moving, grip), right = createHand('right'), left = createHand('left'), line = createLine(scene, FRONT, order ? .3 : .03);
   rotor.position.set(0, SPOOL_Y, 0); crank.position.copy(AXLE); grip.add(right, left); rig.add(grip); camera.add(rig);
-  rig.traverse(m => { m.layers.set(1); m.frustumCulled = false; }); line.each(m => m.layers.set(1));
+  rig.traverse(m => { m.layers.set(1); m.frustumCulled = false; }); line.each(m => { m.layers.set(1); if (order) m.renderOrder = order; });
   // the rod and hands are drawn as if nearer than anything else, so that they never sink into the rock at your feet. Not the line: that goes behind things
   const front = new Set(); rig.traverse(m => { for (const x of [m.material].flat()) if (x) front.add(x); });
   for (const m of front) extend(m, 'front', s => { s.vertexShader = s.vertexShader.replace(/}\s*$/, 'gl_Position.z = (gl_Position.z + gl_Position.w) * .08 - gl_Position.w; }'); });

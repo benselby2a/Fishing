@@ -3,7 +3,7 @@ import * as THREE from '../lib/three.module.min.js';
 import { LEDGE_Y, EYE, TIP, clamp, lerp, smooth, wrap } from './strait.js';
 import { LEAP } from './fight.js';
 import { createBass } from './bassmodel.js';
-import { createCues } from './cues.js'; import { createMarks } from './marks.js'; import { wear } from './hat.js'; import { lineTo } from './lip.js'; import { overMat, photograph } from './matcam.js';
+import { createCues } from './cues.js'; import { createMarks } from './marks.js'; import { createEntry } from './entry.js'; import { wear } from './hat.js'; import { lineTo } from './lip.js'; import { overMat, photograph } from './matcam.js';
 import { createLure } from './lures.js';
 import { createLedge } from './ledge.js';
 import { createTackle } from './tackle.js';
@@ -15,11 +15,11 @@ export function createView({ scene, camera }) {
   const ledge = createLedge(), tackle = createTackle({ scene, camera });
   scene.add(ledge.group); ledge.group.traverse(m => m.layers.enable(1));
   const me = { x: 0, z: 0, yaw: 0 }, cam = { yaw: 0, pitch: -.1, fov: 60, kick: 0 };
-  const lures = {}, bass = new Map(), target = new THREE.Vector3(), tmp = new THREE.Vector3(), swayAt = new THREE.Vector3();
+  const lures = {}, bass = new Map(), target = new THREE.Vector3(), end = new THREE.Vector3(), tmp = new THREE.Vector3(), swayAt = new THREE.Vector3();
   let lure = null, matFish = null, base = 60, aspect = 1, swing = 0, bend = 0, lean = 0, lift = 0, slack = .5, pose = 0, crouch = 0, knelt = false, facing = null;
   const tint = new THREE.Color(0xffa63d), low = new THREE.Vector3(), gone = new THREE.Vector3();
 
-  const { ring, mark } = createMarks(scene), cues = createCues(scene);
+  const { ring, mark } = createMarks(scene), cues = createCues(scene), entry = createEntry(scene);
   function setLure(id) {
     if (lure) lure.group.visible = false;
     lure = lures[id] ||= (() => { const l = createLure(id); scene.add(l.group); return l; })(); lure.group.visible = true;
@@ -142,8 +142,10 @@ export function createView({ scene, camera }) {
     // out at sea the line runs to where it meets the water over the lure, not to the lure itself, which would point it at your feet
     if (!seen && (fish || s.lure)) target.y = Math.max(target.y, -.1);
     if (!seen && s.lure && s.mode !== 'cast') target.y = Math.max(target.y, Math.min(1, heightAt(target.x, target.z) + .04));      // over a rock at the edge, not through it
+    end.copy(target); if (!seen && (fish || s.lure)) end.y = Math.max(end.y, .01);      // the line stops where it meets the water, right over the lure
     const put = s.mode === 'title' || s.mode === 'release'; tackle.setVisible(pose < .4 && crouch < .3 && !put);
-    tackle.update(dt, { ground: heightAt, snap: s.snap, giving: !!water?.fight?.giving, shake: water?.fight?.mood === 'thrash', swing, lift, lean, bend, crank: s.crank, target, slack, aspect, fovScale: Math.tan(camera.fov * Math.PI / 360) / Math.tan(base * Math.PI / 360) });
+    tackle.update(dt, { ground: heightAt, snap: s.snap, giving: !!water?.fight?.giving, shake: water?.fight?.mood === 'thrash', swing, lift, lean, bend, crank: s.crank, target: end, slack, aspect, fovScale: Math.tan(camera.fov * Math.PI / 360) / Math.tan(base * Math.PI / 360) });
+    { const F = water?.fight; entry(dt, tackle.tip, end, camera.position, F ? F.tension / F.limit : 0, !put && !!(fish || s.lure) && s.mode !== 'cast' && s.mode !== 'land'); }
     if (lure) {
       lure.group.visible = !put && pose < .4 && crouch < .3; lure.group.position.copy(target);
       const d = target.distanceTo(camera.position); lure.group.scale.setScalar(1 + clamp((d - 3) / 9) * .9);

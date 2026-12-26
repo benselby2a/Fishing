@@ -1,7 +1,7 @@
 // Fishing away from the Menai Strait, reached from the main menu: ?daily for the day's challenge, ?practice for a try at tomorrow's, ?place=reef|broads|falmouth&time=dawn|midday|evening&sky= to go fishing.
 // By hand: &day=2026-12-28 for another day's (which doesn't count), &again to start the day's again, &q=0..2, &look to look about with no game
 import * as THREE from '../lib/three.module.min.js';
-import { createTackle } from '../js/tackle.js';
+import { createTackle } from '../js/tackle.js'; import { createEntry } from '../js/entry.js';
 import { createSound } from '../js/sound.js';
 import { createStage } from './stage.js'; import { which } from './which.js'; import { createFish } from './fishes.js'; import { veil } from '../js/veil.js';
 import { createPanel } from './panel.js';
@@ -29,7 +29,7 @@ window.fishes = async (names, d = 1, yaw = 0, pitch = -.05) => { look(yaw, pitch
 if (q.has('look') || !play) look();
 else {
   await step('tackle');
-  const root = document.querySelector('#ui'), panel = createPanel({ canvas: renderer.domElement, root, place: name }), { ui } = panel, sound = createSound(), tackle = createTackle({ scene, camera });
+  const root = document.querySelector('#ui'), panel = createPanel({ canvas: renderer.domElement, root, place: name }), { ui } = panel, sound = createSound(), tackle = createTackle({ scene, camera, order: 21 }), eyeAt = new THREE.Vector3(), entry = createEntry(scene, { ...(name === 'reef' && { y: .28, through: true }), drip: stage.drip });
   // one lost: about how big, unless it was nothing much
   const gotAway = f => (f.w > 4 && R.weightText && KINDS[name] ? GAME.away(f.w, awayFrom(load(), KINDS[name], f.w)) : '');
   const game = play({ stage, scene, camera, panel, sound, tackle, time, gotAway }), W = WORDS[name], haul = createHaul({ stage, scene, camera, renderer, panel, tackle, sound, name, R, daily: today && !today.practice }); let t = 3, on = false, state = null, last = 0; sound.setTime(time);
@@ -40,7 +40,7 @@ else {
     if (book) { book.add({ w: f.w, points: f.points, kind: f.kind, fish: f.name, lure: lures ? lureId : '', spot: '', scenario: name }); if (!board) book.send(); if (haul.has) had = recordAway(load(), name, { ...f, len: R.lengthOf(f.kind === 'pike' ? f.w : f) }, lure.name, f.w >= LUNKER[f.kind]); }
     if (haul.has && !quick) { quiet(); haul.show(f, { ...had, lure: lure.name, time }); }
   };
-  const tick = (dt, show = true) => { t += dt; if (on && haul.on) { closer *= Math.exp(-dt * 4); camera.fov = wide * (1 - closer); camera.updateProjectionMatrix(); stand(state.yaw, state.pitch, state.eye); tackle.setVisible(false); haul.update(dt, t, facing()); } else if (on) { state = game.update(dt, t); note(); log(); panel.clear(); closer += ((state.zoom || 0) - closer) * Math.min(1, dt * 2.2); camera.fov = wide * (1 - closer); camera.updateProjectionMatrix(); stand(state.yaw, state.pitch, state.eye); if (state.kick > .01) { camera.rotation.x += state.kick * .05; camera.rotation.z = Math.sin(t * 43) * state.kick * .012; camera.updateWorldMatrix(true, true); } tackle.setVisible(!state.hidden); if (!state.hidden) tackle.update(dt, { aspect: camera.aspect, fovScale: Math.tan(camera.fov * Math.PI / 360) / Math.tan(wide * Math.PI / 360), ...state }); if (game.over && !haul.on) { on = false; quiet(); panel.setMode('title'); finish(); } } if (show) stage.update(dt, t); else stage.place.update?.(dt, t, camera); };
+  const tick = (dt, show = true) => { t += dt; if (on && haul.on) { closer *= Math.exp(-dt * 4); camera.fov = wide * (1 - closer); camera.updateProjectionMatrix(); stand(state.yaw, state.pitch, state.eye); tackle.setVisible(false); haul.update(dt, t, facing()); } else if (on) { state = game.update(dt, t); note(); log(); panel.clear(); closer += ((state.zoom || 0) - closer) * Math.min(1, dt * 2.2); camera.fov = wide * (1 - closer); camera.updateProjectionMatrix(); stand(state.yaw, state.pitch, state.eye); if (state.kick > .01) { camera.rotation.x += state.kick * .05; camera.rotation.z = Math.sin(t * 43) * state.kick * .012; camera.updateWorldMatrix(true, true); } tackle.setVisible(!state.hidden); if (state.target) entry(dt, tackle.tip, state.target, camera.getWorldPosition(eyeAt), state.pull, !state.hidden && !!state.wet); if (!state.hidden) tackle.update(dt, { aspect: camera.aspect, fovScale: Math.tan(camera.fov * Math.PI / 360) / Math.tan(wide * Math.PI / 360), ...state }); if (game.over && !haul.on) { on = false; quiet(); panel.setMode('title'); finish(); } } if (show) stage.update(dt, t); else stage.place.update?.(dt, t, camera); };
   const quiet = () => { sound.reel(0); sound.drag(0); }, D = WORDS.daily, P = WORDS.practice, book = today?.practice ? null : createBoard(), board = today ? book : null; let sent = 0, quick = false, lureId = W.lures?.[0].id; const lures = W.lures, choosing = !!lures && !today, facing = () => new THREE.Euler().setFromQuaternion(camera.getWorldQuaternion(new THREE.Quaternion()), 'YXZ').y; let held = false, leaving = false, seed = 0;
   // to the main menu. It says so at once, and stops drawing and gives the graphics memory back first, or a phone can sit on the old picture for a long while. If the menu never comes, there is something to press
   const menu = () => {

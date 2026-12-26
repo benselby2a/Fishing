@@ -30,7 +30,7 @@ export function playBroads({ stage, scene, camera, panel, sound, tackle, time, g
       // fish that can be seen: the one following, biting or hooked
       const show = F ? F.fish : g.bite?.fish || g.eight?.fish || g.follower; for (const [id, p] of fish) p.group.visible = !!show && show.id === id; if (show) { const p = pike(show), out = F?.mood === 'thrash' ? Math.sin(clamp(F.since / 1.5) * Math.PI) : 0, toss = out * Math.sin(t * 16); p.group.visible = true; p.group.position.set(show.x, -Math.max(out ? .11 : .14, show.y * .55) + out * .02 * toss, show.z); p.group.rotation.set(.35 * toss, -show.h + .3 * toss, 0, 'YXZ'); if (out && Math.random() < dt * 12) stage.splash(show.x, show.z, .5); p.update(dt, { speed: show.speed + (out ? 2 : 0), turn: show.turn }); if (Math.random() < dt * (F ? 4 : 1.2)) stage.ripple(show.x, show.z, F ? .7 : .4); }
       fx.rolling(dt, t, pike);
-      const at = F ? F.fish : g.bite?.fish || g.lure, tip = tackle.tip; if (at) { const k = fly && g.lure ? 1 - fly / .8 : 1; k < 1 ? target.set(lerp(tip.x, at.x, k), lerp(tip.y, 0, k) + 9 * k * (1 - k), lerp(tip.z, at.z, k)) : target.set(at.x, -.03, at.z); } else target.set(tip.x, tip.y - .55, tip.z);
+      const at = F ? F.fish : g.bite?.fish || g.lure, tip = tackle.tip; if (at) { const k = fly && g.lure ? 1 - fly / .8 : 1; k < 1 ? target.set(lerp(tip.x, at.x, k), lerp(tip.y, 0, k) + 9 * k * (1 - k), lerp(tip.z, at.z, k)) : target.set(at.x, .02, at.z); } else target.set(tip.x, tip.y - .55, tip.z);
       if (at && at === show) lineTo(pike(show), target);
       // to a lure, the line runs straight to where it goes into the water, at the ring. Drawn on down to the lure, it would seem to drop in at your feet
       lure.group.visible = !F && !g.bite; lure.group.position.copy(target); if (g.lure) lure.group.rotation.set(0, -g.lure.h, 0); else lure.group.rotation.set(0, .6, 1.4); lure.update(dt, { speed: g.lure?.speed || 0, action: g.lure?.action || 0, twitch: !!twitch, depth: 0 });
@@ -48,7 +48,7 @@ export function playBroads({ stage, scene, camera, panel, sound, tackle, time, g
         if (!fx.landing) panel.ui.tension(F.gauge, F.stamina, .55, .25, turns > .4); { const ft = fx.landing ? fx.out && Math.max(1, aiming.feet(fx.out)) : Math.max(1, aiming.feet(F.dist)); panel.ui.fishOut(ft); }
         panel.ui.coach(fx.landing ? '' : F.mood === 'thrash' ? GAME.ease : F.tension > PIKE.limit * .8 ? GAME.tooHard : F.tension < .8 && F.t > 1 ? GAME.slackLine : F.giving ? GAME.letRun : need ? (need < 0 ? GAME.leanLeft : GAME.leanRight) : F.mood === 'sulk' ? GAME.windNow : '');
       }
-      return { kick: fx.kick, yaw: YOU.yaw - (g.ready ? aim : away), pitch, zoom: aiming.zoom(g.ready ? aiming.at.d : far), bend, crank, lift: g.eight ? -.5 : 0, lean: g.eight ? clamp(-(g.eight && l ? (l.x - YOU.x) : 0)) : lean, swing, slack: l || F || g.bite ? 0 : .2, target, giving: !!F?.giving, shake: F?.mood === 'sulk' ? .6 : 0 };
+      return { wet: !!at && !fly && !F?.result, pull: F && !F.result ? F.tension / PIKE.limit : 0, kick: fx.kick, yaw: YOU.yaw - (g.ready ? aim : away), pitch, zoom: aiming.zoom(g.ready ? aiming.at.d : far), bend, crank, lift: g.eight ? -.5 : 0, lean: g.eight ? clamp(-(g.eight && l ? (l.x - YOU.x) : 0)) : lean, swing, slack: l || F || g.bite ? 0 : .2, target, giving: !!F?.giving, shake: F?.mood === 'sulk' ? .6 : 0 };
     },
     score: () => g.caught.reduce((a, w) => a + w, 0), get over() { return g.over && !g.fight; },
   };

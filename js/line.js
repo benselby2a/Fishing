@@ -7,7 +7,7 @@ import { V } from './modelkit.js';
 import { drape } from './drape.js';
 
 const FAR = 48, DROPS = 36, WET = 3.5;        // points from the tip to the lure; drops at once; seconds a lure drips for
-export function createLine(scene, front) {     // front: how many points lie between the reel and the rod's tip
+export function createLine(scene, front, top = .03) {     // front: how many points lie between the reel and the rod's tip; top: an end no higher than this is in the water
   const n = front + FAR, at = new Float32Array(n * 4), idx = []; for (let i = 0; i < n; i++) { at.set([i, -1, i, 1], i * 4); if (i < n - 1) idx.push(i * 2, i * 2 + 1, i * 2 + 3, i * 2, i * 2 + 3, i * 2 + 2); }
   const g = new THREE.BufferGeometry(); g.setAttribute('aAt', new THREE.BufferAttribute(at, 2)); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 6), 3)); g.setIndex(idx);
   const u = { uPts: { value: Array.from({ length: front }, () => V()) }, uTo: { value: V() }, uSag: { value: 0 }, uOver: { value: new Float32Array(FAR + 1) }, uHum: { value: V() }, uView: { value: V(800, 400, 1) }, uColor: { value: new THREE.Color(.92, .96, .76) }, uSunCol: shared.uSunCol, uSun: shared.uSun };
@@ -72,7 +72,7 @@ export function createLine(scene, front) {     // front: how many points lie bet
       const snap = dt > 0 && !calm ? (was - slack) / dt : 0; if (snap > .9 && far > 2 && hum < .3) { hum = 1; for (let i = 0; i < 12; i++) { p.lerpVectors(tip, to, (.02 + .5 * r() * r())); if (p.y > .03) shed(p, .02, .5, .0055); } }
       hum *= Math.exp(-dt * 5); q.subVectors(to, tip); u.uHum.value.set(q.z, 0, -q.x).normalize().multiplyScalar(.022 * hum * hum * Math.cos(now * 71)); u.uHum.value.y = .012 * hum * hum * Math.sin(now * 63);
       // the lure comes out dripping
-      if (to.y < .03) under = true; else if (under && (to.y > .06 || far < 1)) { under = false; if (!calm) { wet = WET; for (let i = 0; i < 10; i++) shed(to, .06, .7); } }
+      if (to.y < top) under = true; else if (under && (to.y > top + .03 || far < 1)) { under = false; if (!calm) { wet = WET; for (let i = 0; i < 10; i++) shed(to, .06, .7); } }
       wet = Math.max(0, wet - dt); if (wet && far < 1.2 && (drip += dt * (1 + 7 * (wet / WET) ** 2)) > 1) { drip = r() * .4; p.copy(to); p.y -= .13; shed(p, .012, .04, .0070); }
       du.uNow.value = now; drops.visible = mesh.visible && now - last < 1.5; if (now > 600 && !drops.visible) { now = 0; last = -99; born.array.fill(-99); born.needsUpdate = true; }
     },

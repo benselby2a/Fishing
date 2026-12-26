@@ -55,7 +55,7 @@ export function playReef({ stage, scene, camera, panel, sound, tackle, time, got
       if (show && !hung && show.y < 2.4) { const m = model(show); m.group.visible = true; m.group.position.set(show.x, -Math.max(.12, show.y * .6) + (F?.mood === 'thrash' ? .16 * Math.sin(t * 17) : 0), show.z); m.group.rotation.set(0, -show.h, 0, 'YXZ'); m.update(dt, { speed: show.speed, turn: show.turn }); if (F && show.y < 1 && Math.random() < dt * 7) stage.splash(show.x, show.z, F.mood === 'thrash' ? .8 : .3); }
       fx.rolling(dt, t, model);
       if (hung) { const m = model(hung), G = m.group, long = lengthOf(hung); G.visible = true; G.position.set(tip.x, tip.y - .12 - long * .5, tip.z - .1); G.rotation.set(0, .35 * Math.sin(t * 2.2), Math.PI / 2 - .12, 'YXZ'); m.update(dt, { speed: .4 }); }
-      if (hung || !at || F?.result) target.set(tip.x, tip.y - (hung ? .13 : .55), tip.z); else { const k = fly && l ? 1 - fly / .8 : 1; k < 1 ? target.set(lerp(tip.x, at.x, k), lerp(tip.y, 0, k) + 9 * k * (1 - k), lerp(tip.z, at.z, k)) : target.set(at.x, -.03, at.z); }
+      if (hung || !at || F?.result) target.set(tip.x, tip.y - (hung ? .13 : .55), tip.z); else { const k = fly && l ? 1 - fly / .8 : 1; k < 1 ? target.set(lerp(tip.x, at.x, k), lerp(tip.y, 0, k) + 9 * k * (1 - k), lerp(tip.z, at.z, k)) : target.set(at.x, .24, at.z); }          // over the swell, or the line would go under before it got there
       if (hung) lipOf(model(hung), target); else if (at && at === show && !F?.result && fish.get(at.id)?.group.visible) lineTo(fish.get(at.id), target);       // tight to where it goes into the water, as on the Broads
       lure.group.visible = !F && !g.bite && (!l || !!fly); lure.group.position.copy(target); lure.group.rotation.set(0, .6, 1.4); lure.update(dt, { speed: 0, action: 0, twitch: false, depth: 0 });
       bend += ((fx.landing ? .55 : hung ? .3 + hung.w * .02 : F && !F.result ? clamp(.14 + F.tension / LINE.limit * .85) : g.bite ? .55 : l ? clamp(.05 + .07 * wind, 0, .2) + (l.stuck ? .35 * clamp(wind) : 0) + Math.abs(held) * .4 : .03) - bend) * Math.min(1, dt * 9);
@@ -71,7 +71,7 @@ export function playReef({ stage, scene, camera, panel, sound, tackle, time, got
         panel.ui.fishOut(ft);
         panel.ui.coach(F.warn > 0 ? dive ? W.about : W.off_ : dive ? F.off < .8 ? W.low : W.diving : F.mood === 'thrash' ? GAME.ease : F.mood === 'run' ? need < 0 ? GAME.leanLeft : GAME.leanRight : fx.landing ? '' : F.tension > LINE.limit * .8 ? GAME.tooHard : F.tension < .8 && F.t > 1 ? GAME.slackLine : GAME.windNow);
       }
-      return { kick: fx.kick, yaw: YOU.yaw - (g.ready ? aim : away), pitch, zoom: hung ? 0 : aiming.zoom(g.ready ? aiming.at.d : far) * .8, bend, crank, lift: hung ? 1.15 : 0, lean, swing, slack: l || F || g.bite ? 0 : .2, target, giving: !!F?.giving, shake: F?.mood === 'dive' && !F.warn ? .5 : 0 };
+      return { wet: !!at && !fly && !hung && !F?.result, pull: F && !F.result ? F.tension / LINE.limit : 0, kick: fx.kick, yaw: YOU.yaw - (g.ready ? aim : away), pitch, zoom: hung ? 0 : aiming.zoom(g.ready ? aiming.at.d : far) * .8, bend, crank, lift: hung ? 1.15 : 0, lean, swing, slack: l || F || g.bite ? 0 : .2, target, giving: !!F?.giving, shake: F?.mood === 'dive' && !F.warn ? .5 : 0 };
     },
     score: () => g.caught.reduce((a, f) => a + f.w, 0), get over() { return g.over && !g.fight; },
   };
