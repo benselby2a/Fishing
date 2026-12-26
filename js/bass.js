@@ -100,7 +100,7 @@ export function clearHome(from, x, z, tide) {
   return true;
 }
 export class Water {
-  // ease, craft, lady: from angler() in ranks.js. meet: the names of the famous fish that are here, all within a cast of the spot at (x, z), instead of any two (three on a day's challenge)
+  // ease, craft, lady: from angler() in angler.js. meet: the names of the famous fish that are here, all within a cast of the spot at (x, z), instead of any two (three on a day's challenge)
   constructor(rand, time = 'dawn', { ease = 0, craft = .5, lady = 0, meet = null, x = 0, z = 0 } = {}) {
     this.ease = ease; this.craft = craft; this.sky = 'fair';
     this.rand = rand; this.time = time in TIDE ? time : 'dawn'; this.tide = TIDE[this.time];

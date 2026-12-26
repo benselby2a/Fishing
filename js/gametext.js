@@ -4,7 +4,6 @@ export const GAME = {
   perfect: 'Perfect cast', perfectMore: 'Not a splash. Fish close by take notice', parted: ['The line\u2019s parted', 'Never wind against a snag. Twitch it free.'], big: 'Something big is behind it', refused: 'A big one turned away',
   why: { slower: 'Too fast for it. Wind slower.', faster: 'Too slow. Keep it moving.', pause: 'It wanted a pause.', twitch: 'It wanted a twitch.', good: 'So close. Cast tight to cover and try again.', home: 'It ran out of water. Cast further, or work it slower.', snag: 'The lure caught up.' },
   away: (w, most) => `About ${Math.round(w)} lb${most ? ', the biggest you’ve hooked and lost' : ''}.`,
-  ranks: ['Beginner', 'Off the mark', 'Angler', 'Regular', 'Lunker hunter', 'Double figures', 'Old hand', 'Legend of the Strait'],
   good: 'Good cast', short: 'Dropped short', long: 'Gone long',
   beside: { weed: 'Beside the weed', rock: 'Tight to a rock', pier: 'Tight to the pier' },
   on_: { rock: 'on the rock', pier: 'on the pier', bank: 'on dry land' }, margin: 'close to the bank', openWater: 'open water',

@@ -1,5 +1,5 @@
 // What you have caught, kept on this device.
-import { LUNKER } from './ranks.js';
+import { LUNKER } from './angler.js';
 import { HOME } from './scenarios.js';
 const KEY = 'menai-bass';
 const blank = () => ({ count: 0, best: 0, bestName: '', lunkers: 0, last: [], known: {}, lure: 'shad', spot: 'church', tutored: false,
@@ -15,7 +15,7 @@ export function store(log) { try { localStorage.setItem(KEY, JSON.stringify(log)
 // the heaviest ever hooked and lost, for each kind of fish
 export function awayFrom(log, kind, w) { const most = w > (log.aways[kind] || 0); if (most) { log.aways[kind] = w; store(log); } return most; }
 export function gotAway(log, w) { const most = w > log.away; if (most) { log.away = w; store(log); } return most; }
-// a fish from anywhere but the Strait. Kept apart, so that your best bass and your rank are still about bass. trips: by place, { count, best, big, last }. big: a lunker there
+// a fish from anywhere but the Strait. Kept apart, so that your best bass is still about bass. trips: by place, { count, best, big, last }. big: a lunker there
 export function recordAway(log, place, fish, lure, big) {
   const t = log.trips[place] ||= { count: 0, best: 0, big: 0, last: [] }, old = t.best, best = fish.w > old; t.count++; if (big) t.big++; if (best) { t.best = fish.w; t.name = fish.name || ''; }
   log.places[place] = Math.max(log.places[place] || 0, fish.w); if (fish.name) log.known[fish.name] = (log.known[fish.name] || 0) + 1;

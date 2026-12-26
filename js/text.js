@@ -30,7 +30,7 @@ export const T = {
   lures: 'Lures', close: 'Close', chosen: 'In use',
 
   put: 'Put it back', best: 'New best', lunkerTag: 'Lunker', bass: 'European sea bass', latin: 'Dicentrarchus labrax',
-  bestBy: w => `New best, by ${w}`, off: w => `${w} off your best`, next: (name, lb) => lb ? `Next: ${name}, ${lb} lb` : `Next: ${name}`, yourBest: w => `Your best: ${w}`,
+  bestBy: w => `New best, by ${w}`, off: w => `${w} off your best`, yourBest: w => `Your best: ${w}`,
   top: 'Your biggest', away: w => `The one that got away: ${w}`,
   small: 'Under the 42 cm minimum. Back it goes.',
   weight: 'Weight', length: 'Length',

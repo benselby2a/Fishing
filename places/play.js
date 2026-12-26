@@ -11,7 +11,7 @@ import { challengeOf, dayOf, dayAfter, dayEntry, kept, keep, forget, runOf, save
 import { createBoard } from '../js/board.js';
 import { tall } from '../js/screen.js';
 import { createSettings, soundButton } from '../js/settings.js';
-import { awayFrom, load, recordAway, store } from '../js/save.js'; import { createHaul } from './haul.js'; import { LUNKER } from './haulcard.js'; import { T } from '../js/text.js'; import { GAME } from '../js/gametext.js'; import { angler } from '../js/ranks.js';
+import { awayFrom, load, recordAway, store } from '../js/save.js'; import { createHaul } from './haul.js'; import { LUNKER } from './haulcard.js'; import { T } from '../js/text.js'; import { GAME } from '../js/gametext.js'; import { angler } from '../js/angler.js';
 import { pointsOf, pointsText, scenarioOf } from '../js/scenarios.js';
 const ALL = { reef: () => Promise.all([import('./reef.js'), import('./martinsview.js').then(m => m.buildMartins), import('./reefplay.js').then(m => m.playReef)]), broads: () => Promise.all([import('./broads.js'), import('./broadsview.js').then(m => m.buildBroads), import('./broadsplay.js').then(m => m.playBroads)]),
   falmouth: () => Promise.all([import('./falmouth.js'), import('./falmouthview.js').then(m => m.buildFalmouth), import('./falmouthplay.js').then(m => m.playFalmouth)]), chesil: () => Promise.all([import('./chesilview.js'), import('./chesilview.js').then(m => m.buildChesil), null]) };

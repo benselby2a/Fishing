@@ -4,7 +4,7 @@ import { ageOf } from './museum.js';
 import { leaveFor } from './veil.js'; import { goodDepth, FAMOUS, HOME_AT, Water, LURES } from './bass.js';
 import { load, store, record, gotAway } from './save.js';
 import { LEAP, RIG } from './fight.js';
-import { LUNKER, angler, progress } from './ranks.js';
+import { LUNKER, angler } from './angler.js';
 import { goodSpots, tipFor } from './tips.js';
 import { challengeOf, dayEntry, forget, kept } from './challenge.js'; import { awayOut } from './dayout.js';
 import { owed, SKIES, today, swimOf, dayOf, ANGLER } from './daily.js';
@@ -92,7 +92,7 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
     if (!lesson.on) board?.add({ w: caught.w, lure: lureId, spot: spot.id, scenario: HOME, fish: caught.name || '' });      // goes up by itself if it is your best yet; the day's score when the day is done
     const known = caught.name, { best, by } = record(log, caught, spot.name, lureId, HOME, lesson.on), lunker = caught.w >= LUNKER;
     view.putOnMat(caught); say('', ''); go('catch');
-    ui.showCatch({ weight: caught.w, length: caught.len, title: GAME.title(caught.w), best, by, rank: rankWords(), lunker, name: known,
+    ui.showCatch({ weight: caught.w, length: caught.len, title: GAME.title(caught.w), best, by, lunker, name: known,
       lure: LURES.find(l => l.id === lureId).name, spot: spot.name, time: water.time, tide: GAME.tide[water.time], hooked: hookedAt, fight: bout, age: ageOf(caught.len), fact: GAME.facts[(log.count - 1) % GAME.facts.length] }); snap(lunker, best); if (lunker) sound.play('fanfare', .8); else sound.play('click', .5);
   }
   // its picture, once the card is up and the camera has settled, so that making it is not felt
@@ -102,7 +102,6 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
     setTimeout(async () => { if (mode === 'catch' && caught === f && await card.make({ lb: Math.floor(oz / 16), oz: oz % 16, kg: (f.w * .45359).toFixed(2), cm: Math.round(f.len * 100), name: f.name, lure: T.lureNames[lureId], spot: spot.name, tide: GAME.tide[water.time], best, lunker, daily: !!daily })) ui.canPost(); }, lunker ? 3400 : 1500);
   }
   ui.on('post', b => card.post().then(r => { if (r === 'saved') b.lastElementChild.textContent = T.post.saved; }));
-  const rankWords = () => { const p = progress(log.best); return { name: GAME.ranks[p.rank], next: GAME.ranks[p.rank + 1], at: p.next, part: p.part }; };
   function putBack() {
     if (mode !== 'catch') return;
     const q = view.from(), p = { x: q.x + (q.x - view.me.x) * .42, z: q.z + (q.z - view.me.z) * .42 }, a = daily ? ANGLER : angler(log); view.clearMat(); post(); water.ease = a.ease; water.craft = a.craft; freed = false;
@@ -138,7 +137,7 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
     if (name === 'release') putBack();
     else if (name === 'lures') { if ((mode === 'aim' || mode === 'retrieve') && !daily) ui.showLures(LURES, lureId); }
     else if (name === 'menu') pause();
-    else if (name === 'log') ui.showLog({ ...log, angler: board?.name || '', rank: rankWords() });
+    else if (name === 'log') ui.showLog({ ...log, angler: board?.name || '' });
     else if (name === 'sound') flipSound();
   };
   input.on('button', press); ui.on('log', () => press('log')); ui.on('release', putBack);
