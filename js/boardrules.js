@@ -14,7 +14,7 @@ export function isRude(name) {
 }
 // one of the famous fish, if it is really that heavy; '' for any other
 export const famous = (fish, oz, place = HOME) => (NAMED[place] || []).find(f => (f.name === fish || f.was?.includes(fish)) && Math.abs(oz / 16 - f.w) <= (f.by || .35) + .1)?.name || '';
-// lure: away from the Strait, one the place has, or '' (older phones send none). { name, oz, lure, spot, day: 'YYYY-MM-DD' or null, scenario, fish, kind, at, n, total, big } or null if it can't be right. kind: which fish it was, for one fish on its own; '' for a day's score. big: the biggest of a day away from the Strait, whose oz is its points. n, total: how many bass a day's casts brought and their weight together in oz, or 0 if that doesn't add up. now: the server's clock
+// lure: away from the Strait, one the place has, or '' (older phones send none). { name, oz, lure, spot, day: 'YYYY-MM-DD' or null, scenario, fish, kind, at, n, total, big } or null if it can't be right. kind: which fish it was, for one fish on its own; '' for a day's score. big: the biggest of a day away from the Strait. n, total: how many bass a day's casts brought and their weight together in oz, or 0 if that doesn't add up. now: the server's clock
 export function validEntry(e, now = Date.now()) {
   if (!e || typeof e !== 'object') return null;
   const name = cleanName(e.name), day = e.day ?? null, scenario = e.scenario ?? HOME, rule = SCENARIOS.find(s => s.id === scenario), bass = scenario === HOME;      // bass must have a lure and a swim to them
@@ -24,6 +24,6 @@ export function validEntry(e, now = Date.now()) {
   // when it was caught: the phone's word for it, as it may have waited to be sent, unless that is ahead of now or over two months old
   const at = Number.isInteger(e.at) && e.at <= now && e.at > now - 60 * 864e5 ? e.at : now;
   const n = bass && day && Number.isInteger(e.n) && e.n >= 1 && e.n <= DAY_CASTS && Number.isInteger(e.total) && e.total >= e.oz && e.total <= e.oz * e.n && (e.n === 1 || e.total > e.oz) ? e.n : 0;
-  const whole = v => Number.isInteger(v) && v > 0, timed = rule.score === 'time', tally = !bass && day && whole(e.n) && e.n <= DAY_CASTS && whole(e.big) && whole(e.total) && e.big <= e.total && e.total <= e.big * e.n && (timed ? e.n === 1 && e.total <= 16000 : Math.abs(e.total - e.oz) <= e.n);
-  return { name, oz: e.oz, lure: bass || Object.keys(RATINGS[scenario] || {}).includes(e.lure) ? e.lure : '', spot: bass || (SWIMS[scenario] || []).some(s => s.id === e.spot) ? e.spot : '', day, scenario, fish: bass || kind ? famous(e.fish, e.oz, scenario) : '', kind, at, n: tally ? e.n : n, total: tally || n ? e.total : 0, big: tally ? e.big : 0 };
+  const whole = v => Number.isInteger(v) && v > 0, timed = rule.score === 'time', tally = !bass && day && whole(e.n) && e.n <= DAY_CASTS && whole(e.big) && whole(e.total) && e.big <= e.total && e.total <= e.big * e.n && (timed ? e.n === 1 && e.total <= 16000 : e.oz === e.big || Math.abs(e.total - e.oz) <= e.n);       // its points are its biggest fish. Older phones send the weight of them all
+  return { name, oz: e.oz, lure: bass || Object.keys(RATINGS[scenario] || {}).includes(e.lure) ? e.lure : '', spot: bass || (SWIMS[scenario] || []).some(s => s.id === e.spot) ? e.spot : '', day, scenario, fish: bass || kind || tally ? famous(e.fish, tally ? e.big : e.oz, scenario) : '', kind, at, n: tally ? e.n : n, total: tally || n ? e.total : 0, big: tally ? e.big : 0 };
 }
