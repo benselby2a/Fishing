@@ -10,7 +10,7 @@ import { locals, tipsFor } from './locals.js';
 import { challengeOf, dayOf, dayAfter, dayEntry, kept, keep, forget, runOf, saveRun } from '../js/challenge.js'; import { CASTS, today as todayOf } from '../js/daily.js'; import { awayOut } from '../js/dayout.js'; import { cleanName, isRude } from '../js/boardrules.js';
 import { createBoard } from '../js/board.js';
 import { tall } from '../js/screen.js';
-import { createSettings } from '../js/settings.js';
+import { createSettings, soundButton } from '../js/settings.js';
 import { awayFrom, load, recordAway, store } from '../js/save.js'; import { createHaul } from './haul.js'; import { LUNKER } from './haulcard.js'; import { T } from '../js/text.js'; import { GAME } from '../js/gametext.js'; import { angler } from '../js/ranks.js';
 import { pointsOf, pointsText, scenarioOf } from '../js/scenarios.js';
 const ALL = { reef: () => Promise.all([import('./reef.js'), import('./martinsview.js').then(m => m.buildMartins), import('./reefplay.js').then(m => m.playReef)]), broads: () => Promise.all([import('./broads.js'), import('./broadsview.js').then(m => m.buildBroads), import('./broadsplay.js').then(m => m.playBroads)]),
@@ -65,7 +65,7 @@ else {
   ui.on('panel', is => { wait(is); if (is) return; if (opening) { opening = false; begin(); } else if (ending) menu(); }); ui.on('leave', () => (run && on && !run.left ? finish() : menu())); ui.on('set', (k, v) => { if (!settings.set(k, v)) return; hands(); if (k === 'graphics') { size(); stage.setQuality(v === 'low' ? 0 : touch ? 0 : 1); } });
   if (likeHome) ui.guide = W.guide;
   ui.advice = () => { if (likeHome) { const g = game.rules; if (!on || !g.ready && !g.lure) return false; ui.showTips(tips(true)); return true; } if (on && !held) { wait(true); panel.card({ title: W.title, sub: W.sub, rows: W.how, button: WORDS.leave.on }, () => { panel.card(null); wait(false); }); } return true; };
-  panel.input.on('button', b => { if (b === 'menu') pause(); if (b === 'lures' && choosing && on && !held && (game.rules.ready || game.rules.lure)) ui.showLures(lures.map(l => ({ ...l, ...RATINGS[name][l.id] })), lureId); if (b === 'sound') { sound.mute(!sound.muted); ui.setSound(!sound.muted); } }); ui.setSound(!sound.muted);
+  const flipSound = soundButton(settings, sound, ui); panel.input.on('button', b => { if (b === 'menu') pause(); if (b === 'lures' && choosing && on && !held && (game.rules.ready || game.rules.lure)) ui.showLures(lures.map(l => ({ ...l, ...RATINGS[name][l.id] })), lureId); if (b === 'sound') flipSound(); });
   if (choosing) { root.dataset.lures = ''; const use = id => { if (id !== lureId && game.rules?.lure) game.rules.end(); lureId = id; ui.setLure(lures.find(l => l.id === id)); game.setLure(id); }; use(lureId); ui.on('lure', use); }
   // the end. The day's challenge goes on the board; anything else is just for you
   // (a free trip only ends in tests, where it has six casts)

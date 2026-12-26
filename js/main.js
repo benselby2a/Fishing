@@ -10,7 +10,7 @@ import { createSound } from './sound.js';
 import { createBoard } from './board.js';
 import { createGame } from './game.js';
 import { createUpdates, CHECK } from './update.js'; import { createOffer } from './offer.js';
-import { createSettings } from './settings.js'; import { T } from './text.js';
+import { createSettings, soundButton } from './settings.js'; import { T } from './text.js';
 
 const canvas = document.getElementById('view'), root = document.getElementById('ui');
 const query = new URLSearchParams(location.search), ui = createUI(root);
@@ -29,7 +29,7 @@ camera.layers.enable(1); scene.add(camera);
 const scenery = buildScenery({ renderer, scene, camera, quality });
 await step('tackle');
 const view = createView({ scene, camera }), input = createInput({ canvas, root }), sound = createSound();
-const game = createGame({ view, input, ui, sound, scenery, camera, depths: createDepthChart(root.querySelector('.interest > div'), T.depth), board: createBoard(), photo: (w, h) => view.photograph(renderer, w, h), settings });
+const game = createGame({ view, input, ui, sound, scenery, camera, depths: createDepthChart(root.querySelector('.interest > div'), T.depth), board: createBoard(), photo: (w, h) => view.photograph(renderer, w, h), settings, flipSound: soundButton(settings, sound, ui) });
 
 function resize() {
   renderer.setPixelRatio(ratio); renderer.setSize(innerWidth, tall(), false); view.resize(innerWidth, tall());

@@ -27,7 +27,7 @@ export class Reef {
   constructor(seed = 1, { time = 'dawn', casts = CASTS, near = null, day = null, lure = null, made = [], ease = 0 } = {}) {
     this.fixed = near; this.ease = day ? 0 : ease; this.topIn = 5; this.use(lure || 'soft'); const r = this.rand = mulberry(seed); Object.assign(this, { time, most: casts, day, sure: false, made: made.map(c => ({ ...c })), t: 0, casts: made.length, events: [], caught: [], named: [], landed: [], lure: null, bite: null, fight: null, over: false }); this.way = r() < .5 ? -1 : 1; this.boat = { x: MID, z: OFF };
     // reefs all along the drift, both ways, each with fish of its own: pollack low down beside it, bass over the top of the shallow ones
-    this.reefs = []; this.fish = []; const from = Math.ceil((DRIFT.far + 40) / EVERY); for (let i = -from; i <= from; i++) this.reefs.push({ x: MID + (i + (r() - .5) * .45) * EVERY, z: OFF - 11.5 - 11 * ((i & 1) ? .1 + .35 * r() : .55 + .45 * r()), r: 3.8 + r() * 2.4, up: 2.4 + r() * 5, flat: .08 + r() * .75, spur: { a: r() * 6.28, d: 3.5 + r() * 4, r: 1.6 + r() * 2.4, up: r() * 4.5 } }); this.bed = [r() * 6.28, r() * 6.28, .7 + r() * 1.3];
+    this.reefs = []; this.fish = []; const from = Math.ceil((DRIFT.far + 40) / EVERY); for (let i = -from; i <= from; i++) this.reefs.push({ x: MID + (i + (r() - .5) * .45) * EVERY, z: OFF - 11.5 - 11 * ((i & 1) ? .1 + .35 * r() : .55 + .45 * r()), r: 3.8 + r() * 2.4, up: 2.4 + r() * 5, flat: .08 + r() * .75, spur: { a: r() * 6.28, d: 3.5 + r() * 4, r: 1.6 + r() * 2.4, up: r() * 4.5 } }); this.bed = [r() * 6.28, r() * 6.28, .7 + r() * 1.3]; for (const { x, z, spur: s } of this.reefs) { s.x = x + Math.cos(s.a) * s.d; s.z = z + Math.sin(s.a) * s.d; }
     for (const reef of this.reefs) for (let n = 3 + (r() < .4), i = 0; i < n; i++) {
       const a = r() * 6.28, d = reef.r * .8 * (.5 + r() * .5), big = r();
       this.fish.push({ id: this.fish.length, kind: 'pollack', w: 2.2 + 3.4 * r() + BIG * big ** 9, reef, dx: Math.cos(a) * d, dz: Math.sin(a) * d, x: reef.x + Math.cos(a) * d, z: reef.z + Math.sin(a) * d, y: 0, h: a, speed: 0, turn: 0, state: 'hold', keen: 0, wary: 0 });
@@ -53,7 +53,7 @@ export class Reef {
   say(type, o = {}) { this.events.push({ type, ...o }); }
   get you() { return { x: this.boat.x + STAND.x, z: this.boat.z + STAND.z }; }
   // metres of water: a floor of thirteen or so that rolls, and the reefs standing up from it, pinnacles and tables, each with a spur of its own
-  depth(x, z) { const d = shore(x, z); if (d <= 0) return 0; let y = 4.6 * smooth(0, 5, d) + 8.4 * (1 - Math.exp(-d / 14)) + smooth(4, 14, d) * (this.bed[2] * Math.sin(x * .052 + this.bed[0]) + 1.1 * Math.sin(z * .23 + x * .09 + this.bed[1])) + .3 * Math.sin(x * .5 + z * .3), up = 0; for (const q of this.reefs) { if (Math.abs(q.x - x) > 13) continue; const s = q.spur; up = Math.max(up, q.up * (1 - smooth(q.flat, 1.3, Math.hypot(q.x - x, q.z - z) / q.r)), s.up * (1 - smooth(.1, 1.2, Math.hypot(q.x + Math.cos(s.a) * s.d - x, q.z + Math.sin(s.a) * s.d - z) / s.r))); } return y - up + (up > .3 ? .25 * Math.sin(x * 2.1) * Math.sin(z * 1.7) : 0); }
+  depth(x, z) { const d = shore(x, z); if (d <= 0) return 0; let y = 4.6 * smooth(0, 5, d) + 8.4 * (1 - Math.exp(-d / 14)) + smooth(4, 14, d) * (this.bed[2] * Math.sin(x * .052 + this.bed[0]) + 1.1 * Math.sin(z * .23 + x * .09 + this.bed[1])) + .3 * Math.sin(x * .5 + z * .3), up = 0; for (const q of this.reefs) { if (Math.abs(q.x - x) > 13) continue; const s = q.spur; up = Math.max(up, q.up * (1 - smooth(q.flat, 1.3, Math.sqrt((q.x - x) ** 2 + (q.z - z) ** 2) / q.r)), s.up * (1 - smooth(.1, 1.2, Math.sqrt((s.x - x) ** 2 + (s.z - z) ** 2) / s.r))); } return y - up + (up > .3 ? .25 * Math.sin(x * 2.1) * Math.sin(z * 1.7) : 0); }
   // the best depths over a bed that deep: just clear of the rocks, and higher in low light
   band(bed) { const up = this.time === 'midday' ? 0 : .5; return [Math.max(.6, bed - 3.6 - up), Math.max(1.6, bed - .9 - up)]; }
   lies(f) { const bed = this.depth(f.x, f.z); return Math.max(.8, bed - 1.3); }
@@ -74,14 +74,15 @@ export class Reef {
   }
   leave(f, wary = 12) { f.state = 'hold'; f.keen = 0; f.wary = wary; }
   end() { this.lure = null; for (const f of this.fish) if (f.state === 'follow') this.leave(f); if (this.casts >= this.most && !this.bite && !this.fight) this.over = true; }
-  swim(f, x, z, y, want, dt, quick = 3) {
+  // bed: how deep it is there, if that is known
+  swim(f, x, z, y, want, dt, quick = 3, bed) {
     const d = Math.hypot(x - f.x, z - f.z), to = Math.atan2(z - f.z, x - f.x); f.turn = d > .1 ? wrap(to - f.h) : 0; f.h = wrap(f.h + clamp(f.turn, -quick * dt, quick * dt)); f.speed += (Math.min(want, d * 2) - f.speed) * Math.min(1, dt * 4);
-    f.x += Math.cos(f.h) * f.speed * dt; f.z += Math.sin(f.h) * f.speed * dt; f.y += clamp((y - f.y) * 1.8, -2.2, 2.2) * dt; f.y = clamp(f.y, .3, Math.max(.4, this.depth(f.x, f.z) - .3));
+    f.x += Math.cos(f.h) * f.speed * dt; f.z += Math.sin(f.h) * f.speed * dt; f.y += clamp((y - f.y) * 1.8, -2.2, 2.2) * dt; f.y = clamp(f.y, .3, Math.max(.4, (bed ?? this.depth(f.x, f.z)) - .3));
   }
   // wind: metres a second; twitch: -1 or 1 on the frame the rod is pulled that way; lean: 1 to your right
   update(dt, { wind = 0, twitch = 0, lean = 0 } = {}) {
-    dt = Math.min(dt, .1); if (!(dt > 0) || this.over) return; this.t += dt; const b = this.boat; b.x += this.way * DRIFT.speed * dt; if ((b.x - MID) * this.way > DRIFT.far) this.way *= -1;          // out of range of nothing: the skipper turns for another drift
-    for (const f of this.fish) { f.wary = Math.max(0, f.wary - dt); if (f.state === 'hold' && Math.abs(f.x - b.x) < 45) { const a = this.t * .12 + f.id; this.swim(f, f.reef.x + f.dx + Math.cos(a), f.reef.z + f.dz + Math.sin(a), this.lies(f), f.wary > 8 ? 2.4 : .5, dt); } }
+    dt = Math.min(dt, .1); if (!(dt > 0) || this.over) return; this.t += dt; this.steps = (this.steps || 0) + 1; const b = this.boat; b.x += this.way * DRIFT.speed * dt; if ((b.x - MID) * this.way > DRIFT.far) this.way *= -1;          // out of range of nothing: the skipper turns for another drift
+    for (const f of this.fish) { f.wary = Math.max(0, f.wary - dt); if (f.state === 'hold' && Math.abs(f.x - b.x) < 45) { if (!f.bed || (this.steps + f.id) % 6 === 0) f.bed = this.depth(f.x, f.z); const a = this.t * .12 + f.id; this.swim(f, f.reef.x + f.dx + Math.cos(a), f.reef.z + f.dz + Math.sin(a), Math.max(.8, f.bed - 1.3), f.wary > 8 ? 2.4 : .5, dt, 3, f.bed); } }
     if (this.fight) { const F = this.fight; F.lean = lean; F.update(dt, wind); this.events.push(...F.events.splice(0)); return; }
     if (this.bite) { const q = this.bite; q.t += dt; if (q.t > q.window) { this.bite = null; this.mark('missed'); this.say('spat', { name: q.fish.name }); this.leave(q.fish, 60); } return; }
     if (!this.follower) this.show(dt); if (this.lure) this.working(dt, wind, twitch);
@@ -116,8 +117,9 @@ export class Reef {
   }
   tempting(dt, wind, bed) {
     const l = this.lure, r = this.rand, [a, z] = this.band(bed);
+    let led = this.follower;
     for (const f of this.fish) {
-      if (f.state === 'hold') { if (f.wary || this.follower) continue; const d = Math.hypot(f.x - l.x, f.z - l.z, (f.y - l.y) * this.k.up); if (d > this.near) continue; const rate = this.k.rate * come(l) * (1 + .8 * easeOf(this.ease, f.w)) * (l.neat > .97 && l.t < 14 ? 1.4 : .85 + .3 * l.neat) * (.02 + l.action ** 2) * (f.name ? this.k.named * smooth(.6, .85, l.action) : f.w > 7 ? 5 * smooth(.6, .9, l.action) : 1) / (1 + (d / (this.near * .55)) ** 4); if (r() < 1 - Math.exp(-rate * dt)) { f.state = 'follow'; f.keen = .16 + r() * .1; l.even = Math.max(l.even, .8); this.say('follow', { kind: f.kind, w: f.w, name: f.name, likes: f.likes }); } continue; }
+      if (f.state === 'hold') { if (f.wary || led || Math.abs(f.x - l.x) > this.near) continue; const d = Math.hypot(f.x - l.x, f.z - l.z, (f.y - l.y) * this.k.up); if (d > this.near) continue; const rate = this.k.rate * come(l) * (1 + .8 * easeOf(this.ease, f.w)) * (l.neat > .97 && l.t < 14 ? 1.4 : .85 + .3 * l.neat) * (.02 + l.action ** 2) * (f.name ? this.k.named * smooth(.6, .85, l.action) : f.w > 7 ? 5 * smooth(.6, .9, l.action) : 1) / (1 + (d / (this.near * .55)) ** 4); if (r() < 1 - Math.exp(-rate * dt)) { led = f; f.state = 'follow'; f.keen = .16 + r() * .1; l.even = Math.max(l.even, .8); this.say('follow', { kind: f.kind, w: f.w, name: f.name, likes: f.likes }); } continue; }
       if (f.state !== 'follow') continue; const back = .5 + 1.2 * (1 - f.keen), d = Math.hypot(f.x - l.x, f.z - l.z); this.swim(f, l.x - Math.cos(l.h) * back, l.z - Math.sin(l.h) * back, l.y + .15, d > 2.4 ? 3 : 2.2, dt, 4); f.with = (f.with || 0) + dt;
       const moving = l.pace > this.k.speed[0] * .7, low = l.y > 1.2; let up;
       up = !moving ? -this.k.cool : l.even > .45 ? this.k.warm * l.even * (l.pace < this.k.speed[1] * 1.1 ? 1 : .4) : -this.k.cool;

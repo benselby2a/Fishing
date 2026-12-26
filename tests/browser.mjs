@@ -1,0 +1,19 @@
+// What the browser tests share: a server, a browser, and pages that run the whole game without drawing it, which is nearly all of what they used to wait for.
+//   const { page, close, root } = await browser();  const { p, bad } = await page({ width, height, draw, touch });  await start(p, 'index.html?q=0')
+// draw: true draws as usual until start() is done, so that a shader that won't compile is still caught. bad: errors on the page, to be empty at the end
+import { createRequire } from 'node:module'; import { serve, ARGS } from '../tools/shot.mjs';
+const { chromium } = createRequire(import.meta.url)('playwright');
+const still = on => { window.still = on; const G = WebGL2RenderingContext.prototype; for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) { const was = G[k]; G[k] = function (...a) { if (!window.still) was.apply(this, a); }; } };
+export async function browser() {
+  const s = await serve(), b = await chromium.launch({ args: ARGS }), root = `http://localhost:${s.address().port}/`;
+  return {
+    b, root, close: async () => { await b.close(); s.close(); },
+    async page({ width = 240, height = 420, draw = false, touch = false } = {}) {
+      const c = await b.newContext({ viewport: { width, height }, hasTouch: touch, isMobile: touch }), p = await c.newPage(), bad = [];
+      p.on('pageerror', e => bad.push(e.message)); p.on('console', m => { if (m.type() === 'error' || m.type() === 'warning' && !/GPU stall|GL Driver/i.test(m.text())) bad.push(m.text().slice(0, 300)); });
+      await p.addInitScript(still, !draw); return { p, bad };
+    },
+  };
+}
+export const ready = async p => { await p.waitForFunction('window.ready', null, { timeout: 70000 }); await p.evaluate('window.blind = window.still = true'); };
+export const start = async (p, url) => { await p.goto(url); await ready(p); };

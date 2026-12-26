@@ -28,4 +28,9 @@ const life = (fresh = false) => {
   l.pass(2000); l.say('keydown'); l.pass(WAIT + 50); assert.equal(l.made.length, 2); }
 { const l = life(true); l.say('click'); assert.equal(l.made.length, 1); l.hide(true); l.pass(1000); l.hide(false); assert.equal(l.c.state, 'running'); l.say('pointerdown'); assert.equal(l.made.length, 1); l.say('pointerup'); l.say('touchend'); l.say('click'); assert.equal(l.made.length, 2); }      // Safari: a new one at the first touch
 { const l = life(), c = l.c; c.set('interrupted'); l.pass(100); if (c.state !== 'running') l.a.nudge(); l.pass(100); assert.equal(c.state, 'running', 'comes back without a touch'); l.a.renew(); l.say('pointerup'); assert.equal(l.made.length, 2); }
+// the sound button is remembered from one visit to the next
+{ const kept = {}, was = globalThis.localStorage; Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: k => kept[k] ?? null, setItem: (k, v) => { kept[k] = v; } } });
+  const { createSettings, soundButton } = await import('../js/settings.js'), visit = () => { const o = {}, press = soundButton(createSettings(), { mute: m => { o.off = m; } }, { setSound: on => { o.shown = on; } }); return { o, press }; };
+  const a = visit(); assert.deepEqual(a.o, { off: false, shown: true }); a.press(); assert.deepEqual(a.o, { off: true, shown: false }); const b = visit(); assert.deepEqual(b.o, { off: true, shown: false }, 'still off next time'); b.press(); assert.equal(visit().o.off, false);
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: was }); }
 console.log('sound: ok');

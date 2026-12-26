@@ -1,6 +1,6 @@
 // node tests/placespage.test.mjs : plays each of the places away from the Menai Strait in a browser, by its buttons, through to the card at the end
-import assert from 'node:assert/strict'; import { createRequire } from 'node:module'; import { serve, ARGS } from '../tools/shot.mjs';
-const { chromium } = createRequire(import.meta.url)('playwright'), s = await serve(), b = await chromium.launch({ args: ARGS });
+import assert from 'node:assert/strict'; import { browser, start } from './browser.mjs';
+const { page, close, root } = await browser();
 const PLAY = {
   reef: `run(1); const says = [], was = panel.say; panel.say = (...a) => { says.push(a.join(' ')); was(...a); }; let n = 0, casts = 0; const fish = game.rules.fish.find(f => !f.name); run(.1, ['cast']); run(1.2); game.rules.take(fish); run(.1); run(.3, ['strike']); fish.y = 1; run(1, ['wind']); game.rules.fight.finish('netted'); run(3, ['keep']); const card = document.querySelector('.card'), words = card?.textContent || ''; if (!haul.on || !/Pollack/.test(words) || !/St Martin/.test(words) || /undefined|NaN|bass/i.test(words)) throw new Error('its card: ' + words); card.querySelector('.main').onclick(); run(1, ['keep']); if (!haul.on || document.querySelector('.card')) throw new Error('not let go'); run(2.5, ['keep']); if (haul.on) throw new Error('still there'); const log = JSON.parse(localStorage.getItem('menai-bass')); if (log.trips.reef.count !== 1 || log.trips.reef.last[0].kind !== 'pollack' || log.count) throw new Error('logbook'); while (n++ < 900 && run(.5, game.rules.fight ? (game.rules.fight.mood === 'rest' ? ['wind'] : []) : game.rules.bite ? ['strike'] : game.rules.ready ? (n % 2 ? ['cast'] : []) : game.rules.lure?.advice === 'sink' ? [] : ['wind'])) casts = game.rules.casts; return [game.over && game.rules.caught[0].kind === 'pollack' && says.some(t => /^Pollack: \\d+ lb \\d+ oz/.test(t)) && !says.some(t => /undefined|NaN/.test(t)), casts]`,
   // first a legend, netted: it is named, and remembered for the museum
@@ -9,12 +9,12 @@ const PLAY = {
 };
 try {
   await Promise.all(Object.entries(PLAY).map(async ([place, js]) => {
-    const p = await b.newPage({ viewport: { width: 240, height: 200 } }), bad = []; p.on('pageerror', e => bad.push(e.message)); p.on('console', m => { if (m.type() === 'error') bad.push(m.text().slice(0, 300)); });
-    await p.goto(`http://localhost:${s.address().port}/places/index.html?place=${place}&q=0`); await p.waitForFunction('window.ready', null, { timeout: 90000 }); const end = place === 'falmouth' ? '.go' : '.panel.tips .main'; await p.waitForSelector(end); { const card = await p.locator('.tips').innerText(); assert.match(card, /Word from the locals[^]*Who’s about today[^]* lb[^]*Where[^]*For a big one[^]*Start fishing/); assert.doesNotMatch(card, /undefined|NaN|Infinity/); assert.equal(await p.locator('.who li').count(), { reef: 3, broads: 3, falmouth: 1 }[place]); } await p.evaluate('begin(4)');
+    const { p, bad } = await page({ height: 200, draw: true });
+    await start(p, `${root}places/index.html?place=${place}&q=0`); const end = place === 'falmouth' ? '.go' : '.panel.tips .main'; await p.waitForSelector(end); { const card = await p.locator('.tips').innerText(); assert.match(card, /Word from the locals[^]*Who’s about today[^]* lb[^]*Where[^]*For a big one[^]*Start fishing/); assert.doesNotMatch(card, /undefined|NaN|Infinity/); assert.equal(await p.locator('.who li').count(), { reef: 3, broads: 3, falmouth: 1 }[place]); } await p.evaluate('begin(4)');
     const [over, did] = await p.evaluate(`(async () => { ${js} })()`); assert(over, `${place}: it never ended`); assert(did > 0, `${place}: nothing happened`); assert(await p.isVisible(end), `${place}: no card at the end`); assert.deepEqual(bad, [], place); await p.close();
   }));
   // an iPhone playing from the home screen, which says the page is 59 points shorter than the screen: no empty strip along the bottom
-  const p = await b.newPage({ viewport: { width: 200, height: 341 } }); await p.addInitScript(() => { Object.defineProperty(screen, 'height', { value: 400 }); Object.defineProperty(screen, 'width', { value: 200 }); Object.defineProperty(navigator, 'standalone', { value: true }); });
-  await p.goto(`http://localhost:${s.address().port}/places/index.html?place=reef&q=0`); await p.waitForFunction('window.ready', null, { timeout: 90000 }); assert.deepEqual(await p.evaluate('[...["#view", "#ui"].map(q => document.querySelector(q).getBoundingClientRect().bottom), getComputedStyle(document.querySelector("#view")).position, Math.round(camera.aspect * 400)]'), [400, 400, 'absolute', 200]);
+  const { p } = await page({ width: 200, height: 341 }); await p.addInitScript(() => { Object.defineProperty(screen, 'height', { value: 400 }); Object.defineProperty(screen, 'width', { value: 200 }); Object.defineProperty(navigator, 'standalone', { value: true }); });
+  await start(p, root + 'places/index.html?place=reef&q=0'); assert.deepEqual(await p.evaluate('[...["#view", "#ui"].map(q => document.querySelector(q).getBoundingClientRect().bottom), getComputedStyle(document.querySelector("#view")).position, Math.round(camera.aspect * 400)]'), [400, 400, 'absolute', 200]);
   console.log('ok places page');
-} finally { await b.close(); s.close(); }
+} finally { await close(); }

@@ -21,7 +21,7 @@ const TURN = .42, REEL_OUT = 9;          // aiming: radians a second, metres a s
 const GOOD = .13;                        // how far off .5 a flick can be and still land on the ring
 
 const PULL = .15;        // seconds between the rod's twitch and the lure's
-export function createGame({ view, input, ui, sound, scenery, board, photo, depths, settings }) {
+export function createGame({ view, input, ui, sound, scenery, board, photo, depths, settings, flipSound }) {
   const log = load(), rand = mulberry(Date.now() | 0);
   let mode = 'title', water = null, spot = SPOTS.find(s => s.id === log.spot) || SPOTS[0], lureId = log.lure in REACH ? log.lure : 'shad';
   let aim = { yaw: 0, dist: 18 }, since = 0, back = 0, flight = null, twitch = 0, jerked = 9, due = null, dart = 0, twitchNow = false, needs = 0, cues = null, cuesFor = '', sideways = 0, strikeNow = false, struck = 0, caught = null, paused = false, drawn = false, neat = .5, wake = 0, hud = 0;
@@ -139,7 +139,7 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
     else if (name === 'lures') { if ((mode === 'aim' || mode === 'retrieve') && !daily) ui.showLures(LURES, lureId); }
     else if (name === 'menu') pause();
     else if (name === 'log') ui.showLog({ ...log, angler: board?.name || '', rank: rankWords(), goals: Object.entries(GAME.goals).map(([id, [name, how]]) => ({ name, how, done: !!log.goals[id] })) });
-    else if (name === 'sound') { sound.mute(!sound.muted); ui.setSound(!sound.muted); }
+    else if (name === 'sound') flipSound();
   };
   input.on('button', press); ui.on('log', () => press('log')); ui.on('release', putBack);
   // with a line out it is reeled in first. In the daily challenge the lure is set, the same for everybody

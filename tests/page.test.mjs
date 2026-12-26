@@ -1,14 +1,12 @@
 // node tests/page.test.mjs : the real page with the real loop and real keys: start, aim, cast, wind, change lure
-import assert from 'node:assert'; import { createRequire } from 'node:module'; import { serve, ARGS } from '../tools/shot.mjs';
-const { chromium } = createRequire(import.meta.url)('playwright');
-const s = await serve(), b = await chromium.launch({ args: ARGS }), p = await b.newPage({ viewport: { width: 320, height: 240 } }), bad = [];
-p.on('pageerror', e => bad.push(e.message)); p.on('console', m => { if (m.type() === 'error' || m.type() === 'warning' && !/GPU stall|GL Driver/i.test(m.text())) bad.push(m.text().slice(0, 300)); });
+import assert from 'node:assert'; import { browser, start } from './browser.mjs';
+const { page, close, root } = await browser(), { p, bad } = await page({ width: 320, height: 240, draw: true });
 p.on('response', r => { if (r.status() >= 400) bad.push(r.status() + ' ' + r.url()); });
 const until = (js, what, ms = 25000) => p.waitForFunction(js, null, { timeout: ms }).catch(() => assert.fail(what));
 try {
   await p.route('**/*.workers.dev/**', r => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: '{"day":[],"all":[{"name":"Sian","oz":148,"lure":"soft","spot":"bridge"}]}' }));
   await p.addInitScript(() => { localStorage.setItem('menai-bass', '{"tutored":true}'); const gone = Date.now() - Date.parse('2026-12-25T15:00Z'), now = Date.now; Date.now = () => now() - gone; });      // a day the challenge is at the Menai Strait
-  await p.goto(`http://localhost:${s.address().port}/index.html?debug&q=0`); await until('window.ready', 'starts', 70000); await p.evaluate('window.blind = true');        // one real frame has been drawn: no need to go on drawing
+  await start(p, root + 'index.html?debug&q=0');        // one real frame has been drawn: no need to go on drawing
   await until('!!document.querySelector(".toast.in")', 'shows who is winning');
   // the museum's pictures all come without scrolling to them, one that failed twice included
   let failed = 0; await p.route('**/pics/tall-paul.webp*', r => failed++ < 2 ? r.abort() : r.continue());
@@ -31,7 +29,8 @@ try {
     for (const [d, bend, lift] of [[3, .06, 0], [3.5, .9, 0], [8, .3, -1]]) for (const a of [-.9, 0, .6]) { const yaw = m.yaw + a, lure = { x: m.x - Math.sin(yaw) * d, y: -.4, z: m.z - Math.cos(yaw) * d, h: 0, speed: 0 };
       for (let i = 0; i < 80; i++) view.update(.05, i * .05, { mode: 'fight', follow: lure, lure, zoom: 0, swing: 0, bend, lean: 0, lift, crank: 0, slack: 0 }, null); for (const q of view.tackle.rings) least = Math.min(least, q.y - heightAt(q.x, q.z)); }
     window.hold = false; return least; })()`); assert(low > .03, `the rod goes ${(-low).toFixed(2)} m into the rock`);
+  await p.evaluate('window.still = false; scenery.repaint()');          // this looks at what has been painted, so draw again
   assert.equal(await p.evaluate('scenery.lost'), false); await p.evaluate(`(async () => { const e = renderer.getContext().getExtension('WEBGL_lose_context'); e.loseContext(); await new Promise(r => setTimeout(r, 200)); e.restoreContext(); })()`);
   await until('!renderer.getContext().isContextLost() && !scenery.lost', 'paints the sky again');
   assert.deepEqual(bad.filter(m => !/delete: object does not belong to this context/.test(m)), []); console.log('page: ok');        // what is left of the lost sky is let go of
-} finally { await b.close(); s.close(); }
+} finally { await close(); }

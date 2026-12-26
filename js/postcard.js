@@ -4,7 +4,7 @@ import { T } from './text.js';
 export const W = 1080, H = 1350, SITE = 'benselby2a.github.io/Fishing';
 const FONT = 'Inter, system-ui, -apple-system, "Segoe UI", sans-serif', WARM = '#f2b35e', INK = '#f5f1e8';
 
-// shot: a canvas of the fish. c: { lb, oz, kg, cm, name, lure, spot, tide, best, lunker, daily }. A canvas back
+// shot: a canvas of the fish. c: { lb, oz, kg, cm, name, lure, spot, tide, best, lunker, daily, kind: a sea bass unless it says }. A canvas back
 export function drawCard(shot, c) {
   const el = document.createElement('canvas'); el.width = W; el.height = H; const g = el.getContext('2d');
   const k = Math.max(W / shot.width, H / shot.height); g.drawImage(shot, (W - shot.width * k) / 2, (H - shot.height * k) / 2, shot.width * k, shot.height * k);
@@ -12,7 +12,8 @@ export function drawCard(shot, c) {
   f = g.createLinearGradient(0, 0, 0, 210); f.addColorStop(0, 'rgba(6,20,27,.8)'); f.addColorStop(1, 'rgba(6,20,27,0)'); g.fillStyle = f; g.fillRect(0, 0, W, 210);
   const say = (s, x, y, size, weight = 700, colour = INK, most = W - 128) => { g.font = `${weight} ${size}px ${FONT}`; while (g.measureText(s).width > most && size > 24) g.font = `${weight} ${size -= 2}px ${FONT}`; g.fillStyle = colour; g.fillText(s, x, y); return g.measureText(s).width; };
   say(T.name, 64, 92, 46); let y = H - 372;
-  const tag = c.lunker ? T.lunkerTag : c.best ? T.best : ''; if (tag) { g.font = `700 36px ${FONT}`; const w = g.measureText(tag).width + 48; g.fillStyle = WARM; g.beginPath(); g.roundRect(64, y - 44, w, 60, 30); g.fill(); say(tag, 88, y - 1, 36, 700, '#1c1a14'); }
+  const kind = 64 + say(c.kind || T.bass, 64, y + 4, 60) + 28;          // which fish it is, and beside it how good
+  const tag = c.lunker ? T.lunkerTag : c.best ? T.best : ''; if (tag) { g.font = `700 36px ${FONT}`; const w = g.measureText(tag).width + 48; g.fillStyle = WARM; g.beginPath(); g.roundRect(kind, y - 46, w, 60, 30); g.fill(); say(tag, kind + 24, y - 3, 36, 700, '#1c1a14'); }
   y += 158; let x = 64; for (const [s, size, w] of [[c.lb, 168, 700], ['lb', 66, 500], [c.oz, 168, 700], ['oz', 66, 500]]) x += say(String(s), x, y, size, w) + (size > 99 ? 14 : 34);
   say([c.name, `${c.kg} kg`, c.cm && `${c.cm} cm`].filter(Boolean).join('  ·  '), 64, y + 66, 42, 650, WARM);
   say([c.lure, c.spot, c.tide?.toLowerCase()].filter(Boolean).join(', '), 64, y + 120, 34, 500, 'rgba(245,241,232,.85)');

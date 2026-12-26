@@ -93,7 +93,7 @@ Nothing in `js/` knows about it, and it only imports from `js/`, so work here ne
 - `run(seconds, held, each)` in the page's console plays on without drawing; `tests/placespage.test.mjs` plays all three to the end that way.
 
 ## Checking
-`node tests/run.mjs` runs everything, one line each (`quick`: no browser; `lesson`: the tutorial too; or name them). Set `window.blind = true` in a browser check once a frame has been drawn: nothing more is drawn and it goes several times faster. Never print `lib/`, `js/sleevedata.js` or `js/version.js`.
+`node tests/run.mjs` runs whatever your changes touch, found by following the imports, as many at once as there are processors for (`all`, `quick`: no browser; or name them). Browser tests share `tests/browser.mjs`: the game runs but the drawing calls do nothing, except in `page` and `placespage`, which draw until they have loaded, to catch a shader that won't compile.
 
 ## Loading
 `js/loader.js` is what the page starts: it downloads every file in `js/version.js` with real progress, then starts `js/main.js`, which says when each part is being made (`step`). New files are picked up by `tools/stamp.mjs`; `groupOf` puts them under a heading.
