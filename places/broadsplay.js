@@ -30,7 +30,8 @@ export function playBroads({ stage, scene, camera, panel, sound, tackle, time, c
       if (F?.result && (done -= dt) <= 0) g.finish();
       // fish that can be seen: the one following, biting or hooked
       const show = F ? F.fish : g.bite?.fish || g.eight?.fish || g.follower; for (const [id, p] of fish) p.group.visible = !!show && show.id === id; if (show) { const p = pike(show), out = F?.mood === 'walk' ? Math.sin(clamp(F.since / 1.5) * Math.PI) : 0; p.group.visible = true; p.group.position.set(show.x, -Math.max(.14, show.y * .55) + out * .75, show.z); p.group.rotation.set(0, -show.h, out * .95, 'YXZ'); if (out && Math.random() < dt * 12) stage.splash(show.x, show.z, .5); p.update(dt, { speed: show.speed + (out ? 2 : 0), turn: show.turn }); if (Math.random() < dt * (F ? 4 : 1.2)) stage.ripple(show.x, show.z, F ? .7 : .4); }
-      const at = F ? F.fish : g.bite?.fish || g.lure, tip = tackle.tip; if (at) { const k = fly && g.lure ? 1 - fly / .8 : 1; k < 1 ? target.set(lerp(tip.x, at.x, k), lerp(tip.y, 0, k) + 9 * k * (1 - k), lerp(tip.z, at.z, k)) : target.set(at.x, F?.mood === 'walk' ? .7 : -Math.max(.02, (at.y || .1) * .5), at.z); } else target.set(tip.x, tip.y - .55, tip.z);
+      const at = F ? F.fish : g.bite?.fish || g.lure, tip = tackle.tip; if (at) { const k = fly && g.lure ? 1 - fly / .8 : 1; k < 1 ? target.set(lerp(tip.x, at.x, k), lerp(tip.y, 0, k) + 9 * k * (1 - k), lerp(tip.z, at.z, k)) : target.set(at.x, F?.mood === 'walk' ? .7 : -.03, at.z); } else target.set(tip.x, tip.y - .55, tip.z);
+      // the line runs straight to where it goes into the water, at the ring. Drawn on down to the lure, it would seem to drop in at your feet
       lure.group.visible = !F && !g.bite; lure.group.position.copy(target); if (g.lure) lure.group.rotation.set(0, -g.lure.h, 0); else lure.group.rotation.set(0, .6, 1.4); lure.update(dt, { speed: g.lure?.speed || 0, action: g.lure?.action || 0, twitch: !!twitch, depth: 0 });
       bend += ((F && !F.result ? clamp(.12 + F.tension / PIKE.limit * .8) : g.bite ? .6 : l ? clamp(.05 + .06 * wind, 0, .2) + Math.abs(held) * .4 : .03) - bend) * Math.min(1, dt * 9);
       // look towards what matters, and down when it is at your feet
@@ -46,7 +47,7 @@ export function playBroads({ stage, scene, camera, panel, sound, tackle, time, c
         panel.ui.tension(F.tension / PIKE.limit, F.stamina, .55, .25, turns > .4); { const ft = Math.max(1, aiming.feet(F.dist)); panel.ui.fishOut(ft, F.fish.name ? `${F.fish.name}, ${T.fishOut(ft)}` : undefined); }
         panel.ui.coach(F.mood === 'walk' ? GAME.ease : F.tension < .8 && F.t > 1 ? GAME.slackLine : F.giving ? GAME.letRun : need ? (need < 0 ? GAME.leanLeft : GAME.leanRight) : F.mood === 'sulk' ? GAME.windNow : '');
       }
-      return { yaw: YOU.yaw - (g.ready ? aim : away), pitch, zoom: aiming.zoom(g.ready ? aiming.at.d : far), bend, crank, lift: g.eight ? -.5 : 0, lean: g.eight ? clamp(-(g.eight && l ? (l.x - YOU.x) : 0)) : lean, swing, slack: F || wind > .1 ? 0 : .2, target, giving: !!F?.giving, shake: F?.mood === 'sulk' ? .6 : 0 };
+      return { yaw: YOU.yaw - (g.ready ? aim : away), pitch, zoom: aiming.zoom(g.ready ? aiming.at.d : far), bend, crank, lift: g.eight ? -.5 : 0, lean: g.eight ? clamp(-(g.eight && l ? (l.x - YOU.x) : 0)) : lean, swing, slack: l || F || g.bite ? 0 : .2, target, giving: !!F?.giving, shake: F?.mood === 'sulk' ? .6 : 0 };
     },
     score: () => g.caught.reduce((a, w) => a + w, 0), get over() { return g.over && !g.fight; }, result: () => ({ title: W.done, rows: [[W.fish, String(g.caught.length)], [W.biggest, g.caught.length ? weightText(Math.max(...g.caught)) : W.none], ...(g.named.length ? [[W.legends, g.named.join(', ')]] : [])] }),
   };
