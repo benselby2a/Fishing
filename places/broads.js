@@ -95,7 +95,7 @@ export class Broads {
     dt = Math.min(dt, .1); if (!(dt > 0) || this.over) return; this.t += dt;
     for (const f of this.fish) { f.wary = Math.max(0, f.wary - dt); if (f.state === 'hold') this.swim(f, f.lie.x, f.lie.z, .9, f.wary > 5 ? 3 : .5, dt); }
     if (this.fight) { const F = this.fight; F.lean = lean || twitch * .8; F.update(dt, wind); this.events.push(...F.events.splice(0)); return; }
-    if (this.bite) { const b = this.bite, f = b.fish; b.t += dt; if (b.t > b.window) { this.bite = null; this.mark('missed'); this.say('spat', { w: f.w, name: f.name }); this.flee(f, 60); this.end(); } return; }
+    if (this.bite) { const b = this.bite, f = b.fish; b.t += dt; if (b.t > b.window) { this.bite = null; this.mark('missed'); this.say('spat', { w: f.w, name: f.name }); this.flee(f, 60); if (this.eightDone) this.end(); } return; }
     if (this.eight) return this.turning(dt, twitch); if (this.lure) this.working(dt, wind, twitch);
   }
   working(dt, wind, twitch) {

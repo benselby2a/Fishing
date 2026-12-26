@@ -9,13 +9,15 @@ import { ReefFight } from './reeffight.js';
 import { PACES, reefLegendsOf } from './reeflegends.js';
 export { DECK, EYE, TIMES, YOU } from './martins.js';
 
-export const CASTS = 6, TIP = 2.2, HOME = 4.2, DRIFT = { speed: .24, far: 75 };          // HOME: how near the lure comes before it is lifted out
+export const CASTS = 6, TIP = 2.2, HOME = 3, DRIFT = { speed: .24, far: 75 };          // HOME: how near the lure comes before it is lifted out
 // where you stand, from the middle of the boat, in the world
 export const STAND = { x: -.35, z: -.79 };
 export const LURE = { sink: 1.6, hold: .95, rise: .8, speed: [.65, 1.55], steady: .36, beat: [.8, 2.6], notice: 8, named: 2.4, rate: .045, up: .3, high: .8, warm: .1, cool: .1 };       // hold: the winding speed that keeps it level
 // the other lures, where they differ from the sandeel. A free trip can use any of them; the challenge is always the first
 export const LURES = { soft: {}, shad: { sink: 1.25, hold: .72, speed: [.5, 1.2], notice: 8.6 }, metal: { sink: 2.3, hold: 1.15, speed: [.9, 1.8], notice: 9.2 } };
 const EVERY = 13;        // metres of drift from one reef to the next
+// SLIP: how often a strike doesn't go home, and BIG: how much heavier the very best ordinary one is, so that Guernsey is no easier than the Menai Strait (tools/compare.mjs)
+export const SLIP = .1, BIG = 9;
 export const wants = f => f.name ? 1.02 : clamp(.56 + .034 * f.w, .64, .96);
 export const weightText = w => { const oz = Math.round(w * 16); return `${Math.floor(oz / 16)} lb ${oz % 16} oz`; };
 export const lengthOf = f => .345 * Math.cbrt(f.w);
@@ -27,7 +29,7 @@ export class Reef {
     this.reefs = []; this.fish = []; const from = Math.ceil((DRIFT.far + 40) / EVERY); for (let i = -from; i <= from; i++) this.reefs.push({ x: MID + (i + (r() - .5) * .45) * EVERY, z: OFF - 11.5 - 11 * ((i & 1) ? .1 + .35 * r() : .55 + .45 * r()), r: 3.8 + r() * 2.4, up: 2.4 + r() * 5, flat: .08 + r() * .75, spur: { a: r() * 6.28, d: 3.5 + r() * 4, r: 1.6 + r() * 2.4, up: r() * 4.5 } }); this.bed = [r() * 6.28, r() * 6.28, .7 + r() * 1.3];
     for (const reef of this.reefs) for (let n = 3 + (r() < .4), i = 0; i < n; i++) {
       const a = r() * 6.28, d = reef.r * .8 * (.5 + r() * .5), big = r();
-      this.fish.push({ id: this.fish.length, kind: 'pollack', w: 2.4 + 3.6 * r() + 11 * big ** 4, reef, dx: Math.cos(a) * d, dz: Math.sin(a) * d, x: reef.x + Math.cos(a) * d, z: reef.z + Math.sin(a) * d, y: 0, h: a, speed: 0, turn: 0, state: 'hold', keen: 0, wary: 0 });
+      this.fish.push({ id: this.fish.length, kind: 'pollack', w: 2.2 + 3.4 * r() + BIG * big ** 9, reef, dx: Math.cos(a) * d, dz: Math.sin(a) * d, x: reef.x + Math.cos(a) * d, z: reef.z + Math.sin(a) * d, y: 0, h: a, speed: 0, turn: 0, state: 'hold', keen: 0, wary: 0 });
     }
     // the three with names, each on one of the first three reefs along the drift
     const own = mulberry(seed ^ 0x2f1b), next = this.reefs.filter(q => (q.x - MID) * this.way > -5).sort((a, b) => (a.x - b.x) * this.way).slice(0, 3);
@@ -71,7 +73,7 @@ export class Reef {
     dt = Math.min(dt, .1); if (!(dt > 0) || this.over) return; this.t += dt; const b = this.boat; b.x += this.way * DRIFT.speed * dt; if ((b.x - MID) * this.way > DRIFT.far) this.way *= -1;          // out of range of nothing: the skipper turns for another drift
     for (const f of this.fish) { f.wary = Math.max(0, f.wary - dt); if (f.state === 'hold' && Math.abs(f.x - b.x) < 45) { const a = this.t * .12 + f.id; this.swim(f, f.reef.x + f.dx + Math.cos(a), f.reef.z + f.dz + Math.sin(a), this.lies(f), f.wary > 8 ? 2.4 : .5, dt); } }
     if (this.fight) { const F = this.fight; F.lean = lean; F.update(dt, wind); this.events.push(...F.events.splice(0)); return; }
-    if (this.bite) { const q = this.bite; q.t += dt; if (q.t > q.window) { this.bite = null; this.mark('missed'); this.say('spat', { name: q.fish.name }); this.leave(q.fish, 60); this.end(); } return; }
+    if (this.bite) { const q = this.bite; q.t += dt; if (q.t > q.window) { this.bite = null; this.mark('missed'); this.say('spat', { name: q.fish.name }); this.leave(q.fish, 60); } return; }
     if (this.lure) this.working(dt, wind, twitch);
   }
   working(dt, wind, twitch) {
@@ -110,9 +112,9 @@ export class Reef {
       f.keen += up * (low || up < 0 ? 1 : .55) * dt; if (f.keen <= .06 || d > 10) { this.say('left', { kind: f.kind, name: f.name, why: moving ? 'steady' : 'faster' }); this.leave(f); } else if (f.keen >= wants(f) && d < 2.2) return this.take(f);
     }
   }
-  take(f) { const l = this.lure, slow = this.sure ? .3 : 0; this.sure = false; if (this.made.length) this.made.at(-1).bit = true; f.state = 'bite'; f.with = 0; f.x = l.x; f.z = l.z; f.y = l.y; this.bite = { fish: f, t: 0, window: 1.3 + slow - Math.min(.3, f.w * .02) }; for (const o of this.fish) if (o.state === 'follow') this.leave(o); this.say('hit', { kind: f.kind, x: l.x, z: l.z }); }
+  take(f) { const l = this.lure, slow = this.sure ? .3 : 0; this.sure = false; if (this.made.length) this.made.at(-1).bit = true; f.state = 'bite'; f.with = 0; f.x = l.x; f.z = l.z; f.y = l.y; this.bite = { fish: f, t: 0, window: 1.2 + slow - Math.min(.3, f.w * .02) }; for (const o of this.fish) if (o.state === 'follow') this.leave(o); this.say('hit', { kind: f.kind, x: l.x, z: l.z }); }
   strike() {
-    if (this.bite) { const f = this.bite.fish; this.bite = null; this.lure = null; f.state = 'hooked'; this.fight = new ReefFight(f, this); this.say('hooked', { kind: f.kind, name: f.name }); return 'hooked'; }
+    if (this.bite) { const f = this.bite.fish; this.bite = null; if (this.rand() < SLIP) { this.mark('missed'); this.say('spat', { name: f.name, slipped: true }); this.leave(f, 60); return 'slipped'; } this.lure = null; f.state = 'hooked'; this.fight = new ReefFight(f, this); this.say('hooked', { kind: f.kind, name: f.name }); return 'hooked'; }
     if (this.lure && this.follower) { const f = this.follower; f.keen -= .25; if (f.keen < .1) this.leave(f, 30); return 'early'; } return 'nothing';
   }
   finish() { const F = this.fight; if (!F?.result) return null; this.fight = null; const f = F.fish; this.mark(F.result === 'netted' ? 'caught' : F.result === 'snapped' ? 'snapped' : 'lost', F.result === 'netted' ? f : null); if (F.result === 'netted') { this.landed.push({ kind: f.kind, w: f.w, name: f.name || '', fish: f, t: F.t, from: F.hookedAt }); this.caught.push({ kind: f.kind, w: f.w, name: f.name }); if (f.name) this.named.push(f.name); } this.leave(f, 200); this.end(); return { result: F.result, w: f.w, kind: f.kind }; }

@@ -41,7 +41,7 @@ export function createUI(root) {
     <button class="lurechip" data-part="bag" data-button="lures" aria-label="${T.changeLure}"><span class="pic"></span><span class="name"></span></button>
     <div class="casts" hidden></div>
     <div class="icons">
-      ${icon('menu', T.buttons.menu, 'home').replace('</button>', `<span>${T.buttons.home}</span></button>`)}
+      ${icon('menu', T.buttons.menu, 'home')}
       ${icon('sound', T.soundOn)}${icon('help', T.buttons.help, '', 'data-help')}
     </div>
   </div>

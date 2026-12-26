@@ -15,7 +15,7 @@ export const T = {
   padName: 'Cast: pull down, then flick up and let go',
   arrows: { up: 'Aim further out', down: 'Aim closer in', left: 'Aim left', right: 'Aim right' },
   aimGroup: 'Aim',
-  changeLure: 'Tackle box: change lure', tackle: 'Tackle box', buttons: { menu: 'Main menu', home: 'Menu', log: 'Logbook', help: 'Help' },
+  changeLure: 'Tackle box: change lure', tackle: 'Tackle box', buttons: { menu: 'Main menu', log: 'Logbook', help: 'Help' },
   soundOn: 'Sound is on', soundOff: 'Sound is off',
   keys: { cast: 'Space', twitch: 'T', strike: 'Enter', reel: 'R' },
   strikeNow: 'Strike!',
@@ -80,7 +80,7 @@ export const T = {
   menu: {
     version: n => `Version ${n}`, when: 'When', loc: 'Where', where: 'Swim', with: 'Lure',
     name: 'Main menu', learn: 'How to fish', learnFirst: 'Learn to fish', learnMore: 'New here? Start with this.<br>Two minutes, one easy fish', freeMore: 'Pick a place and a swim.<br>As many goes as you like', scores: 'High scores', swim: 'Three cast daily challenge', casts: n => n === 1 ? 'Last cast' : `${n} casts left`,
-    rule: () => 'The same water for everyone', left: (n, best) => `${n} ${n === 1 ? 'cast' : 'casts'} left${best ? `. Best so far: ${best}` : ''}`, over: best => best ? `Done for today: ${best}<br>See your casts, or start again` : 'Done for today, with a blank.<br>See your casts, or start again',
+    left: (n, best) => `${n} ${n === 1 ? 'cast' : 'casts'} left${best ? `. Best so far: ${best}` : ''}`, over: best => best ? `Done for today: ${best}<br>See your casts, or start again` : 'Done for today, with a blank.<br>See your casts, or start again',
     skies: { dawn: { fair: 'Dawn, fair', mist: 'Dawn, in mist', snow: 'Dawn, snow about', still: 'Dawn, flat calm' }, midday: { fair: 'Midday, fair', snow: 'Midday, snow about', still: 'Midday, flat calm' }, evening: { fair: 'Evening, fair', snow: 'Evening, snow about', still: 'Evening, flat calm' } },
     locations: { menai: ['Menai Strait', 'Sea bass on lures, from the rocks'], reef: ['Guernsey', 'Pollack on lures, from a boat drifting off St Martin’s Point'], broads: ['Norfolk Broads', 'Pike from the old staging, right up to your feet'], falmouth: ['Off Falmouth', 'Bluefin tuna, from the boat. Find one, then wear it out'] },
     tomorrow: n => `Tomorrow: ${n}`, tryIt: 'Practise',
