@@ -21,7 +21,7 @@ export const T = {
   strikeNow: 'Strike!',
 
   line: 'Line tension', fish: 'Fish strength',
-  leanTo: { left: 'Lean left', right: 'Lean right', held: 'Good, keep leaning' },
+  leanTo: { left: 'Lean left', right: 'Lean right', held: 'Good, keep leaning', both: 'In the rocks: lean' }, snagged: { left: 'Caught up: twitch left', right: 'Caught up: twitch right', both: 'Caught on the rocks' },
   tension: { slack: 'Slack: wind', good: 'Good', high: 'Ease off', over: 'Stop winding', let: 'Let it run' },
   power: { name: 'Casting power', soft: 'Soft', good: 'Just right', hard: 'Hard' },
   follow: 'Nothing following', interested: 'Something is following', keen: 'It’s right behind it',
@@ -62,6 +62,7 @@ export const T = {
   lureNames: { shad: 'Paddletail shad', surface: 'Surface walker', minnow: 'Shallow minnow', metal: 'Metal spoon', soft: 'Soft sandeel' }, spotNames: { church: 'Church Island', swellies: 'The Swellies', bridge: 'Under the Bridge' },
   post: { button: 'Post my fish', saved: 'Picture saved', play: 'Fish for yours', dare: 'Three cast daily challenge. Beat that', words: c => `${c.name ? `${c.name}: ` : ''}${c.lb} lb ${c.oz} oz ${(c.kind || 'bass').toLowerCase()}${c.spot ? `, ${c.spot}` : ''}.${c.daily ? ' My three cast daily challenge.' : ''} Beat that.` },
   loading: {
+    start: 'Starting', away: { reef: { scenery: 'Motoring out to the point', fish: 'Letting the pollack in' }, broads: { scenery: 'Filling the broad', fish: 'Letting the pike in' }, falmouth: { scenery: 'Motoring out', fish: 'Letting the tuna in' }, chesil: { scenery: 'Laying out the beach' } },
     groups: { engine: '3D engine', game: 'Game and rules', scenery: 'Water, sky and scenery', fish: 'Fish, rod and lures' },
     getting: { engine: 'Downloading the 3D engine', game: 'Downloading the game', scenery: 'Downloading the scenery', fish: 'Downloading the fish' },
     build: 'Setting the scene', steps: { scenery: 'Filling the strait', tackle: 'Setting up your rod', fish: 'Letting the bass in', light: 'Waiting for the light' },
@@ -69,7 +70,7 @@ export const T = {
   },
   toGo: n => `${n} ft out`, fishOut: n => n ? `${n} ft out` : 'At the net',
   depth: { top: 'On top', down: n => `${n} ft down`, on: ', on the bottom', off: n => `, ${n} ft off the bottom` },
-  tips: { title: 'Word from the locals', full: 'Full help', who: 'Who’s about today', about: lb => `about ${lb} lb`, had: 'You’ve had this one', casts: (n, kind = 'bass') => n < 1 ? 'This is your last cast.' : n === 1 ? 'One cast left, so make it count.' : `You have ${n} casts${n < 8 ? ' left' : ''}, and the biggest ${kind} counts.`, where: 'Where', lure: 'Hot lure', set: 'Today’s lure', how: 'How', big: 'For a big one', lean: 'When it runs one way, lean the other. Stop winding when yellow and red slide left.', named: n => `${n} has been seen there.`, use: n => `Fish with the ${n.toLowerCase()}`, keep: n => `Keep the ${n.toLowerCase()}`, go: 'Start fishing', goOn: 'Continue Fishing' },
+  tips: { title: 'Word from the locals', full: 'Full help', who: 'Who’s about today', about: lb => `about ${lb} lb`, casts: (n, kind = 'bass') => n < 1 ? 'This is your last cast.' : n === 1 ? 'One cast left, so make it count.' : `You have ${n} casts${n < 8 ? ' left' : ''}, and the biggest ${kind} counts.`, where: 'Where', lure: 'Hot lure', set: 'Today’s lure', how: 'How', big: 'For a big one', lean: 'When it runs one way, lean the other. Stop winding when yellow and red slide left.', named: n => `${n} has been seen there.`, use: n => `Fish with the ${n.toLowerCase()}`, keep: n => `Keep the ${n.toLowerCase()}`, go: 'Start fishing', goOn: 'Continue Fishing' },
   strengths: { draw: 'Attracts', set: 'Hooks', keep: 'Holds' }, outOf: (n, w) => `${w}: ${n} out of 5`,
   updating: 'New version. Back in a moment', offer: { ready: 'Update ready', restart: 'Restart', dismiss: 'Not now' },
   pause: {
@@ -85,7 +86,7 @@ export const T = {
     locations: { menai: ['Menai Strait', 'Sea bass on lures, from the rocks'], reef: ['Guernsey', 'Pollack on lures, from a boat drifting off St Martin’s Point'], broads: ['Norfolk Broads', 'Pike from the old staging, right up to your feet'], falmouth: ['Off Falmouth', 'Bluefin tuna, from the boat. Find one, then wear it out'] },
     tomorrow: n => `Tomorrow: ${n}`, tryIt: 'Practise',
     topDay: 'Biggest fish today', topHaul: 'Biggest haul today', topAll: 'Biggest fish of all time', yourDay: 'Your best today', yourAll: 'Your best ever', nobody: 'Nobody on the board yet',
-    today: 'Today', dayBefore: 'The day before', dayAfter: 'The day after', tabs: { day: 'Daily', all: 'All time' }, areas: 'Area', areaNames: { menai: 'Menai', broads: 'Norfolk', falmouth: 'Falmouth', reef: 'Guernsey' }, filter: 'Fish', any: 'Any fish', kinds: { bass: 'Bass', pike: 'Pike', tuna: 'Tuna', pollack: 'Pollack', legend: 'Legends' }, timed: 'One tuna, and the fastest wins', yours: w => `Yours: ${w}`, yoursNone: 'You’re not on this one yet.', loading: 'Fetching the board', offline: 'The board can’t be reached. Your catches are kept, and go up when it can.',
+    today: 'Today', dayBefore: 'The day before', dayAfter: 'The day after', tabs: { day: 'Daily', all: 'All time' }, areas: 'Area', areaNames: { menai: 'Menai', broads: 'Norfolk', falmouth: 'Falmouth', reef: 'Guernsey' }, kinds: { bass: 'Bass', pike: 'Pike', tuna: 'Tuna', pollack: 'Pollack', }, timed: 'One tuna, and the fastest wins', yours: w => `Yours: ${w}`, yoursNone: 'You’re not on this one yet.', loading: 'Fetching the board', offline: 'The board can’t be reached. Your catches are kept, and go up when it can.',
     placeNone: 'Nobody yet. The first to catch takes it.',
     nameTitle: 'Your name', nameFirst: 'Your first bass', nameUpload: 'What shall we call you? From now on your best catches are uploaded to the high scores under this name, where anyone can see it. A nickname will do. If not now, you can add it in the logbook.',
     nameLate: 'Your best catches so far go up on the high scores under this name, where anyone can see it, and so do new ones. A nickname will do.', nameAs: n => `Fishing as ${n}`, nameNone: 'Your catches aren’t on the high scores yet.', nameAdd: 'Add your name', order: 'Rank by', orders: { big: 'Biggest fish', n: 'Most fish', total: 'Total weight' }, heads: ['Player', 'Biggest', 'Fish', 'Total'], fishOf: n => `${n} fish`, inAll: w => `${w} in all`, nameHere: 'Add a name, and your best catches so far go up here.', namePut: 'Your name', nameSave: 'Save my name',

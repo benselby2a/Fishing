@@ -15,4 +15,5 @@ free = true; u = make('old'); await u.look(); assert.equal(went, 1); t += CHECK.
 free = false; t += CHECK.again + 1; u = make('old'); await u.look(); u.restart(); u.restart(); assert.equal(went, 3, 'the button, whatever else is going on');
 assert.equal(parse('nonsense'), null); assert(BUILD && Object.keys(FILES).length > 20); assert(fresh(), 'js/version.js is out of date: run node tools/stamp.mjs');
 assert(!Object.keys(FILES).some(f => !/^(js|lib|places|sounds)\/|^(index\.html|style\.css|manifest\.webmanifest)$/.test(f)), 'only what the game loads may bring up the update message');
+{ const { NEEDS, SIZES } = await import('../js/version.js'); for (const place of ['reef', 'broads']) assert([...NEEDS.all, ...NEEDS[place]].every(f => SIZES[f] > 0) && NEEDS[place].some(f => f.includes('view')), 'the loading screen knows what ' + place + ' downloads'); }
 console.log('update: ok');

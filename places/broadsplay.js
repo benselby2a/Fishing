@@ -7,7 +7,7 @@ import { GAME } from '../js/gametext.js';
 import { createAim } from './aim.js';
 import { createDepthChart } from '../js/depthchart.js';
 import { DECK, EIGHT, EYE, Broads, TIP, YOU, cover, depth, goodDepth, goodSpots, lengthOf, shore, wants, weightText } from './broads.js';
-import { createFish } from './fishes.js';
+import { createFish } from './fishes.js'; import { lineTo } from '../js/lip.js';
 import { PIKE } from './pikefight.js';
 import { WORDS } from './words.js';
 const W = WORDS.broads, SHORT = 6, LONG = 38, PER_TURN = .62;          // metres of line for one turn of the handle, as in the main game
@@ -27,8 +27,9 @@ export function playBroads({ stage, scene, camera, panel, sound, tackle, time })
       if (F?.result && (done -= dt) <= 0) g.finish();
       // fish that can be seen: the one following, biting or hooked
       const show = F ? F.fish : g.bite?.fish || g.eight?.fish || g.follower; for (const [id, p] of fish) p.group.visible = !!show && show.id === id; if (show) { const p = pike(show), out = F?.mood === 'thrash' ? Math.sin(clamp(F.since / 1.5) * Math.PI) : 0, toss = out * Math.sin(t * 16); p.group.visible = true; p.group.position.set(show.x, -Math.max(out ? .11 : .14, show.y * .55) + out * .02 * toss, show.z); p.group.rotation.set(.35 * toss, -show.h + .3 * toss, 0, 'YXZ'); if (out && Math.random() < dt * 12) stage.splash(show.x, show.z, .5); p.update(dt, { speed: show.speed + (out ? 2 : 0), turn: show.turn }); if (Math.random() < dt * (F ? 4 : 1.2)) stage.ripple(show.x, show.z, F ? .7 : .4); }
-      const at = F ? F.fish : g.bite?.fish || g.lure, tip = tackle.tip; if (at) { const k = fly && g.lure ? 1 - fly / .8 : 1; k < 1 ? target.set(lerp(tip.x, at.x, k), lerp(tip.y, 0, k) + 9 * k * (1 - k), lerp(tip.z, at.z, k)) : target.set(at.x, F?.mood === 'thrash' ? .7 : -.03, at.z); } else target.set(tip.x, tip.y - .55, tip.z);
-      // the line runs straight to where it goes into the water, at the ring. Drawn on down to the lure, it would seem to drop in at your feet
+      const at = F ? F.fish : g.bite?.fish || g.lure, tip = tackle.tip; if (at) { const k = fly && g.lure ? 1 - fly / .8 : 1; k < 1 ? target.set(lerp(tip.x, at.x, k), lerp(tip.y, 0, k) + 9 * k * (1 - k), lerp(tip.z, at.z, k)) : target.set(at.x, -.03, at.z); } else target.set(tip.x, tip.y - .55, tip.z);
+      if (at && at === show) lineTo(pike(show), target);
+      // to a lure, the line runs straight to where it goes into the water, at the ring. Drawn on down to the lure, it would seem to drop in at your feet
       lure.group.visible = !F && !g.bite; lure.group.position.copy(target); if (g.lure) lure.group.rotation.set(0, -g.lure.h, 0); else lure.group.rotation.set(0, .6, 1.4); lure.update(dt, { speed: g.lure?.speed || 0, action: g.lure?.action || 0, twitch: !!twitch, depth: 0 });
       bend += ((F && !F.result ? clamp(.12 + F.tension / PIKE.limit * .8) : g.bite ? .6 : l ? clamp(.05 + .06 * wind, 0, .2) + Math.abs(held) * .4 : .03) - bend) * Math.min(1, dt * 9);
       // look towards what matters, and down when it is at your feet
@@ -37,7 +38,7 @@ export function playBroads({ stage, scene, camera, panel, sound, tackle, time })
       // the screen
       const f = g.follower || g.eight?.fish, e = g.eight, far = at ? Math.hypot(at.x - YOU.x, at.z - YOU.z) : 0;
       if (!g.ready) aiming.out(dt, t, at && !fly && far > 3.4 && F?.mood !== 'walk' ? { x: at.x, z: at.z, a: F ? .55 : .8, warm: !F && f ? clamp(f.keen / wants(f.w)) : 0 } : null);
-      const side = e?.side ? -e.side : 0, now = side && e.run > e.best[0]; panel.ui.snag(now ? side : 0);
+      const side = e?.side ? -e.side : 0, now = side && e.run > e.best[0]; panel.ui.snag(now ? side : 0, true);
       if (l && !F) { const a = l.advice; panel.ui.interest(g.interest, a, e ? W.sweep[now ? (side < 0 ? 'left' : 'right') : ''] : W.twitch[a]); chart.show({ from, x: l.x, z: l.z, y: l.y, cast: castAt, best: bed => goodDepth(bed, time) }, dt); panel.ui.far(aiming.feet(Math.max(0, far - EIGHT.from))); }
       if (F && !F.result) {
         const need = F.mood === 'run' && Math.abs(F.right || 0) > .3 ? -Math.sign(F.right) : 0; panel.ui.lean(need, need * turn > .3);

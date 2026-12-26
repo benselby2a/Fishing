@@ -3,11 +3,11 @@
 import * as THREE from '../lib/three.module.min.js';
 import { createTackle } from '../js/tackle.js';
 import { createSound } from '../js/sound.js';
-import { createStage } from './stage.js';
+import { createStage } from './stage.js'; import { which } from './which.js'; import { createFish } from './fishes.js'; import { veil } from '../js/veil.js';
 import { createPanel } from './panel.js';
-import { WORDS } from './words.js';
+import { WORDS } from './words.js'; import { RATINGS } from './ratings.js';
 import { locals, tipsFor } from './locals.js';
-import { challengeOf, practiceOf, dayOf, dayAfter, dayEntry, kept, keep, forget, runOf, saveRun } from '../js/challenge.js'; import { CASTS, today as todayOf } from '../js/daily.js'; import { awayOut } from '../js/dayout.js'; import { cleanName, isRude } from '../js/boardrules.js';
+import { challengeOf, dayOf, dayAfter, dayEntry, kept, keep, forget, runOf, saveRun } from '../js/challenge.js'; import { CASTS, today as todayOf } from '../js/daily.js'; import { awayOut } from '../js/dayout.js'; import { cleanName, isRude } from '../js/boardrules.js';
 import { createBoard } from '../js/board.js';
 import { tall } from '../js/screen.js';
 import { createSettings } from '../js/settings.js';
@@ -15,7 +15,8 @@ import { load, recordAway, store } from '../js/save.js'; import { createHaul } f
 import { pointsOf, pointsText, scenarioOf } from '../js/scenarios.js';
 const ALL = { reef: () => Promise.all([import('./reef.js'), import('./martinsview.js').then(m => m.buildMartins), import('./reefplay.js').then(m => m.playReef)]), broads: () => Promise.all([import('./broads.js'), import('./broadsview.js').then(m => m.buildBroads), import('./broadsplay.js').then(m => m.playBroads)]),
   falmouth: () => Promise.all([import('./falmouth.js'), import('./falmouthview.js').then(m => m.buildFalmouth), import('./falmouthplay.js').then(m => m.playFalmouth)]), chesil: () => Promise.all([import('./chesilview.js'), import('./chesilview.js').then(m => m.buildChesil), null]) };
-const q = new URLSearchParams(location.search), day = /^\d{4}-\d\d-\d\d$/.test(q.get('day')) ? q.get('day') : dayOf(), settings = createSettings(), today = q.has('practice') ? practiceOf(q.has('day') ? day : dayAfter(day)) : q.has('daily') ? { ...challengeOf(day), practice: day !== dayOf() } : null, name = today && ALL[today.place] ? today.place : ALL[q.get('place')] ? q.get('place') : 'reef', [R, build, play] = await ALL[name](), renderer = new THREE.WebGLRenderer({ canvas: document.querySelector('#view'), antialias: true, powerPreference: 'high-performance' }), scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(60, 1, .05, 9900), touch = matchMedia('(pointer: coarse)').matches, time = today?.time || q.get('time') || 'dawn', sky = today?.weather || q.get('sky') || 'fair';
+const { q, today, name } = which(), settings = createSettings(), step = window.loading?.step || (async () => {}), [R, build, play] = await ALL[name](), renderer = new THREE.WebGLRenderer({ canvas: document.querySelector('#view'), antialias: true, powerPreference: 'high-performance' }), scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(60, 1, .05, 9900), touch = matchMedia('(pointer: coarse)').matches, time = today?.time || q.get('time') || 'dawn', sky = today?.weather || q.get('sky') || 'fair';
+await step('scenery');        // the loading screen says what is being made; each step lets it be drawn first
 const stage = createStage({ renderer, scene, camera, quality: +(q.get('q') ?? (touch || settings.graphics === 'low' ? 0 : 1)), build, far: 9900 }); stage.setTime(time, sky); const boat = stage.place.boat; (boat || scene).add(camera);
 let wide = 60, closer = 0;
 const size = () => { renderer.setPixelRatio(Math.min(devicePixelRatio, settings.graphics === 'low' ? 1.25 : 1.6)); renderer.setSize(innerWidth, tall(), false); camera.aspect = innerWidth / tall(); wide = camera.aspect < 1 ? 66 : 54; camera.fov = wide; camera.updateProjectionMatrix(); }; size(); addEventListener('resize', size);
@@ -23,9 +24,10 @@ const home = [R.YOU.x, (R.DECK ?? R.ground?.(R.YOU.x, R.YOU.z)) + R.EYE, R.YOU.z
 Object.assign(window, { stage, camera, scene, renderer, THREE });
 window.look = (yaw = 0, pitch = -.12, t = 3, at) => { stand(R.YOU.yaw + yaw, pitch, at); for (let i = 0; i < 3; i++) stage.update(.016, t + i * .016); camera.updateWorldMatrix(true, true); renderer.shadowMap.needsUpdate = true; draw(); };
 // to see the fish by themselves: one of each kind held up in front of you
-window.fishes = async (names, d = 1, yaw = 0, pitch = -.05) => { const { createFish } = await import('./fishes.js'); look(yaw, pitch, 3); const p = camera.getWorldPosition(new THREE.Vector3()), qn = camera.getWorldQuaternion(new THREE.Quaternion()); names.forEach((n, i) => { const f = createFish(n, .8, i + 1); f.group.position.set(0, .25 - i * .27, -d).applyQuaternion(qn).add(p); f.group.quaternion.copy(qn); scene.add(f.group); f.update(.1); }); draw(); };
+window.fishes = async (names, d = 1, yaw = 0, pitch = -.05) => { look(yaw, pitch, 3); const p = camera.getWorldPosition(new THREE.Vector3()), qn = camera.getWorldQuaternion(new THREE.Quaternion()); names.forEach((n, i) => { const f = createFish(n, .8, i + 1); f.group.position.set(0, .25 - i * .27, -d).applyQuaternion(qn).add(p); f.group.quaternion.copy(qn); scene.add(f.group); f.update(.1); }); draw(); };
 if (q.has('look') || !play) look();
 else {
+  await step('tackle');
   const root = document.querySelector('#ui'), panel = createPanel({ canvas: renderer.domElement, root, place: name }), { ui } = panel, sound = createSound(), tackle = createTackle({ scene, camera });
   const game = play({ stage, scene, camera, panel, sound, tackle, time }), W = WORDS[name], haul = createHaul({ stage, scene, camera, renderer, panel, tackle, sound, name, R, daily: today && !today.practice }); let t = 3, on = false, state = null, last = 0; sound.setTime(time);
   // every fish landed goes up for the all-time tables, whichever sort of trip it is
@@ -35,12 +37,11 @@ else {
     if (book) { book.add({ w: f.w, points: f.points, kind: f.kind, fish: f.name, lure: '', spot: '', scenario: name }); if (!board) book.send(); if (haul.has) had = recordAway(load(), name, { ...f, len: R.lengthOf(f.kind === 'pike' ? f.w : f) }, lure.name, f.w >= LUNKER[f.kind]); }
     if (haul.has && !quick) { quiet(); haul.show(f, { ...had, lure: lure.name, time }); }
   };
-  const step = (dt, show = true) => { t += dt; if (on && haul.on) { closer *= Math.exp(-dt * 4); camera.fov = wide * (1 - closer); camera.updateProjectionMatrix(); stand(state.yaw, state.pitch, state.eye); tackle.setVisible(false); haul.update(dt, t, facing()); } else if (on) { state = game.update(dt, t); note(); log(); panel.clear(); closer += ((state.zoom || 0) - closer) * Math.min(1, dt * 2.2); camera.fov = wide * (1 - closer); camera.updateProjectionMatrix(); stand(state.yaw, state.pitch, state.eye); tackle.setVisible(!state.hidden); if (!state.hidden) tackle.update(dt, { aspect: camera.aspect, fovScale: Math.tan(camera.fov * Math.PI / 360) / Math.tan(wide * Math.PI / 360), ...state }); if (game.over && !haul.on) { on = false; quiet(); panel.setMode('title'); finish(); } } if (show) stage.update(dt, t); else stage.place.update?.(dt, t, camera); };
+  const tick = (dt, show = true) => { t += dt; if (on && haul.on) { closer *= Math.exp(-dt * 4); camera.fov = wide * (1 - closer); camera.updateProjectionMatrix(); stand(state.yaw, state.pitch, state.eye); tackle.setVisible(false); haul.update(dt, t, facing()); } else if (on) { state = game.update(dt, t); note(); log(); panel.clear(); closer += ((state.zoom || 0) - closer) * Math.min(1, dt * 2.2); camera.fov = wide * (1 - closer); camera.updateProjectionMatrix(); stand(state.yaw, state.pitch, state.eye); tackle.setVisible(!state.hidden); if (!state.hidden) tackle.update(dt, { aspect: camera.aspect, fovScale: Math.tan(camera.fov * Math.PI / 360) / Math.tan(wide * Math.PI / 360), ...state }); if (game.over && !haul.on) { on = false; quiet(); panel.setMode('title'); finish(); } } if (show) stage.update(dt, t); else stage.place.update?.(dt, t, camera); };
   const quiet = () => { sound.reel(0); sound.drag(0); }, D = WORDS.daily, P = WORDS.practice, book = today?.practice ? null : createBoard(), board = today ? book : null; let sent = 0, quick = false, lureId = W.lures?.[0].id; const lures = W.lures, choosing = !!lures && !today, facing = () => new THREE.Euler().setFromQuaternion(camera.getWorldQuaternion(new THREE.Quaternion()), 'YXZ').y; let held = false, leaving = false, seed = 0;
   // to the main menu. It says so at once, and stops drawing and gives the graphics memory back first, or a phone can sit on the old picture for a long while. If the menu never comes, there is something to press
   const menu = () => {
-    if (leaving) return; leaving = true; on = false; quiet(); haul.skip(); panel.card(null); const wait = document.createElement('p'); wait.className = 'wait leaving'; wait.textContent = WORDS.leaving; root.append(wait);
-    setTimeout(() => { location.assign('index.html'); renderer.forceContextLoss(); }, 60); setTimeout(() => { wait.remove(); leaving = false; panel.card({ title: WORDS.stuck, rows: [WORDS.stuckWhy], button: WORDS.menu }, menu); }, 15e3);
+    if (leaving) return; leaving = true; on = false; quiet(); haul.skip(); panel.card(null); veil(() => { location.assign('index.html'); renderer.forceContextLoss(); }, () => { leaving = false; panel.card({ title: WORDS.stuck, rows: [WORDS.stuckWhy], button: WORDS.menu }, menu); });
   }, more = [[WORDS.menu, menu]];
   // the day's challenge, cast by cast, as on the Menai Strait: every cast is kept as it is made, so leaving part way doesn't give it back. run: { casts, left, best }; null on any other trip
   const fresh = () => ({ day: today.day, casts: [], left: CASTS, best: 0 }), likeHome = haul.has; let run = today && likeHome ? (today.practice ? fresh() : runOf(today)) : null, noted = '', opening = false, ending = false;
@@ -59,7 +60,7 @@ else {
   ui.on('panel', is => { wait(is); if (is) return; if (opening) { opening = false; begin(); } else if (ending) menu(); }); ui.on('leave', () => (run && on && !run.left ? finish() : menu())); ui.on('set', (k, v) => { if (!settings.set(k, v)) return; hands(); if (k === 'graphics') { size(); stage.setQuality(v === 'low' ? 0 : touch ? 0 : 1); } });
   if (likeHome) ui.guide = W.guide;
   ui.advice = () => { if (likeHome) { const g = game.rules; if (!on || !g.ready && !g.lure) return false; ui.showTips(tips(true)); return true; } if (on && !held) { wait(true); panel.card({ title: W.title, sub: W.sub, rows: W.how, button: WORDS.leave.on }, () => { panel.card(null); wait(false); }); } return true; };
-  panel.input.on('button', b => { if (b === 'menu') pause(); if (b === 'lures' && choosing && on && !held && (game.rules.ready || game.rules.lure)) ui.showLures(lures, lureId); if (b === 'sound') { sound.mute(!sound.muted); ui.setSound(!sound.muted); } }); ui.setSound(!sound.muted);
+  panel.input.on('button', b => { if (b === 'menu') pause(); if (b === 'lures' && choosing && on && !held && (game.rules.ready || game.rules.lure)) ui.showLures(lures.map(l => ({ ...l, ...RATINGS[name][l.id] })), lureId); if (b === 'sound') { sound.mute(!sound.muted); ui.setSound(!sound.muted); } }); ui.setSound(!sound.muted);
   if (choosing) { root.dataset.lures = ''; const use = id => { if (id !== lureId && game.rules?.lure) game.rules.end(); lureId = id; ui.setLure(lures.find(l => l.id === id)); game.setLure(id); }; use(lureId); ui.on('lure', use); }
   // the end. The day's challenge goes on the board; anything else is just for you
   // (a free trip only ends in tests, where it has six casts)
@@ -81,15 +82,17 @@ else {
     standing(); board.load().then(() => board.send()).then(() => standing(true));
   };
   const redo = () => { const had = kept(today)?.points; panel.card({ title: D.redoTitle, sub: D.redoWhy(had && pointsText(name, had)), button: D.redo, more: [[D.keep, result]] }, () => { forget(); board.restart(today.day); board.send(); begin(); }); };
-  stand(...(R.LOOK || [R.YOU.yaw, -.12])); tackle.setVisible(false); game.start(1); if (today?.place === 'menai') panel.card({ title: D.title, sub: D.menaiSub, rows: [D.menai], button: WORDS.menu }, menu); else if (likeHome && q.has('again') && !today.practice) { history.replaceState(null, '', '?daily'); again(); } else if (run && !run.left) summary(); else if (board && kept(today)) result(); else intro(); for (let i = 0; i < 3; i++) step(.016); renderer.shadowMap.needsUpdate = true; draw();
-  document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); sound.hush(document.hidden || held); }); let hold = false; const frame = now => { requestAnimationFrame(frame); if (leaving || hold || held || document.hidden) { last = now; return; } const dt = Math.min(.05, (now - last) / 1000 || .016); last = now; step(dt); if (!window.blind) draw(); }; requestAnimationFrame(frame);        // blind: set by tests that need no picture
+  // the first fish is made and drawn once now, behind the loading screen, or the game would stop to do it when one first swam by
+  await step('fish'); { const f = createFish({ reef: 'pollack', broads: 'pike', falmouth: 'tuna' }[name], .8, 1), g = f.group; stand(R.YOU.yaw, -.12); g.position.copy(camera.getWorldPosition(new THREE.Vector3())).addScaledVector(camera.getWorldDirection(new THREE.Vector3()), 2); scene.add(g); f.update(.016, { limp: 1 }); draw(); g.removeFromParent(); f.dispose(); }
+  stand(...(R.LOOK || [R.YOU.yaw, -.12])); tackle.setVisible(false); game.start(1); if (today?.place === 'menai') panel.card({ title: D.title, sub: D.menaiSub, rows: [D.menai], button: WORDS.menu }, menu); else if (likeHome && q.has('again') && !today.practice) { history.replaceState(null, '', '?daily'); again(); } else if (run && !run.left) summary(); else if (board && kept(today)) result(); else intro(); await step('light'); for (let i = 0; i < 3; i++) tick(.016); renderer.shadowMap.needsUpdate = true; draw();
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); sound.hush(document.hidden || held); }); let hold = false; const frame = now => { requestAnimationFrame(frame); if (leaving || hold || held || document.hidden) { last = now; return; } const dt = Math.min(.05, (now - last) / 1000 || .016); last = now; tick(dt); if (!window.blind) draw(); }; requestAnimationFrame(frame);        // blind: set by tests that need no picture
  
   // for pictures and tests: begin(seed) starts; run(seconds, what is done, what is pressed each time) goes on without drawing; shoot() draws.
   // done: wind, slow, left, right and the buttons' names are held throughout; cast, strike and a twitch happen once
   const drive = panel.drive, side = l => l.includes('right') - l.includes('left');
   Object.assign(window, { game, panel, tackle, haul, trip: () => run, begin(seed = 1) { hold = true; panel.card(null); opening = ending = false; ui.closePanel(); if (likeHome) water(seed, 6); else game.start(seed, today?.opts); on = true; }, shoot: draw,
     run(secs, done = [], each) { hold = true; quick = !done.includes('keep'); if (quick) haul.skip(); const way = side(done); Object.assign(drive, { wind: done.includes('wind') ? 1.3 : done.includes('slow') ? .65 : 0, x: way, lean: way, held: done }); if (done.includes('cast')) panel.press('flick', { power: .5 }); if (way) panel.press('twitch', { way }); for (const id of done) if (!['wind', 'slow', 'cast', 'left', 'right', 'keep'].includes(id)) panel.press(id, true);
-      for (let i = 0, n = Math.round(secs / .04); i < n; i++) { each?.(game.rules, panel, i); step(.04, i > n - 3); } return on; } });
+      for (let i = 0, n = Math.round(secs / .04); i < n; i++) { each?.(game.rules, panel, i); tick(.04, i > n - 3); } return on; } });
 }
 addEventListener('pageshow', e => { if (e.persisted) location.reload(); });       // back by the browser's own button: start afresh
-window.ready = true;
+window.ready = true; window.loading?.done();

@@ -1,17 +1,17 @@
-// The high scores, which fill the screen: every day's table (biggest, how many, and their weight together), and all time by area, with a choice of fish.
+// The high scores, which fill the screen: every day's table (biggest, how many, and their weight together), and all time by area.
 import { T } from './text.js';
-import { HOME, OPEN, LEGEND, kindsOf, pointsText, scenarioOf, tallyOf } from './scenarios.js';
+import { HOME, OPEN, kindsOf, pointsText, scenarioOf, tallyOf } from './scenarios.js';
 import { challengeOf, runOf } from './challenge.js'; import { clock, date } from './dates.js';
 const M = T.menu, TOP = 25;
 // a day's scores in order: 'big' the biggest fish, 'total' everything together, 'pts' the day's own way of scoring
 export const ranked = (rows, by) => rows.map(r => ({ ...r, ...tallyOf(r) })).sort((a, b) => b[by] - a[by] || b.oz - a.oz || a.ts - b.ts).slice(0, TOP);
-// the best of each name out of an area's tables: one kind of fish, the legends, or any
-export function allTime(top, area, kind = '') {
-  const t = top?.[area] || {}, best = new Map(); for (const r of kind ? t[kind] || [] : kindsOf(area).flatMap(k => t[k] || [])) if (!(best.get(r.name)?.oz >= r.oz)) best.set(r.name, r);
+// the best of each name out of an area's tables, whatever the fish
+export function allTime(top, area) {
+  const t = top?.[area] || {}, best = new Map(); for (const r of kindsOf(area).flatMap(k => t[k] || [])) if (!(best.get(r.name)?.oz >= r.oz)) best.set(r.name, r);
   return [...best.values()].sort((a, b) => b.oz - a.oz || a.ts - b.ts).slice(0, TOP);
 }
 export function createScoreboard({ root, layer, open, esc, oz, sky, field, nameForm }) {
-  let tab = 'day', by = null, area = HOME, kind = '';       // by: null until you choose, for the day's own way
+  let tab = 'day', by = null, area = HOME;       // by: null until you choose, for the day's own way
   const short = n => `${Math.floor(n / 16)}\u00a0lb\u00a0${n % 16}`, chips = (name, label, list, on) => `<div class="order" role="group" aria-label="${label}">${list.map(([k, w]) => `<button data-${name}="${k}" aria-pressed="${k === on}">${w}</button>`).join('')}</div>`;
   const line = (r, i, me, cells, small) => `<li class="${r.name === me ? 'me' : ''}"><i>${i + 1}</i><b>${esc(r.name)}</b>${cells}<small>${esc(small.filter(Boolean).join(', '))}</small></li>`;
   const daily = (rows, me, order, place) => {
@@ -37,8 +37,8 @@ export function createScoreboard({ root, layer, open, esc, oz, sky, field, nameF
         ${shown ? '' : `<p class="mine">${run.left && casts.length ? M.partWay(text, run.left) : text ? M.yours(text) : M.yoursNone}</p>`}${rows ? (rows.length ? daily(rows, o.name, order, c.place) : `<p class="empty">${M.nobody}</p>`) : off(failed)}`;
     };
     const always = () => {
-      const top = o.tables && (o.tables.top || { [HOME]: { bass: o.tables.all } }), rows = top && allTime(top, area, kind), ours = Math.max(rows?.find(r => r.name === o.name)?.oz || 0, area === HOME && !kind ? Math.round((o.best || 0) * 16) : 0), kinds = kindsOf(area), pick = [...(kinds.length > 1 ? kinds : []), ...(area === 'falmouth' ? [] : [LEGEND])];
-      return `${chips('area', M.areas, OPEN.map(s => [s.id, M.areaNames[s.id]]), area)}${pick.length ? chips('kind', M.filter, [['', M.any], ...pick.map(k => [k, M.kinds[k]])], kind) : `<p class="sky">${M.timed}</p>`}<p class="mine">${ours ? M.yours(pointsText(area, ours)) : M.yoursNone}</p>${rows ? (rows.length ? ever(rows, o.name) : `<p class="empty">${M.placeNone}</p>`) : off()}`;
+      const top = o.tables && (o.tables.top || { [HOME]: { bass: o.tables.all } }), rows = top && allTime(top, area), ours = Math.max(rows?.find(r => r.name === o.name)?.oz || 0, area === HOME ? Math.round((o.best || 0) * 16) : 0);
+      return `${chips('area', M.areas, OPEN.map(s => [s.id, M.areaNames[s.id]]), area)}${area === 'falmouth' ? `<p class="sky">${M.timed}</p>` : ''}<p class="mine">${ours ? M.yours(pointsText(area, ours)) : M.yoursNone}</p>${rows ? (rows.length ? ever(rows, o.name) : `<p class="empty">${M.placeNone}</p>`) : off()}`;
     };
     const off = failed => `<p class="empty">${o.waiting && !shown || shown && !failed ? M.loading : M.offline}</p>`;
     const draw = failed => {
@@ -46,7 +46,7 @@ export function createScoreboard({ root, layer, open, esc, oz, sky, field, nameF
       open('scores', M.scores, `<div class="tabs" role="tablist">${['day', 'all'].map(k => `<button role="tab" aria-selected="${k === tab}" data-tab="${k}">${M.tabs[k]}</button>`).join('')}</div>${tab === 'day' ? today(failed) : always()}${o.name ? '' : `<form class="name"><p>${M.nameHere}</p>${field(had, M.namePut)}<button class="main">${M.nameSave}</button></form>`}`);
       if (!o.name) { const f = nameForm(); if (here) f.n.focus(); }
       const on = (k, f) => layer.querySelectorAll(`[data-${k}]`).forEach(b => { b.onclick = () => { f(b.dataset[k]); draw(); layer.querySelector(`[data-${k}="${b.dataset[k]}"]`)?.focus({ preventScroll: true }); }; });
-      on('tab', v => { tab = v; }); on('order', v => { by = v; }); on('area', v => { area = v; kind = ''; }); on('kind', v => { kind = v; }); layer.querySelectorAll('[data-by]').forEach(b => { b.onclick = () => go(+b.dataset.by); });
+      on('tab', v => { tab = v; }); on('order', v => { by = v; }); on('area', v => { area = v; }); layer.querySelectorAll('[data-by]').forEach(b => { b.onclick = () => go(+b.dataset.by); });
     };
     if (o.tab) tab = o.tab; draw(); return x => { if (root.dataset.modal === 'scores') { Object.assign(o, x, { waiting: false }); draw(); } };
   };

@@ -29,7 +29,7 @@ export const GAME = {
   },
   on: 'Fish on', famous: 'Easy does it. Everyone wants this one.', slipped: 'Didn’t take hold', slippedMore: 'Keep winding. It may come again.', early: 'Too soon', earlyMore: 'Wait for the thump',
   miss: 'Missed it', missMore: 'Keep winding. It may come again.', jump: 'Stop winding!', run: 'It\u2019s running', dive: 'One more dive',
-  making: 'It\u2019s in the snags', caughtUp: 'Caught up', free: 'Twitch to pull it free',
+  making: 'It\u2019s in the snags',
   ease: 'Thrashing: stop winding', leanOut: 'Snagged: lean the rod to pull it clear', slackLine: 'Slack line: wind!', tooHard: 'Too tight: ease off',
   leanLeft: 'Going right: lean left', leanRight: 'Going left: lean right', letRun: 'Let it run', stop: 'Running: stop winding', windNow: 'It\u2019s tiring: wind',
   lost: { pulled: ['The hook pulled out', 'When it runs one way, lean the other. Big ones need it.'], frayed: ['The line\u2019s cut', 'Frayed on the rocks. Lean the fish away from them, and wind gently.'], snapped: ['The line\u2019s gone', 'Too much pressure on a running fish.'], tore: ['The hook tore out', 'You wound against it. When yellow and red slide left, stop winding.'], slack: ['It slipped the hook', 'The line went slack. Keep winding when the fish rests.'], threw: ['It threw the hook', 'Keep the line tight, and stop winding when it thrashes.'], snagged: ['Lost in the snags', 'Lean the rod early to turn it.'] },

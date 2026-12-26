@@ -108,7 +108,7 @@ export function createPollack(length, seed, { tone, stout }) {
   const finMat = finMaterial(fins, uniforms, false), mats = [skinMaterial({}, uniforms, true), skinMaterial({}, uniforms, false), finMat], shade = [bodyShade(uniforms), finMaterial(fins, uniforms, true)], group = new THREE.LOD();
   [near, far].forEach((g, i) => { const b = new THREE.Mesh(g[0], mats[i]), f = new THREE.Mesh(g[1], finMat); [b, f].forEach((m, k) => { m.castShadow = m.receiveShadow = true; m.customDepthMaterial = shade[k]; }); b.add(f); group.addLevel(b, i * 4 * length + i * 1.5); }); group.scale.set(length, length * full, length * full);
   let tail = .4, turn = 0, gape = .05, t = seed % 7, fresh = true;
-  return { group, length, name: 'pollack', set wet(v) { uniforms.uWet.value = v; },
+  return { group, length, name: 'pollack', lip: mouthY(.012) * full, set wet(v) { uniforms.uWet.value = v; },
     update(dt, { speed = .5, turn: to = 0, limp = 0, mouth = 0 } = {}) { const e = 1 - Math.exp(-dt * 6), m = group.matrixWorld.elements, up = m[9] / (Math.hypot(m[8], m[9], m[10]) || 1), flat = limp * smooth(.5, .9, Math.abs(up)); t += dt; if (limp) finish(); tail += (clamp(.35 + speed * .5, 0, 1.5) * (1 - limp) - tail) * e; turn += (clamp(to, -1.5, 1.5) - turn) * e; gape += (clamp(mouth + .035 + .05 * limp + .03 * Math.sin(t * 2.2)) - gape) * e;
       swim.x = (swim.x + dt * (2.5 + 8 * speed / Math.sqrt(length))) % 628.318; swim.y = tail; swim.z = turn * .9; swim.w = gape; lie.x = fresh ? flat : lerp(lie.x, flat, e); lie.y = up < 0 ? -1 : 1; lie.z = t; fresh = false; },
     dispose() { for (const m of [...mats, ...shade]) m.dispose(); },

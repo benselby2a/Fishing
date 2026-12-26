@@ -1,7 +1,7 @@
 // One turn after another: aim, cast, wind, strike, fight, land, look at it, put it back.
 import { SPOTS, LEDGE_Y, EYE, clamp, lerp, wrap, cover, landing, shore, mulberry } from './strait.js';
 import { ageOf } from './museum.js';
-import { goodDepth, FAMOUS, HOME_AT, Water, LURES } from './bass.js';
+import { leaveFor } from './veil.js'; import { goodDepth, FAMOUS, HOME_AT, Water, LURES } from './bass.js';
 import { load, store, record, gotAway } from './save.js';
 import { LEAP, RIG } from './fight.js';
 import { LUNKER, angler, progress } from './ranks.js';
@@ -126,7 +126,7 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
       else if (e.type === 'shake') view.kick(.35);
       else if (e.type === 'roll') { if (water.fight) breach(water.fight.fish, .12 + big * .2, .25 + big * .2); }      // it may have been netted in the same moment
       else if (e.type === 'dive') { if (water.fight?.fish.y < .9) breach(water.fight.fish, .15 + big * .3, .5); else scenery.ripple(e.x, e.z, .6 + big * .4); view.kick(.5); say(GAME.dive, ''); }
-      else if (e.type === 'snag') say(mode === 'fight' ? GAME.making : GAME.caughtUp, mode === 'fight' ? '' : GAME.free);
+      else if (e.type === 'snag') { if (mode === 'fight') say(GAME.making, ''); }
     }
   }
 
@@ -216,7 +216,7 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
     const lure = LURES.find(l => l.id === (daily ? lureId : t.lure));
     const about = daily ? swim.named : water.fish.filter(f => f.name && (f.haunt || f.name === t.named)).map(f => f.name);
     ui.showTips({ again, begun: again || daily && daily.casts.length > 0, place: spot.name, when: T.menu.skies[water.time][water.sky], lure, using: on === lure.id, where: GAME.lies(t.kind, t.side, Math.round(t.away * 3.281 / 10) * 10, Math.round(t.depth * 3.281)), named: t.named, how: lure.how, keep: LURES.find(l => l.id === on).name,
-      swim: daily && { casts: daily.left, place: GAME.swims[spot.id], sky: GAME.weather[water.sky] }, fish: about.map(n => { const f = FAMOUS.find(f => f.name === n); return { name: n, lb: Math.round(f.w), about: GAME.famousFish[n], had: had.includes(n) }; }) });
+      swim: daily && { casts: daily.left, place: GAME.swims[spot.id], sky: GAME.weather[water.sky] }, fish: about.map(n => { const f = FAMOUS.find(f => f.name === n); return { name: n, lb: Math.round(f.w), about: GAME.famousFish[n] }; }) });
     return true;
   }
   ui.advice = () => advise(true);
@@ -227,7 +227,7 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
   function finish() { const o = dayOut(daily); go('lost'); fade(() => { menu(); ui.menu.result(o); }); }
   // again: today's score is given up for three new casts
   ui.on('again', () => { if (mode !== 'title' || today(log).left) return; const day = today(log).day; delete log.daily; store(log); board?.restart(day); post(); begin({ mode: 'daily' }); });
-  ui.on('dayout', () => { if (mode !== 'title') return; const c = challengeOf(); ui.menu.result(c.place === HOME ? dayOut(today(log)) : awayOut(c, { standing: () => board?.standing(c.day) || {}, again: () => location.assign('places/index.html?daily&again') })); });
+  ui.on('dayout', () => { if (mode !== 'title') return; const c = challengeOf(); ui.menu.result(c.place === HOME ? dayOut(today(log)) : awayOut(c, { standing: () => board?.standing(c.day) || {}, again: () => leaveFor('places/index.html?daily&again') })); });
   const tellScores = () => { const o = { tables: board?.tables, name: board?.name, today: board?.removed(today(log).day) ? { ...today(log), best: 0, casts: [] } : today(log), gone: board?.removed(dayOf()), best: board?.removed('all') ? 0 : log.best, places: log.places, waiting: true, tab: 'day', past: d => board.past(d) }; ui.menu.scores(o); (board?.load() || Promise.resolve(null)).then(t => ui.menu.redraw({ tables: t, name: board?.name })); };
   ui.on('scores', tellScores);
   const settingsOut = gone => ui.showPause(settings, false, { name: board?.name, gone: gone === true });
@@ -297,8 +297,8 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
       ui.tension(clamp(f.tension / f.limit, f.mood === 'thrash' ? .16 : 0), f.stamina, f.safe, RIG.hot, wind > .4); ui.fishOut(Math.max(1, feet(f.dist))); sound.drag(f.giving ? clamp((f.tension / f.limit - .55) * 2.2, .15, 1) : 0);
       if ((wake += dt * (.5 + fish.speed)) > .5) { wake = 0; if (fish.y < 1) scenery.ripple(fish.x, fish.z, clamp(.7 - fish.y * .6, .1, .7)); }
       // the arrows stay until the run has straightened out, so that they do not flicker
-      needs = f.mood === 'run' && Math.abs(f.side) > (needs ? .2 : .4) ? -Math.sign(f.side) : 0; ui.lean(needs, needs * input.lean > .3);
-      if ((hud += dt) > .25) { hud = 0; const word = f.mood === 'thrash' ? GAME.ease : f.snagged ? GAME.leanOut : f.tension < .25 && f.dist > 3 ? GAME.slackLine : f.tension > f.limit * .8 ? GAME.tooHard : f.mood === 'run' && f.over > .15 && wind > .5 ? GAME.stop : lesson.on && Math.abs(f.side || 0) > .45 && f.mood === 'run' ? (f.side > 0 ? GAME.leanLeft : GAME.leanRight) : f.giving ? GAME.letRun : f.mood === 'rest' ? GAME.windNow : ''; if (!lesson.on) ui.coach(word);
+      needs = f.mood === 'run' && Math.abs(f.side) > (needs ? .2 : .4) ? -Math.sign(f.side) : 0; { const stuck = !needs && f.snagged; ui.lean(stuck ? 'both' : needs, stuck ? Math.abs(input.lean) > .3 : needs * input.lean > .3); }
+      if ((hud += dt) > .25) { hud = 0; const word = f.mood === 'thrash' ? GAME.ease : f.snagged ? GAME.leanOut : f.tension < .25 && f.dist > 3 ? GAME.slackLine : f.tension > f.limit * .8 ? GAME.tooHard : f.mood === 'run' && f.over > .15 && wind > .5 ? GAME.stop : lesson.on && Math.abs(f.side || 0) > .45 && f.mood === 'run' ? (f.side > 0 ? GAME.leanLeft : GAME.leanRight) : f.giving ? GAME.letRun : f.mood === 'rest' ? GAME.windNow : ''; if (!lesson.on) ui.coach(word === GAME.leanOut ? '' : word);
         lesson.fight(f, input.lean, word === GAME.ease || word === GAME.tooHard || word === GAME.letRun || word === GAME.stop ? 'stop' : word === GAME.leanLeft ? 'left' : word === GAME.leanRight ? 'right' : word === GAME.leanOut ? 'snag' : ''); }
       if (lesson.on && f.result) lesson.fight(f, 0, '');
       if (f.result) lost(f.result); else if (f.canLand) { land(); s.lure = { x: fish.x, y: 0, z: fish.z, h: 0, speed: 0 }; }
@@ -311,7 +311,7 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
       if (!freed) { f.speed = .5 + since * .5; f.y = .1 + since * .06; if (since > .9) { freed = true; water.release(f); scenery.splash(f.x - Math.cos(f.h) * f.len * .5, f.z - Math.sin(f.h) * f.len * .5, .09); sound.play('splash', .7); say(GAME.back, ''); } }
       s.follow = { x: f.x, y: -.1, z: f.z }; s.zoom = .5; if (since > 2.7) { caught = null; ready(); if (mode === 'aim') askOnce(); }
     } else if (mode === 'land') {
-      const p = view.from(), d = toNet(dt, p); s.follow = { x: caught.x, y: 0, z: caught.z }; s.zoom = .7; s.lift = lerp(.8, .2, clamp(d / 3)); s.bend = .55; s.lure = { x: caught.x, y: 0, z: caught.z, h: 0, speed: 0 };
+      const p = view.from(), d = toNet(dt, p); s.follow = { x: caught.x, y: 0, z: caught.z }; s.zoom = .7; s.lift = lerp(.8, .2, clamp(d / 3)); s.bend = .55; s.lure = { x: caught.x, y: 0, z: caught.z, h: 0, speed: 0 }; s.fish = caught;
       if (netted && since > netted + .45) show();
     } else { if (water) water.update(dt, { wind: 0, twitch: false, from }); if (mode === 'lost' && since > (log.count < 3 ? 2.6 : 2)) ready(); }
     if (water) events();

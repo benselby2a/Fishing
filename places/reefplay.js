@@ -7,7 +7,7 @@ import { clamp, lerp } from '../js/strait.js';
 import { T } from '../js/text.js';
 import { createAim } from './aim.js';
 import { createBirds } from './birds.js';
-import { createFish } from './fishes.js';
+import { createFish } from './fishes.js'; import { lineTo, lipOf } from '../js/lip.js';
 import { DECK, EYE, HOME, Reef, TIP, YOU, lengthOf, wants, weightText } from './reef.js';
 import { LINE } from './reeffight.js';
 import { WORDS } from './words.js';
@@ -29,7 +29,7 @@ export function playReef({ stage, scene, camera, panel, sound, tackle, time }) {
       else if (K === 'hit') { sound.play('strike', .8); stage.splash(e.x, e.z, .4); panel.say(W.hit); } else if (K === 'hooked') panel.say(e.name || W.hooked[e.kind], W.first[e.kind], 3);
       else if (K === 'dive') sound.play('twitch', .8); else if (K === 'run') sound.play('splash', .4); else if (K === 'thrash') { stage.splash(e.x, e.z, 1.2); sound.play('bigsplash', .7); }
       else if (K === 'over') { const got = e.why === 'netted', n = F.fish.name; sound.play(got ? 'fanfare' : 'snap'); if (got) { stage.splash(e.x, e.z, .8); hung = F.fish; } panel.say(got ? `${n || W.name[e.kind]}: ${weightText(e.w)}` : W.over[e.why], n && !got ? W.free(n) : '', 3.6); done = got ? 1.3 : 3.4; }
-      else if (W[K] && typeof W[K] === 'string' && K !== 'twitch') panel.say(W[K]);
+      else if (W[K] && typeof W[K] === 'string' && K !== 'twitch' && K !== 'stuck') panel.say(W[K]);
     }
   }
   const place = () => { Object.assign(you, g.you); from.x = you.x; from.z = you.z - TIP; P.at.set(g.boat.x, g.boat.z); };
@@ -51,7 +51,8 @@ export function playReef({ stage, scene, camera, panel, sound, tackle, time }) {
       const tip = tackle.tip, at = F ? F.fish : g.bite?.fish || g.lure, show = F ? F.fish : g.bite?.fish || g.follower; for (const m of fish.values()) m.group.visible = false;
       if (show && !hung && show.y < 2.4) { const m = model(show); m.group.visible = true; m.group.position.set(show.x, -Math.max(.12, show.y * .6) + (F?.mood === 'thrash' ? .16 * Math.sin(t * 17) : 0), show.z); m.group.rotation.set(0, -show.h, 0, 'YXZ'); m.update(dt, { speed: show.speed, turn: show.turn }); if (F && show.y < 1 && Math.random() < dt * 7) stage.splash(show.x, show.z, F.mood === 'thrash' ? .8 : .3); }
       if (hung) { const m = model(hung), G = m.group, long = lengthOf(hung); G.visible = true; G.position.set(tip.x, tip.y - .12 - long * .5, tip.z - .1); G.rotation.set(0, .35 * Math.sin(t * 2.2), Math.PI / 2 - .12, 'YXZ'); m.update(dt, { speed: .4 }); }
-      if (hung || !at || F?.result) target.set(tip.x, tip.y - (hung ? .13 : .55), tip.z); else { const k = fly && l ? 1 - fly / .8 : 1; k < 1 ? target.set(lerp(tip.x, at.x, k), lerp(tip.y, 0, k) + 9 * k * (1 - k), lerp(tip.z, at.z, k)) : target.set(at.x, -.03, at.z); }       // tight to where it goes into the water, as on the Broads
+      if (hung || !at || F?.result) target.set(tip.x, tip.y - (hung ? .13 : .55), tip.z); else { const k = fly && l ? 1 - fly / .8 : 1; k < 1 ? target.set(lerp(tip.x, at.x, k), lerp(tip.y, 0, k) + 9 * k * (1 - k), lerp(tip.z, at.z, k)) : target.set(at.x, -.03, at.z); }
+      if (hung) lipOf(model(hung), target); else if (at && at === show && !F?.result && fish.get(at.id)?.group.visible) lineTo(fish.get(at.id), target);       // tight to where it goes into the water, as on the Broads
       lure.group.visible = !F && !g.bite && (!l || !!fly); lure.group.position.copy(target); lure.group.rotation.set(0, .6, 1.4); lure.update(dt, { speed: 0, action: 0, twitch: false, depth: 0 });
       bend += ((hung ? .3 + hung.w * .02 : F && !F.result ? clamp(.14 + F.tension / LINE.limit * .85) : g.bite ? .55 : l ? clamp(.05 + .07 * wind, 0, .2) + (l.stuck ? .35 * clamp(wind) : 0) + Math.abs(held) * .4 : .03) - bend) * Math.min(1, dt * 9);
       const far = at ? Math.hypot(at.x - you.x, at.z - you.z) : 0;
@@ -59,7 +60,7 @@ export function playReef({ stage, scene, camera, panel, sound, tackle, time }) {
       // the screen
       const f = g.follower;
       if (!g.ready) aiming.out(dt, t, at && !fly && !hung && !F?.result && far > 3.4 ? { x: at.x, z: at.z, a: F ? .55 : .8, warm: !F && f ? clamp(f.keen / wants(f)) : 0 } : null);
-      if (l && !F) { const a = l.advice; panel.ui.interest(g.interest, a, W.tell[a]); chart.show({ from, x: l.x, z: l.z, y: l.y, cast: castAt, best: bed => g.band(bed) }, dt); { const in_ = HOME + TIP; panel.ui.far(near = aiming.feet(Math.max(0, far - in_) * castAt / Math.max(1, castAt - in_))); } } else chart.show(null);
+      if (l && !F) { const a = l.advice; panel.ui.interest(g.interest, a, W.tell[a]); panel.ui.snag(l.stuck ? 'both' : 0); chart.show({ from, x: l.x, z: l.z, y: l.y, cast: castAt, best: bed => g.band(bed) }, dt); { const in_ = HOME + TIP; panel.ui.far(near = aiming.feet(Math.max(0, far - in_) * castAt / Math.max(1, castAt - in_))); } } else chart.show(null);
       if (F && !F.result) {
         const need = F.side && F.mood !== 'rest' ? -Math.sign(F.right) : 0, dive = F.mood === 'dive', k = F.scale ??= Math.max(12, near) / Math.max(6, aiming.feet(F.hookedAt - LINE.net)), ft = F.canNet ? 1 : Math.max(1, Math.round(aiming.feet(Math.max(0, F.dist - LINE.net)) * k));      // it starts from what the lure read, and only ever means how far out
         panel.ui.lean(need, need * turn > .3); panel.ui.tension(F.gauge, F.stamina, .55, .25, turns > .4);

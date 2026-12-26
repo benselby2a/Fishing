@@ -14,10 +14,10 @@ export function createPanel({ canvas, root, place }) {
   extra.addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b && e.detail === 0) hits.set(b.dataset.id, true); });
   addEventListener('keydown', e => { const id = keys.get(e.code); if (id && !e.repeat && !('modal' in root.dataset)) down(id, true); }); addEventListener('keyup', e => { const id = keys.get(e.code); if (id) down(id, false); }); addEventListener('blur', () => { for (const id of [...held]) down(id, false); });
   let mode = 'title', until = 0;
-  // when, intro, who: [{ name, size, about, had }], rows: [[heading, words, lure, its name]]
+  // when, intro, who: [{ name, size, about }], rows: [[heading, words, lure, its name]]
   const word = (o, at) => {
     el('p', 'when', at, o.when); if (o.intro) el('p', 'intro', at, o.intro); el('h3', '', at, o.whoTitle); const l = el('ul', 'who', at), d = el('dl', '', at);
-    for (const f of o.who) { const i = el('li', f.had ? 'had' : '', l); el('b', '', i, f.name); el('i', '', i, f.size); el('span', '', i, f.about); }
+    for (const f of o.who) { const i = el('li', '', l); el('b', '', i, f.name); el('i', '', i, f.size); el('span', '', i, f.about); }
     for (const [name, words, lure, called] of o.rows) { const r = el('div', '', d), dd = (el('dt', '', r, name), el('dd', '', r)); if (lure) { const h = el('span', 'hotlure', dd); el('span', 'pic', h).innerHTML = LURE_PICS[lure](); el('b', '', h, called); } dd.append(words); }
   };
   const panel = {

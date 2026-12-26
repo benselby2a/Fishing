@@ -2,7 +2,7 @@
 import { T } from './text.js';
 import { ICONS, LURE_PICS } from './icons.js';
 import { SPOTS } from './strait.js';
-import { LURES } from './bass.js'; import { CASTS, SKIES } from './daily.js';
+import { leaveFor } from './veil.js'; import { LURES } from './bass.js'; import { CASTS, SKIES } from './daily.js';
 import { COMMIT, TIME } from './version.js';
 import { OPEN, HOME, scenarioOf } from './scenarios.js'; import { challengeOf, dayAfter, runOf } from './challenge.js'; import { createScoreboard, ranked } from './scoreboard.js';
 
@@ -10,7 +10,7 @@ const M = T.menu, SHOWS = 5200;      // how long each line of the toast stays up
 export function createMenu({ root, layer, emit, open, close, esc, lbText, setMode, byKeys }) {
   const $ = q => root.querySelector(q), oz = n => lbText(n / 16); let turning = 0, board = null, line = 0, shown = null; const chosen = { time: 'dawn', loc: HOME };
   // the other places have a page to themselves, and come back to this one
-  const off = to => location.assign('places/index.html?' + to), title = id => scenarioOf(id).name;
+  const off = to => leaveFor('places/index.html?' + to), title = id => scenarioOf(id).name;
   // today's challenge, if it is away from the Menai Strait, with how far you have got
   const awayToday = () => { const c = challengeOf(); return c.place === HOME ? null : { ...c, ...runOf(c) }; }, atPlace = (rows, id) => rows.filter(r => (r.scenario || HOME) === id);
   const lead = (rows, key) => rows?.[0] && { what: M[key], name: rows[0].name, oz: rows[0].oz };

@@ -1,5 +1,6 @@
 // The Norfolk Broads: pike, on a big lure from a staging among the reeds. The rules only, no three.js. Metres; the water is y = 0, +x east, +z ahead.
 // The game: put it along the reeds, work it left and right, and see what comes behind it. The old ones only take at your feet, on the turn of a figure of eight. Three of those have names (pikelegends.js).
+import { powerOf } from './ratings.js';
 import { AVERAGE, owed } from '../js/daily.js';
 import { clamp, lerp, mulberry, smooth, wrap } from '../js/strait.js';
 import { PikeFight } from './pikefight.js';
@@ -23,7 +24,7 @@ export const lengthOf = w => .435 * Math.cbrt(w * .4536) ;        // metres: a 2
 // hold: the winding speed that keeps it level. Slower and it sinks, faster and it comes up
 export const LURE = { speed: [.35, 1.4], beat: [.45, 1.5], sink: .24, hold: .8, notice: 13, slow: 3.4, plain: .6, warm: .34 };
 // the other lures, where they differ from the glide bait. A free trip can use any of them; the challenge is always the first
-export const LURES = { surface: {}, shad: { plain: .74, twitched: .84, hold: .7, speed: [.3, 1.2] }, metal: { sink: .32, hold: .95, speed: [.5, 1.7], notice: 15, plain: .64, twitched: .94 } };
+export const LURES = { surface: {}, shad: { plain: .74, twitched: .84, hold: .7, speed: [.3, 1.2] }, metal: { sink: .32, hold: .95, speed: [.5, 1.7], plain: .64, twitched: .94 } };
 // beat: seconds between twitches, the other way each time. Any others, up to slow apart, do some good; and plain is what winding steadily is worth with none at all, which is enough for the small ones
 // how far down pike look for it over a bed that deep: higher in low light. And whether there are lilies, for the chart
 export const goodDepth = (bed, time) => (time === 'midday' ? [bed * .42, bed * .76] : [bed * .24, bed * .60]);
@@ -58,7 +59,7 @@ export class Broads {
   }
   // how the last cast went, as in js/daily.js
   mark(end, f) { const c = this.made.at(-1); if (c) { c.end = end; if (f) { c.oz = Math.round(f.w * 16); c.name = f.name || ''; } } }
-  use(id) { this.k = { ...LURE, ...LURES[id] }; this.near = this.fixed ?? this.k.notice; }
+  use(id) { this.k = { ...LURE, ...LURES[id] }; this.power = powerOf('broads', id); this.near = this.fixed ?? this.k.notice * this.power.draw; }
   say(type, o = {}) { this.events.push({ type, ...o }); }
   get follower() { return this.fish.filter(f => f.state === 'follow').sort((a, b) => b.keen - a.keen)[0]; }
   get ready() { return !this.over && !this.lure && !this.fight && !this.bite; }
@@ -79,7 +80,7 @@ export class Broads {
   // neat: how good the cast was, 0..1. On a daily challenge (day) it may be owed a bite, by the Menai Strait's own rule (js/daily.js)
   cast(bearing, d, neat = AVERAGE) {
     if (!this.ready || this.casts >= this.most) return false; const a = bearing + (this.rand() - .5) * .02; let x = YOU.x - Math.sin(a) * d, z = YOU.z + Math.cos(a) * d;
-    const deep = shore(x, z); this.casts++; this.made.push({ neat: LIES.some(l => Math.hypot(l.x - x, l.z - z) < 2) ? Math.min(1, neat + .1) : neat * .75, end: 'none', ft: Math.round(d * 3.281), oz: 0, name: '' }); this.sure = !!this.day && owed(this.day, this.made, this.most - this.casts); if (deep < -.6) { this.say('reeds', { x, z }); this.end(); return true; } [x, z] = push(x, z, .15);
+    const deep = shore(x, z); this.casts++; this.made.push({ neat: LIES.some(l => Math.hypot(l.x - x, l.z - z) < 2) ? Math.min(1, neat + .1) : neat * .75, end: 'none', ft: Math.round(d * 3.281), oz: 0, name: '' }); this.sure = !!this.day && owed(this.day, this.made, this.most - this.casts, 'broads'); if (deep < -.6) { this.say('reeds', { x, z }); this.end(); return true; } [x, z] = push(x, z, .15);
     this.lure = { cast: this.made.at(-1).neat, x, z, y: .1, h: 0, speed: 0, action: 0, way: 0, last: this.t, pull: 0, pace: .5, advice: 'good', next: 'good', held: 0, told: 0, heeded: -9, pleased: 0, neat: 1 - smooth(.4, 4, shore(x, z)) , t: 0 }; this.beats = [];
     for (const f of this.fish) if (f.state === 'hold' && Math.hypot(f.x - x, f.z - z) < 1) this.flee(f, 20);
     this.say('splash', { x, z }); return true;
@@ -123,7 +124,7 @@ export class Broads {
     f.keen = Math.min(this.most_(f), f.keen + (l.action > this.k.warm ? (l.action - this.k.warm + .02) * .24 : (l.action - this.k.warm) * .42) * dt);
     if (f.keen <= 0 || d > 11) { this.say('left', { w: f.w, name: f.name, why: l.advice }); this.flee(f, 14); } else if (f.keen >= wants(f.w) && d < 2) this.take(f);
   }
-  take(f) { const slow = this.sure ? .3 : 0; this.sure = false; if (this.made.length) this.made.at(-1).bit = true; f.state = 'bite'; f.speed = 3; const l = this.lure; this.bite = { fish: f, t: 0, window: 1.15 + slow - Math.min(.3, f.w * .009) }; this.eightDone = !!this.eight; this.eight = null; f.x = l.x; f.z = l.z; f.y = .25; this.say('hit', { w: f.w, x: l.x, z: l.z }); }
+  take(f) { const slow = this.sure ? .3 : 0; this.sure = false; if (this.made.length) this.made.at(-1).bit = true; f.state = 'bite'; f.speed = 3; const l = this.lure; this.bite = { fish: f, t: 0, window: (1.15 + slow - Math.min(.3, f.w * .009)) * this.power.window }; this.eightDone = !!this.eight; this.eight = null; f.x = l.x; f.z = l.z; f.y = .25; this.say('hit', { w: f.w, x: l.x, z: l.z }); }
   // at your feet: sweep it round, one side and then the other, never letting it stop. It takes as the lure swings wide
   turning(dt, twitch) {
     const e = this.eight, f = e.fish, l = this.lure; e.t += dt; e.run += dt; const pace = clamp(1.1 - e.run * .35, .1, 1); e.phase += dt * 3.3 * pace * (e.side ? 1 : .7);
@@ -140,7 +141,7 @@ export class Broads {
     if (f.keen <= .12 || e.turns > EIGHT.most) { this.say('sank', { w: f.w }); this.flee(f, 40); this.end(); }
   }
   strike() {
-    if (this.bite) { const f = this.bite.fish; this.bite = null; this.lure = null; f.state = 'hooked'; this.fight = new PikeFight(f, this.rand); this.say('hooked', { w: f.w }); return 'hooked'; }
+    if (this.bite) { const f = this.bite.fish; this.bite = null; if (this.power.slip > 0 && this.rand() < this.power.slip) { this.mark('missed'); this.say('spat', { w: f.w, name: f.name }); this.flee(f, 60); if (this.eightDone) this.end(); return 'slipped'; } this.lure = null; f.state = 'hooked'; this.fight = new PikeFight(f, this.rand); this.fight.grip = this.power.grip; this.say('hooked', { w: f.w }); return 'hooked'; }
     if (this.lure && this.follower) { const f = this.follower; f.keen -= .25; if (f.keen < .1) { this.flee(f, 30); if (this.eight) this.end(); } return 'early'; } return 'nothing';
   }
   // the fight is over: the fish goes back, and swims off

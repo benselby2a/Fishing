@@ -2,6 +2,7 @@
 // Metres; the water is y = 0, +x east, +z south, out to sea. You face the lighthouse, so -z is ahead and +x to your right.
 // The game: cast just past a reef, let the sandeel sink, then wind it up over the rocks. What follows has its own idea of a good time: pollack want one steady
 // pace and turn away if it changes, bass want a twitch now and then. The boat never stops drifting, so each reef is good for a cast or two.
+import { powerOf } from './ratings.js';
 import { AVERAGE, owed } from '../js/daily.js';
 import { clamp, mulberry, smooth, wrap } from '../js/strait.js';
 import { MID, OFF, shore } from './martins.js';
@@ -14,7 +15,7 @@ export const CASTS = 6, TIP = 2.2, HOME = 3, DRIFT = { speed: .24, far: 75 };   
 export const STAND = { x: -.35, z: -.79 };
 export const LURE = { sink: 1.6, hold: .95, rise: .8, speed: [.65, 1.55], steady: .36, beat: [.8, 2.6], notice: 8, named: 2.4, rate: .045, up: .3, high: .8, warm: .1, cool: .1 };       // hold: the winding speed that keeps it level
 // the other lures, where they differ from the sandeel. A free trip can use any of them; the challenge is always the first
-export const LURES = { soft: {}, shad: { sink: 1.25, hold: .72, speed: [.5, 1.2], notice: 8.6 }, metal: { sink: 2.3, hold: 1.15, speed: [.9, 1.8], notice: 9.2 } };
+export const LURES = { soft: {}, shad: { sink: 1.25, hold: .72, speed: [.5, 1.2] }, metal: { sink: 2.3, hold: 1.15, speed: [.9, 1.8] } };
 const EVERY = 13;        // metres of drift from one reef to the next
 // SLIP: how often a strike doesn't go home, and BIG: how much heavier the very best ordinary one is, so that Guernsey is no easier than the Menai Strait (tools/compare.mjs)
 export const SLIP = .1, BIG = 9;
@@ -39,7 +40,7 @@ export class Reef {
   }
   // how the last cast went, as in js/daily.js
   mark(end, f) { const c = this.made.at(-1); if (c) { c.end = end; if (f) { c.oz = Math.round(f.w * 16); c.name = f.name || ''; } } }
-  use(id) { this.k = { ...LURE, ...LURES[id] }; this.near = this.fixed ?? this.k.notice; }
+  use(id) { this.k = { ...LURE, ...LURES[id] }; this.power = powerOf('reef', id); this.near = this.fixed ?? this.k.notice * this.power.draw; }
   say(type, o = {}) { this.events.push({ type, ...o }); }
   get you() { return { x: this.boat.x + STAND.x, z: this.boat.z + STAND.z }; }
   // metres of water: a floor of thirteen or so that rolls, and the reefs standing up from it, pinnacles and tables, each with a spur of its own
@@ -59,7 +60,7 @@ export class Reef {
   }
   // a: to your right is +. neat: how good the cast was, 0..1. On a daily challenge (day) it may be owed a bite, by the Menai Strait's own rule (js/daily.js)
   cast(a, d, neat = AVERAGE) {
-    if (!this.ready || this.casts >= this.most) return false; const u = this.you, x = u.x + Math.sin(a) * d, z = u.z - Math.cos(a) * d; this.casts++; this.made.push({ neat: this.spots().some(s => Math.hypot(s.x - x, s.z - z) < s.r) ? Math.min(1, neat + .1) : neat * .75, end: 'none', ft: Math.round(d * 3.281), oz: 0, name: '' }); this.sure = !!this.day && owed(this.day, this.made, this.most - this.casts);
+    if (!this.ready || this.casts >= this.most) return false; const u = this.you, x = u.x + Math.sin(a) * d, z = u.z - Math.cos(a) * d; this.casts++; this.made.push({ neat: this.spots().some(s => Math.hypot(s.x - x, s.z - z) < s.r) ? Math.min(1, neat + .1) : neat * .75, end: 'none', ft: Math.round(d * 3.281), oz: 0, name: '' }); this.sure = !!this.day && owed(this.day, this.made, this.most - this.casts, 'reef');
     this.lure = { neat: this.made.at(-1).neat, x, z, y: .1, h: 0, speed: 0, action: 0, pace: 0, even: 1, t: 0, last: -9, pull: 0, way: 0, stuck: 0, rub: 0, sunk: false, advice: 'sink', next: 'sink', held: 0, told: 0, heeded: -9, pleased: 0 }; this.say('splash', { x, z }); return true;
   }
   leave(f, wary = 12) { f.state = 'hold'; f.keen = 0; f.wary = wary; }
@@ -112,9 +113,9 @@ export class Reef {
       f.keen += up * (low || up < 0 ? 1 : .55) * dt; if (f.keen <= .06 || d > 10) { this.say('left', { kind: f.kind, name: f.name, why: moving ? 'steady' : 'faster' }); this.leave(f); } else if (f.keen >= wants(f) && d < 2.2) return this.take(f);
     }
   }
-  take(f) { const l = this.lure, slow = this.sure ? .3 : 0; this.sure = false; if (this.made.length) this.made.at(-1).bit = true; f.state = 'bite'; f.with = 0; f.x = l.x; f.z = l.z; f.y = l.y; this.bite = { fish: f, t: 0, window: 1.2 + slow - Math.min(.3, f.w * .02) }; for (const o of this.fish) if (o.state === 'follow') this.leave(o); this.say('hit', { kind: f.kind, x: l.x, z: l.z }); }
+  take(f) { const l = this.lure, slow = this.sure ? .3 : 0; this.sure = false; if (this.made.length) this.made.at(-1).bit = true; f.state = 'bite'; f.with = 0; f.x = l.x; f.z = l.z; f.y = l.y; this.bite = { fish: f, t: 0, window: (1.2 + slow - Math.min(.3, f.w * .02)) * this.power.window }; for (const o of this.fish) if (o.state === 'follow') this.leave(o); this.say('hit', { kind: f.kind, x: l.x, z: l.z }); }
   strike() {
-    if (this.bite) { const f = this.bite.fish; this.bite = null; if (this.rand() < SLIP) { this.mark('missed'); this.say('spat', { name: f.name, slipped: true }); this.leave(f, 60); return 'slipped'; } this.lure = null; f.state = 'hooked'; this.fight = new ReefFight(f, this); this.say('hooked', { kind: f.kind, name: f.name }); return 'hooked'; }
+    if (this.bite) { const f = this.bite.fish; this.bite = null; if (this.rand() < SLIP + this.power.slip) { this.mark('missed'); this.say('spat', { name: f.name, slipped: true }); this.leave(f, 60); return 'slipped'; } this.lure = null; f.state = 'hooked'; this.fight = new ReefFight(f, this); this.fight.grip = this.power.grip; this.say('hooked', { kind: f.kind, name: f.name }); return 'hooked'; }
     if (this.lure && this.follower) { const f = this.follower; f.keen -= .25; if (f.keen < .1) this.leave(f, 30); return 'early'; } return 'nothing';
   }
   finish() { const F = this.fight; if (!F?.result) return null; this.fight = null; const f = F.fish; this.mark(F.result === 'netted' ? 'caught' : F.result === 'snapped' ? 'snapped' : 'lost', F.result === 'netted' ? f : null); if (F.result === 'netted') { this.landed.push({ kind: f.kind, w: f.w, name: f.name || '', fish: f, t: F.t, from: F.hookedAt }); this.caught.push({ kind: f.kind, w: f.w, name: f.name }); if (f.name) this.named.push(f.name); } this.leave(f, 200); this.end(); return { result: F.result, w: f.w, kind: f.kind }; }

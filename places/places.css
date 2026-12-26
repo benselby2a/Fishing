@@ -1,5 +1,5 @@
 /* What the places away from the Menai Strait add to style.css, which has all the controls */
-.over { position: absolute; inset: 0; } .over .scrim { place-items: center; pointer-events: auto; } .leaving { z-index: 9; background: #0e1c24; pointer-events: auto; } .wait { position: absolute; inset: 0; display: grid; place-items: center; font-size: 18px; }
+.over { position: absolute; inset: 0; } .over .scrim { place-items: center; pointer-events: auto; }
 .box header { padding: 18px 22px 0; } .box .scroll { padding: 2px 22px 20px; } .box .sub { margin-bottom: 12px; color: var(--soft); } .box ol { margin-bottom: 16px; padding-left: 1.3em; display: grid; gap: 7px; } .box:not(.tips) dl { display: grid; grid-template-columns: 1fr auto; gap: 6px 16px; margin-bottom: 16px; } .box:not(.tips) dt { color: var(--soft); } .box:not(.tips) dd { font-weight: 650; }
 .box .note { margin-bottom: 14px; color: var(--soft); } .box .more { display: block; width: 100%; min-height: 46px; margin-top: 9px; }
 [data-place]:not([data-lures]) .lurechip { display: none !important; }

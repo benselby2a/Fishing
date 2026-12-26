@@ -3,7 +3,7 @@ import * as THREE from '../lib/three.module.min.js';
 import { LEDGE_Y, EYE, TIP, clamp, lerp, smooth, wrap } from './strait.js';
 import { LEAP } from './fight.js';
 import { createBass } from './bassmodel.js';
-import { createCues } from './cues.js'; import { createMarks } from './marks.js'; import { wear } from './hat.js'; import { overMat, photograph } from './matcam.js';
+import { createCues } from './cues.js'; import { createMarks } from './marks.js'; import { wear } from './hat.js'; import { lineTo } from './lip.js'; import { overMat, photograph } from './matcam.js';
 import { createLure } from './lures.js';
 import { createLedge } from './ledge.js';
 import { createTackle } from './tackle.js';
@@ -133,15 +133,15 @@ export function createView({ scene, camera }) {
     if (s.mark) { const d = Math.hypot(s.mark.x - me.x, s.mark.z - me.z), u = mark.material.uniforms; mark.position.set(s.mark.x, .05, s.mark.z); mark.scale.setScalar((.35 + d * .028) * Math.max(.45, Math.tan(camera.fov * Math.PI / 360) / Math.tan(base * Math.PI / 360))); u.t.value = t; u.a.value = s.mark.a; u.col.value.set(0xffffff).lerp(tint, s.mark.warm); }
     // the rod
     const q = k(12); swing += (s.swing - swing) * k(22); bend += (s.bend - bend) * q; lean += (s.lean - lean) * k(7 + 30 * (s.snap || 0)); lift += (s.lift - lift) * k(9 + 28 * (s.snap || 0)); slack += (s.slack - slack) * k(5);
-    const fish = water?.fight?.fish;
-    if (fish) { const up = leap(fish, water.fight), n = fish.len * .45; target.set(fish.x + Math.cos(fish.h) * n * Math.cos(up.pitch), Math.max(up.y + Math.sin(up.pitch) * n, -2.5), fish.z + Math.sin(fish.h) * n * Math.cos(up.pitch)); }
+    if (water) showFish(water, dt); const fish = water?.fight?.fish || water?.bite?.fish || s.fish, model = fish && bass.get(fish.id), seen = model?.group.visible;
+    if (seen) lineTo(model, target); else if (fish) { const up = leap(fish, water.fight), n = fish.len * .45; target.set(fish.x + Math.cos(fish.h) * n * Math.cos(up.pitch), Math.max(up.y + Math.sin(up.pitch) * n, -2.5), fish.z + Math.sin(fish.h) * n * Math.cos(up.pitch)); }
     else if (s.lure) target.set(s.lure.x, s.lure.y, s.lure.z);
     else { // hanging from the tip, swinging a little
       swayAt.lerp(tmp.copy(tackle.tip).add({ x: Math.sin(t * 1.7) * .03, y: -.55, z: Math.cos(t * 1.3) * .03 }), k(9)); target.copy(swayAt);
     }
     // out at sea the line runs to where it meets the water over the lure, not to the lure itself, which would point it at your feet
-    if (fish || s.lure) target.y = Math.max(target.y, -.1);
-    if (s.lure && s.mode !== 'cast') target.y = Math.max(target.y, Math.min(1, heightAt(target.x, target.z) + .04));      // over a rock at the edge, not through it
+    if (!seen && (fish || s.lure)) target.y = Math.max(target.y, -.1);
+    if (!seen && s.lure && s.mode !== 'cast') target.y = Math.max(target.y, Math.min(1, heightAt(target.x, target.z) + .04));      // over a rock at the edge, not through it
     const put = s.mode === 'title' || s.mode === 'release'; tackle.setVisible(pose < .4 && crouch < .3 && !put);
     tackle.update(dt, { ground: heightAt, snap: s.snap, giving: !!water?.fight?.giving, shake: water?.fight?.mood === 'thrash', swing, lift, lean, bend, crank: s.crank, target, slack, aspect, fovScale: Math.tan(camera.fov * Math.PI / 360) / Math.tan(base * Math.PI / 360) });
     if (lure) {
@@ -152,7 +152,7 @@ export function createView({ scene, camera }) {
       if (lure.nose) lure.group.position.sub(tmp.copy(lure.nose).multiply(lure.group.scale).applyQuaternion(lure.group.quaternion));
       lure.update(dt, { speed: L?.speed || 0, action: L?.action || 0, twitch: L?.twitch || 0, depth: L ? -L.y : -1 });
     }
-    rolling(dt); if (water) showFish(water, dt);
+    rolling(dt);
   }
   const onMat = () => ({ at: matFish.at, yaw: me.yaw + ledge.matYaw, len: matFish.fish.len, big: matFish.fish.w >= 8, t: matFish.t });
   function lookAtMat(dt) {

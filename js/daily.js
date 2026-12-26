@@ -24,12 +24,12 @@ export function swimOf(day = dayOf()) {
 // Yesterday's is dropped
 export function today(log, day = dayOf()) { return log.daily?.day === day ? { ...log.daily, left: Math.max(0, Math.min(log.daily.left, CASTS - (log.daily.casts?.length || 0))), casts: log.daily.casts || [] } : { day, left: CASTS, best: 0, count: 0, casts: [] }; }
 
-// How many of the three casts are sure of a bite: the day's luck is the same for everybody, and the neater the casting the further it goes. What bites of its own accord counts towards it
-// and can go past it. Together they give somebody average (neat .6) one bite on about 90 days in 100, two on 50 and three on 25; the skilled get more. LUCK: [the chance at .6, how much it grows with neat]
-export const LUCK = [[.67, .25], [.34, .65], [.225, .60]], AVERAGE = .6;
-export function sureOf(day, neat = AVERAGE) { const luck = hash('kindly ' + day) % 1000 / 1000; return LUCK.filter(([at, more]) => luck < at + more * (neat - AVERAGE)).length; }
+// How many of the three casts are sure of a bite: the day's luck is the same for everybody, and the neater the casting the further it goes. Only a fish that is hooked counts
+// towards it, landed or not, and what comes of its own accord can go past it. Together they let somebody average (neat .6) hook one on about 90 days in 100, two on 50 and three on 25; the skilled get more. LUCK: [the chance at .6, how much it grows with neat], for each place as each has its own share of bites that come unasked (tools/compare.mjs)
+export const LUCK = { menai: [[.46, .25], [.27, .65], [.27, .60]], reef: [[.78, .25], [.38, .65], [.29, .60]], broads: [[.78, .25], [.38, .65], [.29, .60]] }, AVERAGE = .6;
+export function sureOf(day, neat = AVERAGE, place = 'menai') { const luck = hash('kindly ' + day) % 1000 / 1000; return LUCK[place].filter(([at, more]) => luck < at + more * (neat - AVERAGE)).length; }
 // casts: as above, each with how neat it was, with the one just made last; left: how many are still to come. True if this one is owed a bite
-export function owed(day, casts, left) {
-  const had = casts.filter(c => c.bit || c.end === 'caught' || c.end === 'lost').length, neat = casts.reduce((a, c) => a + (c.neat ?? AVERAGE), 0) / (casts.length || 1);
-  return sureOf(day, neat) - had > left;
+export function owed(day, casts, left, place) {
+  const had = casts.filter(c => c.end === 'caught' || c.end === 'lost').length, neat = casts.reduce((a, c) => a + (c.neat ?? AVERAGE), 0) / (casts.length || 1);
+  return sureOf(day, neat, place) - had > left;
 }

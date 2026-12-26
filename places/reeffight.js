@@ -4,7 +4,7 @@ import { clamp, wrap } from '../js/strait.js';
 import { TIP } from './reef.js';
 
 export const LINE = { limit: 24, clutch: 8, slip: .42, stiff: 9, net: 3.1, tired: .2, rocks: 2.4, warn: .8, near: .55 };       // lb, metres and seconds
-const KIND = { pull: 11.4, dives: .84, tire: 1.4, run: [1.5, 1.3], rest: [1.4, 1.2] };
+const KIND = { pull: 11.4, dives: .84, tire: .7, run: [1.5, 1.3], rest: [1.4, 1.2] };
 export class ReefFight {
   constructor(fish, reef) {
     const r = this.rand = reef.rand; Object.assign(this, { fish, reef, kind: KIND, t: 0, since: 0, tension: 5, stamina: 1, lean: 0, mood: 'rest', left: 1.8 + r() * .5, warn: 0, side: 0, led: 0, result: null, events: [], giving: false, strain: 0, slack: 0, wrong: 0, low: 0, vx: 0, vy: 0, vz: 0, want: 0 });
@@ -17,7 +17,7 @@ export class ReefFight {
   get canNet() { return !this.result && this.dist < LINE.net && this.stamina < LINE.tired; }
   // 0..1 for the gauge. Winding while it goes shows here at once, and the line parts only at the top: never out of the green
   get gauge() { return Math.max(this.tension / LINE.limit, this.wrong > 0 ? .5 + .5 * this.wrong / this.patience : 0); }
-  get patience() { return clamp(2.5 - this.fish.w * .08, 1.3, 2.2); }       // seconds of it that the line will stand
+  get patience() { return clamp(2.5 - this.fish.w * .08, 1.3, 2.2) * (this.grip || 1); }       // seconds of it that the line will stand
   say(type, o = {}) { const f = this.fish; this.events.push({ type, kind: f.kind, w: f.w, x: f.x, z: f.z, ...o }); }
   pick() {
     const f = this.fish, r = this.rand, K = this.kind, p = this.from; this.since = 0;
@@ -39,7 +39,7 @@ export class ReefFight {
     this.stamina = Math.max(0, this.stamina - dt * K.tire * (.006 + .062 * Math.min(1.4, this.tension / 10) * (1 + .9 * Math.max(0, this.led)) / Math.max(1, f.w / 4.5) ** .7));
     const warned = this.since > P.warn + .3; this.strain = this.tension > P.limit * .82 ? this.strain + dt : Math.max(0, this.strain - dt); if (this.strain > .9) return this.finish('snapped');
     this.wrong = wind > .4 && busy && this.tension > P.clutch * .92 && warned ? this.wrong + dt : Math.max(0, this.wrong - dt * 2); if (this.wrong > this.patience) return this.finish('snapped');
-    this.slack = this.tension < .8 ? this.slack + dt : 0; if (this.slack > 2.6 && r() < .4 * dt) return this.finish('slack');
+    this.slack = this.tension < .8 ? this.slack + dt : 0; if (this.slack > 2.6 * (this.grip || 1) && r() < .4 * dt) return this.finish('slack');
     this.low = this.off < .1 && this.t > 1.2 ? this.low + dt * (this.led > .3 ? .5 : 1) : Math.max(0, this.low - dt); if (this.low > P.rocks) return this.finish('rocks');
   }
   // which way across the screen it is going: + is to your right

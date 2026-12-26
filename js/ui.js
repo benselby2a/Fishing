@@ -28,7 +28,7 @@ const DIAL = '<svg class="dial" viewBox="0 0 168 168" aria-hidden="true"><circle
 const SHOW = {      // which parts are out in which mode
   hud: 'aim cast retrieve strike fight land steer', bag: 'aim retrieve', arrows: 'aim steer', pad: 'aim', ring: 'aim steer',      // steer: a boat (places/falmouthplay.js)
   reel: 'retrieve strike fight', twitch: 'retrieve', strike: 'retrieve strike', cue: 'strike',
-  interest: 'retrieve', tension: 'fight land', lean: 'fight', power: 'aim',
+  interest: 'retrieve', tension: 'fight land', lean: 'retrieve fight', power: 'aim',
 };
 
 export function createUI(root) {
@@ -207,13 +207,14 @@ export function createUI(root) {
     },
     // feet: what is left to wind; or words, where that isn't what matters
     far(left, words) { set('left', words ?? left, n => text($('.far'), words ?? T.toGo(n))); },
-    // the arrows over the gauge. way: -1 lean left, 1 right, 0 no need; held: you are doing it
-    lean(way, held) {
-      set('lean', way ? (way < 0 ? 'left' : 'right') + (held ? ' held' : '') : '', s => { const [to = '', on] = s.split(' '); root.dataset.lean = to; root.classList.toggle('leaning', !!on); text($('.lean b'), to ? (on ? T.leanTo.held : T.leanTo[to]) : ''); });
+    // the arrows over the gauge. way: -1 lean left, 1 right, 'both' either will do, 0 no need; held: you are doing it
+    lean(way, held, words = T.leanTo) {
+      const to = way === 'both' ? way : way ? (way < 0 ? 'left' : 'right') : '';
+      set('lean', to && (held ? words.held : words[to]), s => { root.dataset.lean = to; root.classList.toggle('leaning', !!held && !!to); text($('.lean b'), s); });
     },
     fishOut(left, words) { set('out', words ?? left, n => text($('.tension .out'), words ?? T.fishOut(n))); },
-    // which way to twitch to get off a snag: -1 left, 1 right, 0 not snagged
-    snag(way) { set('snag', way || 0, v => { root.dataset.snag = v < 0 ? 'left' : v > 0 ? 'right' : ''; }); },
+    // which way to twitch to get off a snag: -1 left, 1 right, 'both' either will do, 0 not snagged. It lights the buttons, and says so with the same arrows as a lean unless it is only a hint
+    snag(way, hint) { if (!hint) ui.lean(way, false, T.snagged); set('snag', way || 0, v => { root.dataset.snag = v === 'both' ? v : v < 0 ? 'left' : v > 0 ? 'right' : ''; }); },
     setLure(l) {
       const id = idOf(l); if (l?.name) ui.lureName = l.name;
       $('.lurechip .pic').innerHTML = LURE_PICS[id]?.() || ''; text($('.lurechip .name'), T.tackle);
@@ -230,7 +231,7 @@ export function createUI(root) {
     // before each trip: where, with what, and how. o: from advise() in game.js
     showTips(o) {
       const M = T.tips, row = (k, v) => `<div><dt>${k}</dt><dd>${v}</dd></div>`;
-      const s = o.swim, who = (o.fish || []).map(f => `<li class="${f.had ? 'had' : ''}"><b>${esc(f.name)}</b><i>${f.had ? M.had : M.about(f.lb)}</i><span>${esc(f.about)}</span></li>`).join('');
+      const s = o.swim, who = (o.fish || []).map(f => `<li><b>${esc(f.name)}</b><i>${M.about(f.lb)}</i><span>${esc(f.about)}</span></li>`).join('');
       open('tips', o.title || (s ? T.menu.swim : M.title), `<p class="when">${esc(o.place)}. ${esc(o.when)}</p>${s ? `<p class="intro">${esc(s.place)} ${esc(s.sky)} ${M.casts(s.casts, o.kind)}</p>` : ''}${who ? `<h3>${M.who}</h3><ul class="who">${who}</ul>` : ''}<dl>${row(M.where, esc(o.where) + (o.named ? ' <b>' + esc(M.named(o.named)) + '</b>' : ''))}${row(s && !o.title ? M.set : M.lure, `<span class="hotlure"><span class="pic">${(LURE_PICS[o.lure.id]?.() || '').replace(/(id="|url\(#|href="#)/g, '$1tip-')}</span><b>${esc(o.lure.name)}</b></span>${esc(o.how)}`)}${s ? '' : row(M.big, o.big || M.lean)}</dl>
         <div class="acts"><button class="main" data-lure="${o.using ? '' : o.lure.id}">${o.using ? (o.begun ? M.goOn : M.go) : M.use(o.lure.name)}</button>${o.using ? '' : `<button class="how" data-lure="">${M.keep(o.keep)}</button>`}${o.again ? `<button class="how full" data-full-help>${M.full}</button>` : ''}</div>`);
       layer.querySelectorAll('.tips [data-lure]').forEach(b => { b.onclick = () => { const id = b.dataset.lure; if (id) emit('lure', id); else close(); }; });

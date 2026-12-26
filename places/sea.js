@@ -26,7 +26,7 @@ export function createSea(renderer, scene, sky, { box, map, heave = '', uniforms
   }
   const mat = new THREE.ShaderMaterial({ uniforms: U, vertexShader: vert, fragmentShader: frag, defines: { TAPS: 4 }, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
   // fine close to you, coarser and coarser away
-  const N = heave ? 190 : 24, span = i => { const q = (i / N) * 2 - 1; return Math.sign(q) * reach * (.035 * Math.abs(q) + .965 * Math.abs(q) ** 4.2); }, pos = [], idx = [];
+  const N = heave ? 130 : 24, span = i => { const q = (i / N) * 2 - 1; return Math.sign(q) * reach * (.035 * Math.abs(q) + .965 * Math.abs(q) ** 4.2); }, pos = [], idx = [];
   for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) pos.push(span(i), 0, span(j)); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const k = j * (N + 1) + i; idx.push(k, k + N + 1, k + 1, k + 1, k + N + 1, k + N + 2); }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx);
   const mesh = new THREE.Mesh(geo, mat); mesh.layers.set(1); mesh.renderOrder = 10; mesh.frustumCulled = false; scene.add(mesh);

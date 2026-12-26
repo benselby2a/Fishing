@@ -105,7 +105,7 @@ export function createBass(lb, { id = 0, name = '' } = {}) {
   lod.scale.setScalar(length); group.add(lod);
   let t = rand() * 9, tail = 0, turn = 0, mouth = 0, beat = 0;
   return {
-    group, length, name,
+    group, length, name, lip: mouthY(.012),
     // how far to the side the body is bent at s, short of the middle, and how steeply: bassBend in bassdetail.js, for what it wears
     bend(s) { const a = swim.y, k = s - .38, w = .010 + .095 * s * s, p = 6.2 * s - swim.x, l = lie.y * lie.z; return { z: a * w * Math.sin(p) + swim.z * .336 * k * k + l * 1.05 * k * k, slope: a * (w * 6.2 * Math.cos(p) + .19 * s * Math.sin(p)) + swim.z * .672 * k + l * 2.1 * k }; },
     update(dt, { speed = 0, turn: turning = 0, mouth: open = 0, limp = 0, flap = 0 } = {}) {

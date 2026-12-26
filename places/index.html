@@ -21,7 +21,11 @@ window.tallest = function () { var gap = screen.height - innerHeight; return nav
   addEventListener('scroll', function () { if (scrollX || scrollY) scrollTo(0, 0); }); })();
 </script>
 <canvas id="view"></canvas>
-<div id="ui" class="ui"><p class="wait">Getting there</p></div>
-<script type="module" src="places/play.js"></script>
+<div id="ui" class="ui"></div>
+<div id="loading" role="status" aria-live="off">
+  <div class="inner"><img src="favicon.svg" alt="" width="104" height="104"><h1>Christmas Fish Challenge</h1>
+    <div class="bar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"><i></i></div><p class="now"><span>Starting</span><b>0%</b></p><ul></ul><button hidden>Try again</button></div>
+</div>
+<script type="module" src="js/loader.js"></script>
 </body>
 </html>

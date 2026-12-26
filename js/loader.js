@@ -1,11 +1,12 @@
-// The loading screen: downloads everything the game needs, saying what and how much, then starts it and shows each part being made.
-import { FILES, SIZES } from './version.js';
+// The loading screen, for the game and for the places away from the Strait (places/index.html): downloads everything needed, saying what and how much, then starts it and shows each part being made.
+import { FILES, NEEDS, SIZES } from './version.js';
 import { T } from './text.js';
 const L = T.loading, el = document.getElementById('loading'), $ = q => el.querySelector(q), DOWN = .5;      // the share of the bar that is downloading
-const groupOf = f => f.startsWith('lib/') ? 'engine' : /js\/(bass|hand|sleeve|lure|line|tackle|model)/.test(f) ? 'fish'
-  : /js\/(scenery|sky|air|water|wave|tide|mirror|shallow|murk|spray|shaft|snow|frost|rain|weather|tree|plant|grass|island|bridge|terrain|prop|ledge|rock|lying)/.test(f) ? 'scenery' : 'game';
+const away = location.pathname.includes('/places/') ? (await import('../places/which.js')).which().name : '', words = { ...L.steps, ...L.away[away] };
+const groupOf = f => f.startsWith('lib/') ? 'engine' : /js\/(bass|hand|sleeve|lure|line|tackle|model)|places\/(fish|poll|pike[^l]|haul)/.test(f) ? 'fish'
+  : /js\/(scenery|sky|air|water|wave|tide|mirror|shallow|murk|spray|shaft|snow|frost|rain|weather|tree|plant|grass|island|bridge|terrain|prop|ledge|rock|lying)|places\/(\w+view|martinsland|stage|sea|cornwall|birds|boat)\./.test(f) ? 'scenery' : 'game';
 const groups = Object.fromEntries(Object.keys(L.groups).map(g => [g, { got: 0, all: 0, files: [] }]));
-for (const f of Object.keys(FILES)) if (f.startsWith('js/') || f.startsWith('lib/')) { const g = groups[groupOf(f)]; g.files.push(f); g.all += SIZES[f]; }
+for (const f of away ? [...NEEDS.all, ...NEEDS[away]] : Object.keys(FILES).filter(f => f.startsWith('js/') || f.startsWith('lib/'))) { const g = groups[groupOf(f)]; g.files.push(f); g.all += SIZES[f]; }
 const names = Object.keys(groups).filter(g => groups[g].files.length), all = names.reduce((a, g) => a + groups[g].all, 0);
 $('ul').innerHTML = [...names, 'build'].map(g => `<li data-g="${g}"><span>${L.groups[g] || L.build}</span><em></em></li>`).join('');
 const row = g => $(`[data-g=${g}]`);
@@ -32,7 +33,7 @@ function fail(words) { clearTimeout(slow); $('.now span').textContent = words; c
 const STEPS = { scenery: .55, tackle: .74, fish: .84, light: .92 };       // how far along the bar each begins
 window.loading = {
   // says what is about to be made, and waits until that has been drawn
-  async step(name) { row('build').className = 'on'; row('build').lastElementChild.textContent = `${Object.keys(STEPS).indexOf(name) + 1} / ${Object.keys(STEPS).length}`; bar(STEPS[name], L.steps[name]);
+  async step(name) { row('build').className = 'on'; row('build').lastElementChild.textContent = `${Object.keys(STEPS).indexOf(name) + 1} / ${Object.keys(STEPS).length}`; bar(STEPS[name], words[name]);
     await new Promise(done => { const t = setTimeout(done, 120); requestAnimationFrame(() => requestAnimationFrame(() => { clearTimeout(t); done(); })); }); },
   done() { clearTimeout(slow); row('build').className = 'done'; row('build').lastElementChild.textContent = ''; bar(1, L.ready); el.classList.add('gone'); setTimeout(() => el.remove(), 600); },
 };
@@ -40,5 +41,5 @@ const slow = setTimeout(() => { if (shown < DOWN) $('.now span').textContent = L
 try {
   draw(); const queue = names.flatMap(g => groups[g].files);              // the engine first: it is the biggest
   await Promise.all(Array.from({ length: 6 }, async () => { while (queue.length) await retry(queue.shift()); }));
-  await import('./main.js');
+  await import(away ? '../places/play.js' : './main.js');
 } catch (e) { console.error(e); fail(/WebGL/.test(e.message) ? L.noGL : L.failed); }
