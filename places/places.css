@@ -7,16 +7,9 @@
 /* the left thumb's own buttons */
 .extra { width: 168px; height: 176px; } .extra:empty { display: none; } .extra .round { position: absolute; font-size: 15px !important; } .extra .strike { font-size: 18px !important; left: 0; bottom: 84px; } .extra .x-lift:only-child { width: 120px; height: 120px; bottom: 24px; font-size: 21px !important; }
 .extra .x-chase { left: 100px; bottom: 92px; width: 66px; height: 66px; line-height: 1.1; } .extra .glow, .arrows .glow { --metal: var(--warm); --rim: 3px; color: #ffdca6 !important; }
-[data-place=martins] :is(.strike, .twitches)[data-part] { display: none !important; } [data-mode=steer] :is(.go-up, .go-down) { display: none; } [data-mode=steer] .arrows button { width: 92px; height: 92px; top: auto !important; bottom: 0 !important; border-radius: 50% !important; }
+[data-mode=steer] :is(.go-up, .go-down) { display: none; } [data-mode=steer] .arrows button { width: 92px; height: 92px; top: auto !important; bottom: 0 !important; border-radius: 50% !important; }
 [data-mode=steer] .arrows { width: calc(100vw - var(--l) - var(--r)); max-width: 420px; }
 .mine { margin-top: 7px; } .mine i { background: var(--warm); } .mine.low i { background: var(--bad); }
 .lefty .left > .extra { left: auto; right: 0; }
 @media (max-width: 350px) { .chip b { font-size: 16px; } .chip span { font-size: 13px; } }
 @media (max-height: 460px) { .box { max-width: 640px !important; } .box header { padding-top: 10px; } .box ol { gap: 2px; margin-bottom: 10px; font-size: 15px; } }
-/* Guernsey: the ring that closes on Lift as the feathers fall. It meets the edge of the button at the moment to lift */
-.extra .x-drop:only-child, .extra .x-drop.strike { width: 120px; height: 120px; bottom: 54px; font-size: 21px !important; } [data-place=martins] .extra .x-lift { width: 104px; height: 104px; bottom: 72px; font-size: 20px !important; } [data-place=martins] .extra .twitch { width: 62px; height: 62px; }
-.beat { position: absolute; left: 0; bottom: 72px; width: 104px; height: 104px; border-radius: 50%; border: 4px solid var(--warm); pointer-events: none; transform: scale(var(--k, 2)); } .beat[data-now='1'] { border-color: var(--good); box-shadow: 0 0 16px var(--good); } .beat[hidden] { display: none; }
-.row { position: absolute; left: 0; bottom: 182px; width: 104px; display: flex; justify-content: center; gap: 5px; } .row i { width: 11px; height: 11px; border-radius: 50%; background: rgba(9,22,30,.6); box-shadow: 0 0 0 1.5px rgba(245,241,232,.5); } .row i.on { background: var(--good); box-shadow: 0 0 8px var(--good); } .row[hidden] { display: none; }
-.lefty .left > :is(.beat, .row) { left: auto; right: 64px; }
-[data-place=martins] .tension .stamina { display: none; } [data-place=martins] .tension.big .stamina { display: flex; }
-.left.bite .x-lift { background: var(--brass) !important; color: var(--on-brass) !important; text-shadow: none; animation: bite .16s linear infinite; } @keyframes bite { 0%, 100% { transform: translateX(-2px); } 50% { transform: translateX(2px) scale(1.05); } }

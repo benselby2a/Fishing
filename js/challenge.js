@@ -5,14 +5,13 @@ import { SKIES, dayOf, hash, swimOf } from './daily.js';
 import { SCENARIOS, HOME } from './scenarios.js';
 export { dayOf };
 // the first day it moved. Every day before was at the Menai Strait
-export const FROM = '2026-12-26', PLACES = SCENARIOS.filter(s => !s.past).map(s => s.id), FIRST = ['reef', 'menai', 'broads', 'falmouth'];
+export const FROM = '2026-12-26', PLACES = SCENARIOS.map(s => s.id), FIRST = ['reef', 'menai', 'broads', 'falmouth'];
 const number = day => Math.floor((Date.parse(day) - Date.parse(FROM)) / 864e5); export const dayAfter = (day, n = 1) => dayOf(Date.parse(day) + n * 864e5);
 // every four days go round all four places, in an order of their own; and never the same place two days running
 const order = block => { if (!block) return FIRST; const r = mulberry(hash('round ' + block)), l = [...FIRST]; for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; };
 // the last of a round is never moved, so each round can look back at the one before without going further
 const round = block => { const l = [...order(block)]; if (block && l[0] === order(block - 1)[3]) [l[0], l[1]] = [l[1], l[0]]; return l; };
-// Guernsey was mackerel, the first day only
-export const placeOf = day => { const n = number(day); if (!n) return 'martins'; return n >= 0 ? round(Math.floor(n / 4))[n % 4] : HOME; };
+export const placeOf = day => { const n = number(day); return n >= 0 ? round(Math.floor(n / 4))[n % 4] : HOME; };
 export function challengeOf(day = dayOf()) {
   const place = placeOf(day); if (place === HOME) return { ...swimOf(day), place };
   const seed = hash(`${place} ${day}`), r = mulberry(seed), time = ['dawn', 'midday', 'evening'][Math.floor(r() * 3)], skies = SKIES[time], weather = skies[Math.floor(r() * skies.length)];

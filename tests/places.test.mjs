@@ -1,38 +1,9 @@
 // node tests/places.test.mjs : the rules of the places that are not in the game yet. Somebody new does all right; somebody good does a lot better
 import assert from 'node:assert/strict';
-import { BIG, Mackerel, depth, HOOKS } from '../places/martins.js';
 import { Broads, EIGHT, depth as depthB, goodDepth, YOU as B, TIP, CASTS, lies, shore } from '../places/broads.js';
 import { Reef } from '../places/reef.js';
 import { Falmouth, TUNA } from '../places/falmouth.js';
 const N = +process.env.N || 60, DT = .05, mean = a => a.reduce((x, y) => x + y, 0) / (a.length || 1), show = process.env.SHOW, say = (...a) => show && console.log(a.map(x => JSON.stringify(x, (k, v) => typeof v === 'number' ? +v.toFixed(2) : v)).join(' '));
-
-// ---- St Martin's Point: how good, 0..1
-function mackerel(seed, good) {
-  const g = new Mackerel(seed); let lift = 0, held = 0, wait = 0, react = 0, up_ = false; const pro = good > .5, any = i => (i * 53 % 100) / 100; g.saw = {};
-  for (let i = 0; i < 9000 && !g.over; i++) {
-    let wind = 0, up = false, drop = false, lean = 0; const s = g.sounding, q = g.rig;
-    if (g.ready && g.left > 0) { if ((wait += DT) > (pro ? .7 : 2.5)) { wait = 0; held = 0; up_ = false; if (s.s) g.drop(); } }
-    else if (q) {
-      const n = g.on.length; held += DT; if (n >= (pro ? HOOKS : 2) || held > (pro ? 20 : 16) || !s.s && !q.run) up_ = true;
-      if (q.big && !q.swing) { const D = q.big.dive, seen = D && D.t + BIG.warn > (pro ? .4 : 1.0 + 1.6 * any(seed + Math.round(q.big.power * 100))); wind = seen ? 0 : pro ? .75 : .9; lean = seen ? -D.side * (pro ? 1 : any(seed * 7) < .5 ? .6 : 0) : 0; if (g.lets) g.free(); }
-      else if (q.swing) up = pro ? Math.abs(g.swinging - 1) < .1 : g.swinging > .55 + .6 * any(i + seed) && any(i) < .2;
-      else if (q.bite) { if (!q.bite.at) q.bite.at = pro ? .75 : .45 + any(i + seed) * 1.1; up = q.bite.t > q.bite.at; }
-      else if (up_) { const S = q.surge, seen = S && S.t > (pro ? .25 : .6); wind = seen ? pro ? .15 : .4 : .68; lean = seen ? -S.side * (pro ? 1 : .5) : 0; }
-      else if (q.run) { if (s.way !== 'deeper' && (pro || s.way === 'higher')) up = true; }
-      else if (pro && s.way === 'deeper' && s.k < .6) drop = true; else if (pro ? g.phase === null || g.phase > .9 + .15 * any(i) : (lift -= DT) < 0) { lift = .7 + 1.9 * any(i); up = true; } else if (s.way === 'higher') wind = .4;
-    }
-    g.update(DT, { wind, lift: up, drop, lean }); for (const e of g.events.splice(0)) { const k = e.type + (e.why || ''); g.saw[k] = (g.saw[k] || 0) + (e.n && e.type === 'off' ? e.n : 1); }
-  }
-  assert(g.over, 'the time runs out'); assert(g.bag.every(w => w > .2 && w < 15.1)); assert(g.bag.filter(w => w > 4).length <= 1, 'one pollack at most'); return g;
-}
-const cn = [], cg = []; for (let i = 0; i < N; i++) { cn.push(mackerel(i + 1, .2)); cg.push(mackerel(i + 1, 1)); }
-const cs = l => [mean(l.map(g => g.bag.length)), mean(l.map(g => g.weight)), mean(l.map(g => g.strings)), mean(l.map(g => g.full)), l.filter(g => !g.bag.length).length / l.length]; say('mackerel new  fish, lb, casts, full, none', cs(cn)); say('mackerel good', cs(cg)); const saw = l => Object.fromEntries(['bite', 'missed', 'surge', 'offrip', 'offslack', 'offrail', 'clean'].map(k => [k, mean(l.map(g => g.saw[k] || 0))])); say(saw(cn)); say(saw(cg));
-assert(depth(0, 40) > depth(0, 8) && depth(0, -3) === 0); assert(cs(cn)[0] >= 5 && cs(cn)[4] < .1, 'a beginner catches some'); assert(cs(cg)[0] > 1.8 * cs(cn)[0], 'and somebody good far more'); assert(cs(cg)[3] > .5, 'and fills the string');
-
-const met = l => l.filter(g => g.pollack).length / l.length, beat = l => l.filter(g => g.pollack?.how === 'landed').length / Math.max(1, l.filter(g => g.pollack).length); say('pollack met, landed, new then good', [met(cn), beat(cn), met(cg), beat(cg)]); say(cg.concat(cn).map(g => g.pollack?.how));
-assert(met(cn) > .8 && met(cg) > .9, 'the pollack turns up'); assert(beat(cg) > .75 && beat(cn) > .15 && beat(cn) < beat(cg) - .15, 'and can be beaten, more often by somebody good'); assert.equal(new Mackerel(9).due.w, new Mackerel(9).due.w);
-
-{ const g = new Mackerel(3); for (let i = 0; i < 210 / DT && !g.over; i++) { if (g.ready) g.drop(); g.update(DT, { lift: i % 20 === 0 }); } assert(g.over, 'it ends though nobody winds up'); }
 
 // ---- Broads
 function broads(seed, good, opts) {
@@ -102,8 +73,8 @@ say('tuna new', ts(tn)); say('tuna good', ts(tg));
 assert(ts(tn).got > .3 && ts(tg).got > .7, 'most are beaten by somebody good'); assert(ts(tg).took > 90 && ts(tg).took < 330 && ts(tg).took < ts(tn).took); assert(ts(tg).found < 75 && TUNA.limit);
 // ---- the daily challenge, moving between them
 const { challengeOf, dayAfter, placeOf, practiceOf, PLACES, FROM } = await import('../js/challenge.js'), { pointsOf, pointsText, scenarioOf } = await import('../js/scenarios.js');
-{ const n = {}; let day = FROM, was = 'menai'; assert.equal(placeOf(day), 'martins', 'Guernsey first, for mackerel'); assert.equal(placeOf('2026-12-27'), 'menai'); assert.equal(placeOf('2026-12-25'), 'menai'); assert.equal(placeOf('2026-07-01'), 'menai');
-  for (let i = 0; i < 800; i++, day = dayAfter(day)) { const c = challengeOf(day); assert.deepEqual(c, challengeOf(day)); assert.notEqual(c.place, was, day); was = c.place; { const k = was === 'martins' ? 'reef' : was; n[k] = (n[k] || 0) + 1; } assert(c.time && c.weather && c.day === day); } for (const p of PLACES) assert(n[p] === 200, `${p}: ${n[p]}`); }
+{ const n = {}; let day = FROM, was = 'menai'; assert.equal(placeOf(day), 'reef', 'Guernsey first'); assert.equal(placeOf('2026-12-27'), 'menai'); assert.equal(placeOf('2026-12-25'), 'menai'); assert.equal(placeOf('2026-07-01'), 'menai');
+  for (let i = 0; i < 800; i++, day = dayAfter(day)) { const c = challengeOf(day); assert.deepEqual(c, challengeOf(day)); assert.notEqual(c.place, was, day); was = c.place; n[was] = (n[was] || 0) + 1; assert(c.time && c.weather && c.day === day); } for (const p of PLACES) assert(n[p] === 200, `${p}: ${n[p]}`); }
 { const p = practiceOf(FROM), c = challengeOf(FROM); assert.deepEqual([p.place, p.time, p.weather], [c.place, c.time, c.weather]); assert(p.seed !== c.seed && p.practice); }
 assert(pointsOf('falmouth', 90) > pointsOf('falmouth', 100) && pointsOf('falmouth', 0) === 0); assert.equal(pointsText('falmouth', pointsOf('falmouth', 125)).replaceAll('\u00a0', ' '), '2 min 5 s'); assert.equal(pointsText('broads', pointsOf('broads', 5.5)).replaceAll('\u00a0', ' '), '5 lb 8 oz');
 { const dn = [], dg = []; for (let i = 0; i < N; i++) { dn.push(broads(i + 1, 0, { casts: 3, near: 10.5 })); dg.push(broads(i + 1, 1, { casts: 3, near: 10.5 })); } say('daily pike new', bs(dn)); say('daily pike good', bs(dg)); assert(dn.every(g => g.casts <= 3)); assert(bs(dn).none < .3 && bs(dg).none < .12, 'most days bring a pike'); }
