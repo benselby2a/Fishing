@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { BIG, Mackerel, depth, HOOKS } from '../places/martins.js';
 import { Broads, EIGHT, depth as depthB, goodDepth, YOU as B, TIP, CASTS, lies, shore } from '../places/broads.js';
+import { Reef } from '../places/reef.js';
 import { Falmouth, TUNA } from '../places/falmouth.js';
 const N = +process.env.N || 60, DT = .05, mean = a => a.reduce((x, y) => x + y, 0) / (a.length || 1), show = process.env.SHOW, say = (...a) => show && console.log(a.map(x => JSON.stringify(x, (k, v) => typeof v === 'number' ? +v.toFixed(2) : v)).join(' '));
 
@@ -60,6 +61,28 @@ assert(shore(B.x, B.z) > 0 && EIGHT.from > 1 && TIP > 0 && CASTS); assert(bs(bn)
 { const g = new Broads(5), dry = () => { for (const f of g.fish) f.wary = 999; }; dry(); g.cast(0, 26); const at = () => [g.lure.y, ...goodDepth(depthB(g.lure.x, g.lure.z), g.time)]; for (let i = 0; i < 160 && g.lure.advice !== 'faster'; i++) { dry(); g.update(DT, {}); } assert.equal(g.lure.advice, 'faster', 'left alone it sinks'); const y = g.lure.y;
   for (let i = 0; i < 60; i++) { dry(); g.update(DT, { wind: 1.1 }); } assert(g.lure.y < y - .2, 'wound fast it comes up'); for (let i = 0; i < 90 && g.lure && g.lure.advice !== 'slower'; i++) { dry(); g.update(DT, { wind: 1.4 }); } assert.equal(g.lure?.advice, 'slower'); assert(at()[1] < at()[2] && g.interest >= 0 && g.interest <= .6); }
 
+// ---- St Martin's Point, on lures
+function reef(seed, good, opts) {
+  const g = new Reef(seed, { time: ['dawn', 'midday', 'evening'][seed % 3], ...opts }); let r = seed * 77 + 5, wait = 0, seen = '', since = 0, wob = 0; const rnd = () => ((r = (r * 48271) % 2147483647) / 2147483647); g.why = [];
+  for (let i = 0; i < 20000 && !g.over; i++) {
+    let wind = 0, twitch = 0, lean = 0; g.events.length = 0;
+    if (g.ready) { if ((wait += DT) > (good ? 2.5 : 5)) { const s = g.spots(), o = s[Math.floor(rnd() * s.length)], u = g.you; if (o) { wait = 0; g.cast(Math.atan2(o.x - u.x, u.z - o.z) + (rnd() - .5) * (good ? .04 : .16), o.d + (rnd() - .5) * (good ? 1.5 : 6)); } } }
+    else if (g.fight) { const F = g.fight; if (F.result) { g.why.push(F.result); g.finish(); continue; } if (F.canNet) F.net(); else { if (F.at !== F.mood) { F.at = F.mood; F.re = good ? .3 + .2 * rnd() : .6 + 1.1 * rnd(); } const run = F.mood !== 'rest' && F.since > F.re; lean = run && F.side ? -Math.sign(F.right) * (good ? 1 : .6) : 0; wind = run || F.tension > 14 ? 0 : good ? 1.25 : 1.05; } }
+    else if (g.bite) { if (g.bite.t > (good ? .35 : .55) + rnd() * .4) g.strike(); }
+    else { const l = g.lure; if (l.advice !== seen) { if ((since += DT) > (good ? .25 : .7)) { seen = l.advice; since = 0; } } else since = 0; if (i % 14 === 0) wob = (rnd() - .5) * (good ? .15 : .7); wind = { sink: 0, faster: 1.3, slower: .75, stuck: 1.45 }[seen] ?? 1.05; if (wind) wind = Math.max(0, wind + wob); if (seen === 'twitch' && g.t - l.last > (good ? 1 : .5) && rnd() < (good ? .3 : .06) || !good && rnd() < .004) twitch = 1; }
+    g.update(DT, { wind, twitch, lean });
+  }
+  assert(g.over, 'the casts run out'); assert(g.caught.every(f => f.w > 2 && f.w < 19)); return g;
+}
+{ const day = { casts: 3, near: 7.5 }, rn = [], rg = []; for (let i = 0; i < N; i++) { rn.push(reef(i + 1, 0, day)); rg.push(reef(i + 1, 1, day)); } const lb = l => mean(l.map(g => g.caught.reduce((a, f) => a + f.w, 0))), any = (l, n) => l.filter(g => g.caught.length >= n).length / l.length, rs = l => ({ lb: lb(l), one: any(l, 1), two: any(l, 2), three: any(l, 3), why: l.flatMap(g => g.why).filter(w => w !== 'netted').join(' ').slice(0, 160) });
+  say('daily reef new', rs(rn)); say('daily reef good', rs(rg)); assert(any(rn, 1) > .85 && any(rn, 3) < .4, 'most days bring somebody new a fish, few bring three'); assert(lb(rg) > 1.4 * lb(rn), 'and somebody good much more'); const kinds = new Set(rn.concat(rg).flatMap(g => g.caught.map(f => f.kind))); assert.equal(kinds.size, 2, 'both kinds'); }
+{ const u = new Reef(4), s = u.spots(); assert(s.length > 0); for (let i = 0; i < 12000; i++) u.update(DT); assert(u.spots().length > 0, 'the drift never runs out of reefs'); assert.equal(new Reef(9).fish[5].w, new Reef(9).fish[5].w);
+  // a pollack wants an even pace, a bass a twitch
+  const tempt = (kind, o) => { const g = new Reef(4), q = g.spots()[0], v = g.you, f = g.fish.find(f => f.kind === kind); for (const x of g.fish) x.wary = 999; g.cast(Math.atan2(q.x - v.x, v.z - q.z), q.d); for (let i = 0; i < 70; i++) g.update(DT); f.wary = 0; f.state = 'follow'; f.keen = .3; f.x = g.lure.x; f.z = g.lure.z - 1; f.y = g.lure.y; for (let i = 0; i < 60 && g.lure && !g.bite && f.state === 'follow'; i++) g.update(DT, o(i)); return g.bite ? 9 : f.keen; };
+  assert(tempt('pollack', () => ({ wind: 1.1 })) > .35); assert(tempt('pollack', i => ({ wind: i % 16 < 8 ? 1.6 : .4 })) < .3, 'it shies from changes'); assert(tempt('bass', i => ({ wind: 1.1, twitch: i % 26 === 5 ? 1 : 0 })) > .4 && tempt('bass', () => ({ wind: 1.1 })) < .3);
+  // left on the bottom it catches, and a twitch frees it
+  const g = new Reef(4), q = g.spots()[0], v = g.you; for (const f of g.fish) f.wary = 999; g.cast(Math.atan2(q.x - v.x, v.z - q.z), q.d); for (let i = 0; i < 260; i++) g.update(DT); assert.equal(g.lure.advice, 'stuck'); g.update(DT, { twitch: 1 }); assert(!g.lure.stuck); }
+
 // ---- Falmouth
 function tuna(seed, good) {
   const g = new Falmouth(seed); let up = true, call = 0;
@@ -79,8 +102,8 @@ say('tuna new', ts(tn)); say('tuna good', ts(tg));
 assert(ts(tn).got > .3 && ts(tg).got > .7, 'most are beaten by somebody good'); assert(ts(tg).took > 90 && ts(tg).took < 330 && ts(tg).took < ts(tn).took); assert(ts(tg).found < 75 && TUNA.limit);
 // ---- the daily challenge, moving between them
 const { challengeOf, dayAfter, placeOf, practiceOf, PLACES, FROM } = await import('../js/challenge.js'), { pointsOf, pointsText, scenarioOf } = await import('../js/scenarios.js');
-{ const n = {}; let day = FROM, was = 'menai'; assert.equal(placeOf(day), 'martins', 'Guernsey first'); assert.equal(placeOf('2026-12-25'), 'menai'); assert.equal(placeOf('2026-07-01'), 'menai');
-  for (let i = 0; i < 800; i++, day = dayAfter(day)) { const c = challengeOf(day); assert.deepEqual(c, challengeOf(day)); assert.notEqual(c.place, was, day); was = c.place; n[was] = (n[was] || 0) + 1; assert(c.time && c.weather && c.day === day); } for (const p of PLACES) assert(n[p] === 200, `${p}: ${n[p]}`); }
+{ const n = {}; let day = FROM, was = 'menai'; assert.equal(placeOf(day), 'martins', 'Guernsey first, for mackerel'); assert.equal(placeOf('2026-12-27'), 'menai'); assert.equal(placeOf('2026-12-25'), 'menai'); assert.equal(placeOf('2026-07-01'), 'menai');
+  for (let i = 0; i < 800; i++, day = dayAfter(day)) { const c = challengeOf(day); assert.deepEqual(c, challengeOf(day)); assert.notEqual(c.place, was, day); was = c.place; { const k = was === 'martins' ? 'reef' : was; n[k] = (n[k] || 0) + 1; } assert(c.time && c.weather && c.day === day); } for (const p of PLACES) assert(n[p] === 200, `${p}: ${n[p]}`); }
 { const p = practiceOf(FROM), c = challengeOf(FROM); assert.deepEqual([p.place, p.time, p.weather], [c.place, c.time, c.weather]); assert(p.seed !== c.seed && p.practice); }
 assert(pointsOf('falmouth', 90) > pointsOf('falmouth', 100) && pointsOf('falmouth', 0) === 0); assert.equal(pointsText('falmouth', pointsOf('falmouth', 125)).replaceAll('\u00a0', ' '), '2 min 5 s'); assert.equal(pointsText('broads', pointsOf('broads', 5.5)).replaceAll('\u00a0', ' '), '5 lb 8 oz');
 { const dn = [], dg = []; for (let i = 0; i < N; i++) { dn.push(broads(i + 1, 0, { casts: 3, near: 10.5 })); dg.push(broads(i + 1, 1, { casts: 3, near: 10.5 })); } say('daily pike new', bs(dn)); say('daily pike good', bs(dg)); assert(dn.every(g => g.casts <= 3)); assert(bs(dn).none < .3 && bs(dg).none < .12, 'most days bring a pike'); }
