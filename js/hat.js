@@ -5,10 +5,11 @@ import { mulberry } from './strait.js'; import { beardOf } from './beard.js'; im
 
 const up = -1, AT = .335;       // where along the fish it sits
 let hat = null;
-export function wear(bass) {
+// at: how far along from the middle it sits; size: of the hat, to the fish; rise: how much higher or lower than on a bass, all in lengths of the fish
+export function wear(bass, { at = AT, size = 1, rise = 0 } = {}) {
   if (!hat) { const g = make(); g.position.x = -AT; hat = new THREE.Group(); hat.add(g); }
-  bass.group.add(hat); hat.scale.setScalar(bass.length); const beard = bass.name === 'Bearded Matt' ? beardOf(bass.length) : null; if (beard) bass.group.add(beard);
-  return { move() { const { z, slope } = bass.bend(.5 - AT); hat.position.set(AT * bass.length, 0, z * bass.length); hat.rotation.y = slope; if (beard) beard.position.z = bass.bend(.09).z * bass.length; }, off() { hat.removeFromParent(); beard?.removeFromParent(); } };
+  const L = bass.length, own = bass.group.scale; bass.group.add(hat); hat.scale.set(L * size / own.x, L * size / own.y, L * size / own.z); const beard = bass.name === 'Bearded Matt' ? beardOf(bass.length) : null; if (beard) bass.group.add(beard);
+  return { move() { const { z, slope } = bass.bend(.5 - at); hat.position.set(at * L / own.x, rise * L / own.y, z * L / own.z); hat.rotation.y = slope; if (beard) beard.position.z = bass.bend(.09).z * bass.length; }, off() { hat.removeFromParent(); beard?.removeFromParent(); } };
 }
 function make() {
   const g = new THREE.Group(), V = (x, y, z) => new THREE.Vector3(x, y, z), rnd = mulberry(7);

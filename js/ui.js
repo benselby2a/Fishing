@@ -224,7 +224,7 @@ export function createUI(root) {
       b.innerHTML = on ? ICONS.sound : ICONS.mute; b.setAttribute('aria-label', s); b.title = s;
     },
     showLures(list, current) {
-      open('lures', T.lures, choices(list, idOf(current), l => `<span class="pic">${LURE_PICS[l.id]?.() || ''}</span><span class="words"><b>${esc(l.name)}</b><small>${esc(l.tip)}</small><span class="bars">${Object.entries(T.strengths).map(([k, n]) => `<span role="img" aria-label="${T.outOf(l[k], n)}"><i>${n}</i><u>${'<s></s>'.repeat(l[k])}${'<s class="no"></s>'.repeat(5 - l[k])}</u></span>`).join('')}</span><small class="work">${esc(l.how || '')}</small></span>`));
+      open('lures', T.lures, choices(list, idOf(current), l => `<span class="pic">${LURE_PICS[l.id]?.() || ''}</span><span class="words"><b>${esc(l.name)}</b><small>${esc(l.tip)}</small><span class="bars">${Object.entries(T.strengths).filter(([k]) => l[k]).map(([k, n]) => `<span role="img" aria-label="${T.outOf(l[k], n)}"><i>${n}</i><u>${'<s></s>'.repeat(l[k])}${'<s class="no"></s>'.repeat(5 - l[k])}</u></span>`).join('')}</span><small class="work">${esc(l.how || '')}</small></span>`));
       choose('lure');
     },
     // before each trip: where, with what, and how. o: from advise() in game.js
@@ -247,13 +247,13 @@ export function createUI(root) {
     },
     // { count, best, lunkers, last: [{ weight, length, name, lure, spot, when }] }; best is a catch or a weight
     showLog(log = {}) {
-      const best = log.best?.weight ?? log.best, SHOWN = 6, lastOnes = (log.last || log.catches || []).slice(0, SHOWN);
+      const best = log.best?.weight ?? log.best, SHOWN = 6, trips = Object.entries(log.trips || {}), M = T.menu, lastOnes = [...(log.last || log.catches || []), ...trips.flatMap(([, t]) => t.last)].sort((a, b) => (b.when || 0) - (a.when || 0)).slice(0, SHOWN);
       const stat = (v, s) => `<div><b>${v}</b><span>${s}</span></div>`;
-      open('log', T.log, `<div class="stats">${stat(log.count || 0, T.caught)}${stat(best ? lbText(best) : T.none, T.bestFish)}${stat(log.lunkers || 0, T.lunkers)}</div>${rankBar(log.rank)}<div class="angler">${log.angler ? `<p>${esc(T.menu.nameAs(log.angler))}</p>` : `<p>${T.menu.nameNone}</p><button class="how" data-naming>${T.menu.nameAdd}</button>`}</div><button class="how museumdoor" data-museum><b>${MUSEUM.open}</b><small>${MUSEUM.openMore}</small></button>${log.away ? `<p class="away">${T.away(lbText(log.away))}</p>` : ''}
+      open('log', T.log, `<div class="stats">${stat(log.count || 0, T.caught)}${stat(best ? lbText(best) : T.none, T.bestFish)}${stat(log.lunkers || 0, T.lunkers)}</div>${trips.length ? `<ul class="trips">${trips.map(([p, t]) => `<li><b>${M.areaNames[p]}</b><span>${T.tripOf(t.count, M.kinds[t.last[0].kind])}</span><span>${T.bestFish} ${lbText(t.best)}</span></li>`).join('')}</ul>` : ''}${rankBar(log.rank)}<div class="angler">${log.angler ? `<p>${esc(T.menu.nameAs(log.angler))}</p>` : `<p>${T.menu.nameNone}</p><button class="how" data-naming>${T.menu.nameAdd}</button>`}</div><button class="how museumdoor" data-museum><b>${MUSEUM.open}</b><small>${MUSEUM.openMore}</small></button>${log.away ? `<p class="away">${T.away(lbText(log.away))}</p>` : ''}
         ${log.goals ? `<h3>${T.goals(log.goals.filter(g => g.done).length, log.goals.length)}</h3><ul class="goals">${log.goals.map(g => `<li class="${g.done ? 'done' : ''}"><i aria-label="${g.done ? T.done : T.todo}">${g.done ? '✓' : ''}</i><span><b>${esc(g.name)}</b><small>${esc(g.how)}</small></span></li>`).join('')}</ul>` : ''}
         ${log.top?.length > 1 ? `<h3>${T.top}</h3><ol class="top">${log.top.slice(0, SHOWN).map((c, i) => `<li class="${c.weight >= LUNKER ? 'big' : ''}"><span>${i + 1}</span><b>${lbText(c.weight)}</b><small>${esc([c.name, c.when && both(c.when)].filter(Boolean).join('. '))}</small></li>`).join('')}</ol>` : ''}
         ${lastOnes.length ? `<h3>${T.last}</h3><ol>${lastOnes.map(c => `<li class="${c.weight >= LUNKER ? 'big' : ''}"><b>${lbText(c.weight)}</b><span>${c.length ? cm(c.length) + ' cm' : ''}</span>
-          <small>${[c.name, T.lureNames[c.lure] || c.lure, T.spotNames[c.spot] || c.spot].filter(Boolean).map(esc).join(', ')}</small>${c.when ? `<small class="on">${both(c.when)}</small>` : ''}</li>`).join('')}</ol>` : `<p class="empty">${T.empty}</p>`}`);
+          <small>${[c.name || c.kind && M.kinds[c.kind], T.lureNames[c.lure] || c.lure, c.place ? M.areaNames[c.place] : T.spotNames[c.spot] || c.spot].filter(Boolean).map(esc).join(', ')}</small>${c.when ? `<small class="on">${both(c.when)}</small>` : ''}</li>`).join('')}</ol>` : `<p class="empty">${T.empty}</p>`}`);
       fetchPics(); const museum = area => { open('museum', MUSEUM.title, museumPage(log.known, area)); root.querySelectorAll('.exhibit img').forEach(again); $('[data-log]').onclick = () => ui.showLog(log); root.querySelectorAll('[data-region]').forEach(b => { b.onclick = () => { museum(b.dataset.region); $(`[data-region="${b.dataset.region}"]`).focus({ preventScroll: true }); }; }); }; $('[data-museum]').onclick = () => museum();
       const add = $('[data-naming]'); if (add) add.onclick = () => emit('naming');
     },
@@ -269,11 +269,11 @@ export function createUI(root) {
         <p class="weight"><b>${w.lb}</b> lb <b>${w.oz}</b> oz</p>
         <p class="more">${w.kg} kg <i></i> ${n} cm</p>
         ${c.name && c.title ? `<p class="kind">${esc(c.title)}</p>` : ''}
-        <p class="kind"><b>${T.bass}</b> <i>${T.latin}</i></p>
+        <p class="kind"><b>${c.species || T.bass}</b> <i>${c.latin || T.latin}</i></p>
         <dl class="facts">${[[T.card.age, c.age && T.card.years(c.age)], [T.card.lure, c.lure], [T.card.spot, c.spot], [T.card.when, c.tide], [T.card.hooked, c.hooked && `${Math.round(c.hooked * 3.281)} ft`], [T.card.fight, c.fight && T.card.time(c.fight)]]
           .filter(r => r[1]).map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
-        ${!c.best && c.by < 0 && c.by > -1 ? `<p class="off">${T.off(lbText(-c.by))}</p>` : ''}${rankBar(c.rank)}
-        ${n < MIN_CM ? `<p class="rule">${T.small}</p>` : ''}${c.fact ? `<p class="rule fact">${esc(c.fact)}</p>` : ''}
+        ${!c.best && c.by < 0 && c.by > -1 ? `<p class="off">${T.off(lbText(-c.by))}</p>` : ''}${c.species ? '' : rankBar(c.rank)}
+        ${!c.species && n < MIN_CM ? `<p class="rule">${T.small}</p>` : ''}${c.fact ? `<p class="rule fact">${esc(c.fact)}</p>` : ''}
         <div class="pair"><button class="how post" data-post hidden>${ICONS.share}<span>${T.post.button}</span></button><button class="main" disabled>${T.put}</button></div></section>`);
       $('.card .post').onclick = e => emit('post', e.currentTarget);
       const b = $('.card .main');

@@ -35,7 +35,7 @@ export function createPostcard(photo) {
     get ready() { return !!file; },
     async make(c) {
       const mine = ++turn; file = null; words = T.post.words(c);
-      try { const el = drawCard(photo(W, H), c), blob = await new Promise(done => el.toBlob(done, 'image/jpeg', .9)); if (blob && mine === turn) { file = new File([blob], 'my-bass.jpg', { type: 'image/jpeg' }); } } catch (e) { console.warn('no picture', e); }
+      try { const el = drawCard(photo(W, H), c), blob = await new Promise(done => el.toBlob(done, 'image/jpeg', .9)); if (blob && mine === turn) { file = new File([blob], `my-${(c.kind || 'bass').toLowerCase()}.jpg`, { type: 'image/jpeg' }); } } catch (e) { console.warn('no picture', e); }
       return mine === turn && !!file;
     },
     forget() { turn++; file = null; },

@@ -8,7 +8,7 @@ const KIND = { pull: 11.4, dives: .84, tire: 1.0, run: [1.5, 1.3], rest: [1.4, 1
 export class ReefFight {
   constructor(fish, reef) {
     const r = this.rand = reef.rand; Object.assign(this, { fish, reef, kind: KIND, t: 0, since: 0, tension: 5, stamina: 1, lean: 0, mood: 'rest', left: 1.8 + r() * .5, warn: 0, side: 0, led: 0, result: null, events: [], giving: false, strain: 0, slack: 0, wrong: 0, low: 0, vx: 0, vy: 0, vz: 0, want: 0 });
-    this.pull = this.kind.pull * fish.w ** .5; this.line = this.dist;
+    this.pull = this.kind.pull * fish.w ** .5; this.hookedAt = this.line = this.dist;
   }
   get from() { const u = this.reef.you; return { x: u.x, y: -1.6, z: u.z - TIP }; }       // the tip of the rod; down is +
   get dist() { const p = this.from, f = this.fish; return Math.hypot(f.x - p.x, f.y - p.y, f.z - p.z); }

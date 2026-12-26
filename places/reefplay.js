@@ -4,7 +4,6 @@ import { createDepthChart } from '../js/depthchart.js';
 import { GAME } from '../js/gametext.js';
 import { createLure } from '../js/lures.js';
 import { clamp, lerp } from '../js/strait.js';
-import { load, store } from '../js/save.js';
 import { T } from '../js/text.js';
 import { createAim } from './aim.js';
 import { createBirds } from './birds.js';
@@ -14,10 +13,10 @@ import { LINE } from './reeffight.js';
 import { WORDS } from './words.js';
 const W = WORDS.reef, SHORT = 9, LONG = 32, PER_TURN = .95;          // metres of line for one turn of the handle: a bigger reel than on the Menai, for deeper water
 
-export function playReef({ stage, scene, camera, panel, sound, tackle, time, counts = true }) {
+export function playReef({ stage, scene, camera, panel, sound, tackle, time }) {
   const P = stage.place, you = { x: 0, z: 0 }, aiming = createAim({ scene, camera, panel, sound, you, eye: DECK + EYE, near: SHORT, far: LONG, start: 16, y: .3, ahead: -1 }), from = { x: 0, z: 0 };
   let g, castAt = 16, spots = null, due = 0, aim = 0, away = 0, pitch = -.13, crank = 0, lean = 0, swing = 0, bend = 0, fly = 0, held = 0, done = 0, hung = null;
-  const chart = createDepthChart(panel.ui.root.querySelector('.interest > div'), T.depth, { depth: (x, z) => g.depth(x, z), cover: () => ({ d: 9 }) }), target = new THREE.Vector3(), gulls = createBirds(scene, 7, 'gull', 7), lure = createLure('soft'), fish = new Map(); lure.group.scale.setScalar(1.5); scene.add(lure.group);
+  const chart = createDepthChart(panel.ui.root.querySelector('.interest > div'), T.depth, { depth: (x, z) => g.depth(x, z), cover: () => ({ d: 9 }) }), target = new THREE.Vector3(), gulls = createBirds(scene, 7, 'gull', 7), fish = new Map(); let lureId = 'soft', lure = null; const setLure = id => { if (lure && id === lureId) return; if (lure) scene.remove(lure.group); lureId = id; lure = createLure(id); lure.group.scale.setScalar(1.5); scene.add(lure.group); g?.use(id); };
   const model = f => { if (!fish.has(f.id)) { const m = createFish('pollack', lengthOf(f), f.face || f.id + 1, f); scene.add(m.group); fish.set(f.id, m); } return fish.get(f.id); };
   // the reefs, dark under the water
   const c = document.createElement('canvas'); c.width = c.height = 64; { const q = c.getContext('2d'), r = q.createRadialGradient(32, 32, 2, 32, 32, 31); r.addColorStop(0, 'rgba(5,17,18,.9)'); r.addColorStop(.55, 'rgba(5,17,18,.55)'); r.addColorStop(1, 'rgba(5,17,18,0)'); q.fillStyle = r; q.fillRect(0, 0, 64, 64); }
@@ -29,13 +28,14 @@ export function playReef({ stage, scene, camera, panel, sound, tackle, time, cou
       else if (K === 'follow') e.name ? panel.say(...W.by.follow(e.name, e.kind, e.likes), 3) : panel.say(W.follow[e.kind], W.want[e.kind], 3); else if (K === 'left') panel.say(e.name ? W.by.left(e.name) : W.left[e.kind], W.why[e.why], 3); else if (K === 'spat' && e.name) panel.say(W.by.spat(e.name));
       else if (K === 'hit') { sound.play('strike', .8); stage.splash(e.x, e.z, .4); panel.say(W.hit); } else if (K === 'hooked') panel.say(e.name || W.hooked[e.kind], W.first[e.kind], 3);
       else if (K === 'dive') sound.play('twitch', .8); else if (K === 'run') sound.play('splash', .4); else if (K === 'thrash') { stage.splash(e.x, e.z, 1.2); sound.play('bigsplash', .7); }
-      else if (K === 'over') { const got = e.why === 'netted', n = F.fish.name; if (got && n && counts) { const log = load(); log.known[n] = (log.known[n] || 0) + 1; store(log); } sound.play(got ? 'fanfare' : 'snap'); if (got) { stage.splash(e.x, e.z, .8); hung = F.fish; } panel.say(got ? `${n || W.name[e.kind]}: ${weightText(e.w)}` : W.over[e.why], n && !got ? W.free(n) : '', 3.6); done = 3.4; }
+      else if (K === 'over') { const got = e.why === 'netted', n = F.fish.name; sound.play(got ? 'fanfare' : 'snap'); if (got) { stage.splash(e.x, e.z, .8); hung = F.fish; } panel.say(got ? `${n || W.name[e.kind]}: ${weightText(e.w)}` : W.over[e.why], n && !got ? W.free(n) : '', 3.6); done = got ? 1.3 : 3.4; }
       else if (W[K] && typeof W[K] === 'string' && K !== 'twitch') panel.say(W[K]);
     }
   }
   const place = () => { Object.assign(you, g.you); from.x = you.x; from.z = you.z - TIP; P.at.set(g.boat.x, g.boat.z); };
+  setLure(lureId);
   return {
-    start(seed, opts) { for (const m of fish.values()) { scene.remove(m.group); m.dispose(); } fish.clear(); g = new Reef(seed, { time, ...opts }); aim = away = done = fly = held = 0; spots = hung = null; aiming.reset(); place(); }, get rules() { return g; }, title: W,
+    setLure, start(seed, opts) { for (const m of fish.values()) { scene.remove(m.group); m.dispose(); } fish.clear(); g = new Reef(seed, { time, lure: lureId, ...opts }); aim = away = done = fly = held = 0; spots = hung = null; aiming.reset(); place(); }, get rules() { return g; }, title: W,
     update(dt, t) {
       let F = g.fight, twitch = 0; const l = g.lure, turns = panel.wind, wind = turns * PER_TURN; panel.setMode(g.ready || F?.result ? F ? 'cast' : 'aim' : F ? 'fight' : g.bite ? 'strike' : fly ? 'cast' : 'retrieve');
       if (g.ready) {

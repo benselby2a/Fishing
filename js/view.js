@@ -3,7 +3,7 @@ import * as THREE from '../lib/three.module.min.js';
 import { LEDGE_Y, EYE, TIP, clamp, lerp, smooth, wrap } from './strait.js';
 import { LEAP } from './fight.js';
 import { createBass } from './bassmodel.js';
-import { createCues } from './cues.js'; import { createMarks } from './marks.js'; import { wear } from './hat.js';
+import { createCues } from './cues.js'; import { createMarks } from './marks.js'; import { wear } from './hat.js'; import { overMat, photograph } from './matcam.js';
 import { createLure } from './lures.js';
 import { createLedge } from './ledge.js';
 import { createTackle } from './tackle.js';
@@ -112,7 +112,7 @@ export function createView({ scene, camera }) {
     camera.fov = lerp(cam.fov, 50, pose); camera.updateProjectionMatrix();
     camera.rotation.set(cam.pitch + Math.sin(t * 1.1) * .0025 + cam.kick * .05, cam.yaw + Math.sin(t * .7) * .002, Math.sin(t * 43) * cam.kick * .012, 'YXZ');
     camera.position.set(me.x, LEDGE_Y + EYE + Math.sin(t * .9) * .006, me.z);
-    if (matFish) lookAtMat(dt, t);
+    if (matFish) lookAtMat(dt);
     crouch += ((s.mode === 'release' ? 1 : 0) - crouch) * k(s.mode === 'release' ? 5 : 3.2);
     if (crouch > .01 && !matFish) {                     // down by the water to see it go
       if (s.mode === 'release') { if (!knelt) { knelt = true; const c = Math.sin(me.yaw), e = Math.cos(me.yaw); low.set(s.follow.x + c * 1.15, LEDGE_Y + .75, s.follow.z + e * 1.15); } gone.set(s.follow.x, s.follow.y, s.follow.z); }
@@ -154,35 +154,13 @@ export function createView({ scene, camera }) {
     }
     rolling(dt); if (water) showFish(water, dt);
   }
-  function lookAtMat(dt, t) {
-    const m = matFish, len = m.fish.len, seen = .8 * (len / .8) ** .62;       // the camera comes in for a small one, but not all the way: a big fish should look it
-    m.t += dt;
+  const onMat = () => ({ at: matFish.at, yaw: me.yaw + ledge.matYaw, len: matFish.fish.len, big: matFish.fish.w >= 8, t: matFish.t });
+  function lookAtMat(dt) {
+    const m = matFish; m.t += dt;
     const flap = Math.max(0, Math.sin(m.t * 1.3 - 1)) ** 12 + (m.t < .8 ? 1 - m.t / .8 : 0);
-    m.b.update(dt, { speed: 0, turn: 0, mouth: .25 + .2 * Math.sin(m.t * 2.1), limp: 1, flap }); m.hat.move();
-    // fit the fish across the frame, leaving room for the card: below it on a tall screen, to its right on a wide one
-    const tall = aspect < .9, half = Math.tan(camera.fov * Math.PI / 360), across = tall ? 2 * half : 2 * half * aspect;
-    const h = clamp(seen * (tall ? 2.5 : 1.95) / across, .6, tall ? 2.5 : 1.7), yaw = me.yaw + ledge.matYaw, back = h * (tall ? .12 : .3);
-    const cx = Math.cos(yaw), sx = -Math.sin(yaw), bx = Math.sin(yaw), bz = Math.cos(yaw), along = tall ? 0 : h * half * aspect * .36;
-    const shift = tall ? h * half * .52 : 0;          // sideways along the mat, which is down the screen once the camera is rolled
-    // first close along its flank from the head, slowly for a lunker, then back to see it whole
-    const long = m.fish.w >= 8 ? 3 : 1.1, near = 1 - smooth(long * .62, long, m.t), run = lerp(-.3, m.fish.w >= 8 ? .16 : -.2, smooth(0, long * .85, m.t)) * len;
-    const H = lerp(h, clamp(len * .62, .3, .55), near), B = lerp(back, H * .55, near), A = lerp(along + shift, run, near);
-    tmp.set(m.at.x + bx * B + cx * A, m.at.y + H, m.at.z + bz * B + sx * A);
-    camera.position.lerp(tmp, pose);
-    camera.rotation.set(lerp(camera.rotation.x, -Math.atan2(H, B), pose), camera.rotation.y + wrap(yaw - camera.rotation.y) * pose, tall ? pose * Math.PI / 2 : 0, 'YXZ');
+    m.b.update(dt, { speed: 0, turn: 0, mouth: .25 + .2 * Math.sin(m.t * 2.1), limp: 1, flap }); m.hat.move(); overMat(camera, onMat(), aspect, pose);
   }
-  // aims a camera of its own at the fish on the mat, whole, for a picture: the fish runs down it in the upper part, with room for words below
-  const lens = new THREE.PerspectiveCamera(40, .8, .02, 60);
-  function photograph(renderer, w, h) {
-    const m = matFish, len = m.fish.len, half = Math.tan(20 * Math.PI / 180), H = clamp(len * 1.85, .7, 2.2) / (2 * half), yaw = me.yaw + ledge.matYaw, cx = Math.cos(yaw), sx = -Math.sin(yaw), A = H * half * .24;
-    lens.aspect = w / h; lens.updateProjectionMatrix(); lens.position.set(m.at.x + cx * A, m.at.y + H, m.at.z + sx * A); lens.rotation.set(-Math.PI / 2, yaw, Math.PI / 2, 'YXZ'); lens.layers.mask = camera.layers.mask; lens.updateMatrixWorld();
-    m.b.update(.016, { speed: 0, turn: 0, mouth: .2, limp: 1, flap: 0 }); m.hat.move();
-    const size = renderer.getSize(new THREE.Vector2()), ratio = renderer.getPixelRatio(), out = document.createElement('canvas'); out.width = w; out.height = h; tackle.setVisible(false);
-    const light = renderer.toneMappingExposure; renderer.toneMappingExposure *= 1.4;
-    try { renderer.setPixelRatio(1); renderer.setSize(w, h, false); renderer.render(scene, lens); out.getContext('2d').drawImage(renderer.domElement, 0, 0); }
-    finally { renderer.toneMappingExposure = light; tackle.setVisible(!pose); renderer.setPixelRatio(ratio); renderer.setSize(size.x, size.y, false); renderer.render(scene, camera); }
-    return out;
-  }
+  function photo(renderer, w, h) { matFish.b.update(.016, { speed: 0, turn: 0, mouth: .2, limp: 1, flap: 0 }); matFish.hat.move(); return photograph(renderer, scene, camera, onMat(), w, h, tackle, !pose); }
   // where a place in the world is on the screen, in pixels
   function screen(x, y, z) { tmp.set(x, y, z).project(camera); return [(tmp.x + 1) / 2 * innerWidth, (1 - tmp.y) / 2 * tall()]; }
   // the first bass takes a second to make, and its shaders longer: do it while the title is up, not when one swims by
@@ -190,6 +168,6 @@ export function createView({ scene, camera }) {
     const b = createBass(3); b.update(.016, { speed: 0, turn: 0, mouth: 0, limp: 1, flap: 0 }); b.group.position.set(me.x, -40, me.z); scene.add(b.group); const hat = wear(b);
     renderer.compile(scene, camera); hat.off(); b.group.removeFromParent(); b.dispose();
   }
-  return { surface, warm, photograph, shade, screen, tackle, me, cam, setLure, resize, stand, from, putOnMat, clearMat, update, kick: v => { cam.kick = v; },
+  return { surface, warm, photograph: photo, shade, screen, tackle, me, cam, setLure, resize, stand, from, putOnMat, clearMat, update, kick: v => { cam.kick = v; },
     set hand(h) { tackle.hand = h; }, get tip() { return tackle.tip; }, get rod() { return tackle.middle; }, get settled() { return pose < .05; }, forget() { unhat(); for (const b of bass.values()) { scene.remove(b.group); b.dispose(); } bass.clear(); rolls.clear(); } };
 }

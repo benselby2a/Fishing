@@ -13,14 +13,16 @@ export const CASTS = 6, TIP = 2.2, HOME = 4.2, DRIFT = { speed: .24, far: 75 }; 
 // where you stand, from the middle of the boat, in the world
 export const STAND = { x: -.35, z: -.79 };
 export const LURE = { sink: 1.6, hold: .95, rise: .8, speed: [.65, 1.55], steady: .36, beat: [.8, 2.6], notice: 8, named: 2.4, rate: .045, up: .3, high: .8, warm: .1, cool: .1 };       // hold: the winding speed that keeps it level
+// the other lures, where they differ from the sandeel. A free trip can use any of them; the challenge is always the first
+export const LURES = { soft: {}, shad: { sink: 1.25, hold: .72, speed: [.5, 1.2], notice: 8.6 }, metal: { sink: 2.3, hold: 1.15, speed: [.9, 1.8], notice: 9.2 } };
 const EVERY = 13;        // metres of drift from one reef to the next
 export const wants = f => f.name ? 1.02 : clamp(.56 + .034 * f.w, .64, .96);
 export const weightText = w => { const oz = Math.round(w * 16); return `${Math.floor(oz / 16)} lb ${oz % 16} oz`; };
 export const lengthOf = f => .345 * Math.cbrt(f.w);
 
 export class Reef {
-  constructor(seed = 1, { time = 'dawn', casts = CASTS, near = LURE.notice, day = null } = {}) {
-    const r = this.rand = mulberry(seed); Object.assign(this, { time, most: casts, near, day, sure: false, made: [], t: 0, casts: 0, events: [], caught: [], named: [], landed: [], lure: null, bite: null, fight: null, over: false }); this.way = r() < .5 ? -1 : 1; this.boat = { x: MID, z: OFF };
+  constructor(seed = 1, { time = 'dawn', casts = CASTS, near = null, day = null, lure = null } = {}) {
+    this.fixed = near; this.use(lure || 'soft'); const r = this.rand = mulberry(seed); Object.assign(this, { time, most: casts, day, sure: false, made: [], t: 0, casts: 0, events: [], caught: [], named: [], landed: [], lure: null, bite: null, fight: null, over: false }); this.way = r() < .5 ? -1 : 1; this.boat = { x: MID, z: OFF };
     // reefs all along the drift, both ways, each with fish of its own: pollack low down beside it, bass over the top of the shallow ones
     this.reefs = []; this.fish = []; const from = Math.ceil((DRIFT.far + 40) / EVERY); for (let i = -from; i <= from; i++) this.reefs.push({ x: MID + (i + (r() - .5) * .45) * EVERY, z: OFF - 11.5 - 11 * ((i & 1) ? .1 + .35 * r() : .55 + .45 * r()), r: 3.8 + r() * 2.4, up: 2.4 + r() * 5, flat: .08 + r() * .75, spur: { a: r() * 6.28, d: 3.5 + r() * 4, r: 1.6 + r() * 2.4, up: r() * 4.5 } }); this.bed = [r() * 6.28, r() * 6.28, .7 + r() * 1.3];
     for (const reef of this.reefs) for (let n = 3 + (r() < .4), i = 0; i < n; i++) {
@@ -32,6 +34,7 @@ export class Reef {
     reefLegendsOf(seed).forEach((p, i) => { const q = next.splice(Math.floor(own() * next.length), 1)[0], f = this.fish.find(f => f.reef === q), a = own() * 6.28, d = q.r * (p.haunt === 'top' ? .25 : .8); Object.assign(f, { kind: p.kind, w: p.w + (own() - .5) * .7, name: p.name, haunt: p.haunt, likes: p.likes, face: p.face, tone: p.tone, stout: p.stout, dx: Math.cos(a) * d, dz: Math.sin(a) * d }); f.x = q.x + f.dx; f.z = q.z + f.dz; });
     for (const f of this.fish) f.y = this.lies(f);
   }
+  use(id) { this.k = { ...LURE, ...LURES[id] }; this.near = this.fixed ?? this.k.notice; }
   say(type, o = {}) { this.events.push({ type, ...o }); }
   get you() { return { x: this.boat.x + STAND.x, z: this.boat.z + STAND.z }; }
   // metres of water: a floor of thirteen or so that rolls, and the reefs standing up from it, pinnacles and tables, each with a spur of its own
@@ -70,19 +73,19 @@ export class Reef {
   }
   working(dt, wind, twitch) {
     const l = this.lure, u = this.you, dx = u.x - l.x, dz = u.z - TIP - l.z, d = Math.hypot(dx, dz) || .01, bed = this.depth(l.x, l.z); l.t += dt; l.pull = Math.max(0, l.pull - dt * 1.8);
-    if (twitch) { const gap = this.t - l.last; l.pull = 1; l.way = twitch; l.last = this.t; l.even = Math.min(l.even, .35); const good = gap > LURE.beat[0]; this.say('twitch', { way: twitch, good }); }
+    if (twitch) { const gap = this.t - l.last; l.pull = 1; l.way = twitch; l.last = this.t; l.even = Math.min(l.even, .35); const good = gap > this.k.beat[0]; this.say('twitch', { way: twitch, good }); }
     // the bottom: rest it on the rocks and it catches. Fast winding or a twitch frees it
     if (l.stuck) { if (twitch || wind > 1.1) { l.free = (l.free || 0) + (twitch ? .5 : dt); if (l.free > .45) { l.stuck = l.free = 0; l.y = Math.max(.3, bed - .7); this.say('free'); } } l.action *= Math.exp(-dt * 2); l.speed = 0; this.advise(l, dt, wind, bed); this.tempting(dt, wind, bed); return; }
     const go = wind + l.pull * .5, side = l.way * l.pull * .5; l.x += (dx / d * go - dz / d * side) * dt; l.z += (dz / d * go + dx / d * side) * dt; l.speed = go; l.h = Math.atan2(dz, dx);
-    l.y = Math.max(.05, l.y + Math.max(-LURE.rise, LURE.sink * (1 - (wind + l.pull * .2) / LURE.hold)) * dt); const floor = Math.max(.1, this.depth(l.x, l.z) - .12); if (l.y >= floor) { l.y = floor; l.rub += dt * (wind > 1.1 ? .2 : 1); if (l.rub > 1.3) { l.stuck = 1; l.rub = 0; this.say('stuck', { x: l.x, z: l.z }); } } else l.rub = Math.max(0, l.rub - dt);
+    l.y = Math.max(.05, l.y + Math.max(-this.k.rise, this.k.sink * (1 - (wind + l.pull * .2) / this.k.hold)) * dt); const floor = Math.max(.1, this.depth(l.x, l.z) - .12); if (l.y >= floor) { l.y = floor; l.rub += dt * (wind > 1.1 ? .2 : 1); if (l.rub > 1.3) { l.stuck = 1; l.rub = 0; this.say('stuck', { x: l.x, z: l.z }); } } else l.rub = Math.max(0, l.rub - dt);
     const [a, z] = this.band(bed), out = Math.max(a - l.y, l.y - z, 0); if (l.y > a - .2) l.sunk = true;
     // how even the winding is: any change of pace shows, once it is under way
-    l.pace += (wind - l.pace) * Math.min(1, dt * 2.2); const jerk = Math.abs(wind - l.pace); l.even = clamp(l.even + (jerk > LURE.steady && l.pace > .5 ? -1.3 : .55) * dt); const [lo, hi] = LURE.speed, pace = l.pace < lo ? smooth(.1, lo, l.pace) : 1 - .8 * smooth(hi, hi * 1.5, l.pace), fit = 1 - .6 * smooth(0, 5, out);
-    l.action += ((l.sunk || l.y > 2.5 ? clamp(.55 * pace + .3 * l.even * pace + .2 * l.pull) : LURE.high * pace) * fit - l.action) * Math.min(1, dt * 1.8); this.advise(l, dt, wind, bed); this.tempting(dt, wind, bed); if (this.sure && !this.bite) this.owe(dt, d); if (this.lure && !this.bite && d < HOME) { const f = this.follower; if (f && f.w < 6.5 && f.keen > .3) return this.take(f); if (f) this.say('left', { kind: f.kind, name: f.name, why: 'boat' }); else this.say('home'); this.end(); }
+    l.pace += (wind - l.pace) * Math.min(1, dt * 2.2); const jerk = Math.abs(wind - l.pace); l.even = clamp(l.even + (jerk > this.k.steady && l.pace > .5 ? -1.3 : .55) * dt); const [lo, hi] = this.k.speed, pace = l.pace < lo ? smooth(.1, lo, l.pace) : 1 - .8 * smooth(hi, hi * 1.5, l.pace), fit = 1 - .6 * smooth(0, 5, out);
+    l.action += ((l.sunk || l.y > 2.5 ? clamp(.55 * pace + .3 * l.even * pace + .2 * l.pull) : this.k.high * pace) * fit - l.action) * Math.min(1, dt * 1.8); this.advise(l, dt, wind, bed); this.tempting(dt, wind, bed); if (this.sure && !this.bite) this.owe(dt, d); if (this.lure && !this.bite && d < HOME) { const f = this.follower; if (f && f.w < 6.5 && f.keen > .3) return this.take(f); if (f) this.say('left', { kind: f.kind, name: f.name, why: 'boat' }); else this.say('home'); this.end(); }
   }
   // the word of advice: what whatever is following wants, or what brings something to follow. Doing it makes them keener
   advise(l, dt, wind, bed) {
-    l.pleased = Math.max(0, l.pleased - dt / 5); const [a, z] = this.band(bed), f = this.follower, [lo, hi] = LURE.speed;
+    l.pleased = Math.max(0, l.pleased - dt / 5); const [a, z] = this.band(bed), f = this.follower, [lo, hi] = this.k.speed;
     const like = f?.likes && PACES[f.likes], now = l.stuck ? 'stuck' : !l.sunk ? 'sink' : l.y > z + .2 || l.pace < lo * .8 ? 'faster' : like && l.pace < like[0] ? 'faster' : like && l.pace > like[1] || !f && l.y < a - .3 || l.pace > hi ? 'slower' : f && l.even < .55 ? 'steady' : 'good';
     if (now !== l.next) { l.next = now; l.held = 0; } l.held += dt; l.told += dt; if (l.next === l.advice || l.held < (now === 'stuck' ? 0 : .25)) return;
     if (l.advice !== 'good' && now === 'good' && l.told > .4 && l.t - l.heeded > 3) { l.heeded = l.t; l.pleased = 1; if (f) f.keen += .1; } l.advice = now; l.told = 0;
@@ -96,10 +99,10 @@ export class Reef {
   tempting(dt, wind, bed) {
     const l = this.lure, r = this.rand, [a, z] = this.band(bed);
     for (const f of this.fish) {
-      if (f.state === 'hold') { if (f.wary || this.follower) continue; const d = Math.hypot(f.x - l.x, f.z - l.z, (f.y - l.y) * LURE.up); if (d > this.near) continue; const rate = LURE.rate * (1 + .5 * l.pleased) * (l.neat > .97 && l.t < 14 ? 1.4 : .85 + .3 * l.neat) * (.02 + l.action ** 2) * (f.name ? LURE.named * smooth(.6, .85, l.action) : f.w > 7 ? 5 * smooth(.6, .9, l.action) : 1) / (1 + (d / (this.near * .55)) ** 4); if (r() < 1 - Math.exp(-rate * dt)) { f.state = 'follow'; f.keen = .16 + r() * .1; l.even = Math.max(l.even, .8); this.say('follow', { kind: f.kind, w: f.w, name: f.name, likes: f.likes }); } continue; }
+      if (f.state === 'hold') { if (f.wary || this.follower) continue; const d = Math.hypot(f.x - l.x, f.z - l.z, (f.y - l.y) * this.k.up); if (d > this.near) continue; const rate = this.k.rate * (1 + .5 * l.pleased) * (l.neat > .97 && l.t < 14 ? 1.4 : .85 + .3 * l.neat) * (.02 + l.action ** 2) * (f.name ? this.k.named * smooth(.6, .85, l.action) : f.w > 7 ? 5 * smooth(.6, .9, l.action) : 1) / (1 + (d / (this.near * .55)) ** 4); if (r() < 1 - Math.exp(-rate * dt)) { f.state = 'follow'; f.keen = .16 + r() * .1; l.even = Math.max(l.even, .8); this.say('follow', { kind: f.kind, w: f.w, name: f.name, likes: f.likes }); } continue; }
       if (f.state !== 'follow') continue; const back = .5 + 1.2 * (1 - f.keen), d = Math.hypot(f.x - l.x, f.z - l.z); this.swim(f, l.x - Math.cos(l.h) * back, l.z - Math.sin(l.h) * back, l.y + .15, d > 2.4 ? 3 : 2.2, dt, 4); f.with = (f.with || 0) + dt;
-      const moving = l.pace > LURE.speed[0] * .7, low = l.y > 1.2; let up;
-      up = !moving ? -LURE.cool : l.even > .45 ? LURE.warm * l.even * (l.pace < LURE.speed[1] * 1.1 ? 1 : .4) : -LURE.cool;
+      const moving = l.pace > this.k.speed[0] * .7, low = l.y > 1.2; let up;
+      up = !moving ? -this.k.cool : l.even > .45 ? this.k.warm * l.even * (l.pace < this.k.speed[1] * 1.1 ? 1 : .4) : -this.k.cool;
       if (f.likes && up > 0) { const [p, q] = PACES[f.likes]; up = l.pace < p * .95 || l.pace > q * 1.05 ? -.05 : up * .55; }       // those with names have a pace of their own
       f.keen += up * (low || up < 0 ? 1 : .55) * dt; if (f.keen <= .06 || d > 10) { this.say('left', { kind: f.kind, name: f.name, why: moving ? 'steady' : 'faster' }); this.leave(f); } else if (f.keen >= wants(f) && d < 2.2) return this.take(f);
     }
@@ -109,5 +112,5 @@ export class Reef {
     if (this.bite) { const f = this.bite.fish; this.bite = null; this.lure = null; f.state = 'hooked'; this.fight = new ReefFight(f, this); this.say('hooked', { kind: f.kind, name: f.name }); return 'hooked'; }
     if (this.lure && this.follower) { const f = this.follower; f.keen -= .25; if (f.keen < .1) this.leave(f, 30); return 'early'; } return 'nothing';
   }
-  finish() { const F = this.fight; if (!F?.result) return null; this.fight = null; const f = F.fish; if (F.result === 'netted') { this.landed.push({ kind: f.kind, w: f.w, name: f.name || '' }); this.caught.push({ kind: f.kind, w: f.w, name: f.name }); if (f.name) this.named.push(f.name); } this.leave(f, 200); this.end(); return { result: F.result, w: f.w, kind: f.kind }; }
+  finish() { const F = this.fight; if (!F?.result) return null; this.fight = null; const f = F.fish; if (F.result === 'netted') { this.landed.push({ kind: f.kind, w: f.w, name: f.name || '', fish: f, t: F.t, from: F.hookedAt }); this.caught.push({ kind: f.kind, w: f.w, name: f.name }); if (f.name) this.named.push(f.name); } this.leave(f, 200); this.end(); return { result: F.result, w: f.w, kind: f.kind }; }
 }

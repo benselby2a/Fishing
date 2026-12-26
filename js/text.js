@@ -1,7 +1,7 @@
 // Every word the player reads in the interface. British, dry, brief. No emoji.
 export const T = {
   name: 'Christmas Bass Challenge',
-  strap: 'Bass, pollack, pike and tuna',
+  strap: 'Bass, pollack and pike',
   times: [
     { id: 'dawn', name: 'Dawn', tide: 'A good flood, running east' },
     { id: 'midday', name: 'Midday', tide: 'Nearly slack. Gentle, and a bit slow' },
@@ -36,7 +36,7 @@ export const T = {
   weight: 'Weight', length: 'Length',
   card: { age: 'Age', years: n => `About ${n} years`, lure: 'Lure', spot: 'Caught at', when: 'When', hooked: 'Hooked at', fight: 'Fight', time: s => s < 60 ? `${Math.round(s)} seconds` : `${Math.floor(s / 60)} min ${Math.round(s % 60)} s` },
 
-  log: 'Logbook', caught: 'Bass caught', bestFish: 'Best', lunkers: 'Lunkers', last: 'Last catches',
+  log: 'Logbook', caught: 'Bass caught', bestFish: 'Best', lunkers: 'Lunkers', last: 'Last catches', tripOf: (n, kind) => `${n} ${kind.toLowerCase()}`,
   empty: 'Nothing yet. The tide will turn.', none: '–',
 
   help: 'How to fish',
@@ -60,7 +60,7 @@ export const T = {
 
   spotShort: { church: 'Church Island', swellies: 'Swellies', bridge: 'Bridge' },
   lureNames: { shad: 'Paddletail shad', surface: 'Surface walker', minnow: 'Shallow minnow', metal: 'Metal spoon', soft: 'Soft sandeel' }, spotNames: { church: 'Church Island', swellies: 'The Swellies', bridge: 'Under the Bridge' },
-  post: { button: 'Post my fish', saved: 'Picture saved', play: 'Fish for yours', dare: 'Three cast daily challenge. Beat that', words: c => `${c.name ? `${c.name}: ` : ''}${c.lb} lb ${c.oz} oz bass${c.spot ? `, ${c.spot}` : ''}.${c.daily ? ' My three cast daily challenge.' : ''} Beat that.` },
+  post: { button: 'Post my fish', saved: 'Picture saved', play: 'Fish for yours', dare: 'Three cast daily challenge. Beat that', words: c => `${c.name ? `${c.name}: ` : ''}${c.lb} lb ${c.oz} oz ${(c.kind || 'bass').toLowerCase()}${c.spot ? `, ${c.spot}` : ''}.${c.daily ? ' My three cast daily challenge.' : ''} Beat that.` },
   loading: {
     groups: { engine: '3D engine', game: 'Game and rules', scenery: 'Water, sky and scenery', fish: 'Fish, rod and lures' },
     getting: { engine: 'Downloading the 3D engine', game: 'Downloading the game', scenery: 'Downloading the scenery', fish: 'Downloading the fish' },

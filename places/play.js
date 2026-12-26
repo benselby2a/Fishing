@@ -11,7 +11,7 @@ import { challengeOf, practiceOf, dayOf, dayAfter, kept, keep, forget } from '..
 import { createBoard } from '../js/board.js';
 import { tall } from '../js/screen.js';
 import { createSettings } from '../js/settings.js';
-import { load } from '../js/save.js'; import { T } from '../js/text.js';
+import { load, recordAway, store } from '../js/save.js'; import { createHaul } from './haul.js'; import { LUNKER } from './haulcard.js'; import { T } from '../js/text.js';
 import { pointsOf, pointsText, scenarioOf } from '../js/scenarios.js';
 const ALL = { reef: () => Promise.all([import('./reef.js'), import('./martinsview.js').then(m => m.buildMartins), import('./reefplay.js').then(m => m.playReef)]), broads: () => Promise.all([import('./broads.js'), import('./broadsview.js').then(m => m.buildBroads), import('./broadsplay.js').then(m => m.playBroads)]),
   falmouth: () => Promise.all([import('./falmouth.js'), import('./falmouthview.js').then(m => m.buildFalmouth), import('./falmouthplay.js').then(m => m.playFalmouth)]), chesil: () => Promise.all([import('./chesilview.js'), import('./chesilview.js').then(m => m.buildChesil), null]) };
@@ -27,26 +27,31 @@ window.fishes = async (names, d = 1, yaw = 0, pitch = -.05) => { const { createF
 if (q.has('look') || !play) look();
 else {
   const root = document.querySelector('#ui'), panel = createPanel({ canvas: renderer.domElement, root, place: name }), { ui } = panel, sound = createSound(), tackle = createTackle({ scene, camera });
-  const game = play({ stage, scene, camera, panel, sound, tackle, time, counts: !today?.practice }), W = WORDS[name]; let t = 3, on = false, state = null, last = 0; sound.setTime(time);
+  const game = play({ stage, scene, camera, panel, sound, tackle, time }), W = WORDS[name], haul = createHaul({ stage, scene, camera, renderer, panel, tackle, sound, name, R, daily: today && !today.practice }); let t = 3, on = false, state = null, last = 0; sound.setTime(time);
   // every fish landed goes up for the all-time tables, whichever sort of trip it is
   const landed = () => name === 'falmouth' ? (game.score() ? [{ kind: 'tuna', points: pointsOf(name, game.score()), w: game.rules.fight.w }] : []) : game.rules.landed;
-  const log = () => { const l = landed(); if (l.length < sent) sent = 0; if (!book || l.length === sent) return; for (const f of l.slice(sent)) book.add({ w: f.w, points: f.points, kind: f.kind, fish: f.name, lure: '', spot: '', scenario: name }); sent = l.length; if (!board) book.send(); };
-  const step = (dt, show = true) => { t += dt; if (on) { state = game.update(dt, t); log(); panel.clear(); closer += ((state.zoom || 0) - closer) * Math.min(1, dt * 2.2); camera.fov = wide * (1 - closer); camera.updateProjectionMatrix(); stand(state.yaw, state.pitch, state.eye); tackle.setVisible(!state.hidden); if (!state.hidden) tackle.update(dt, { aspect: camera.aspect, fovScale: Math.tan(camera.fov * Math.PI / 360) / Math.tan(wide * Math.PI / 360), ...state }); if (game.over) { on = false; quiet(); panel.setMode('title'); finish(); } } if (show) stage.update(dt, t); else stage.place.update?.(dt, t, camera); };
-  const quiet = () => { sound.reel(0); sound.drag(0); }, D = WORDS.daily, P = WORDS.practice, book = today?.practice ? null : createBoard(), board = today ? book : null; let sent = 0; let held = false, leaving = false, seed = 0;
+  const log = () => {
+    const l = landed(); if (l.length < sent) sent = 0; if (l.length === sent) return; const f = l.at(-1), lure = lures ? W.lures.find(o => o.id === lureId) : null; sent = l.length; let had = {};
+    if (book) { book.add({ w: f.w, points: f.points, kind: f.kind, fish: f.name, lure: '', spot: '', scenario: name }); if (!board) book.send(); if (haul.has) had = recordAway(load(), name, { ...f, len: R.lengthOf(f.kind === 'pike' ? f.w : f) }, lure.name, f.w >= LUNKER[f.kind]); }
+    if (haul.has && !quick) { quiet(); haul.show(f, { ...had, lure: lure.name, time }); }
+  };
+  const step = (dt, show = true) => { t += dt; if (on && haul.on) { closer *= Math.exp(-dt * 4); camera.fov = wide * (1 - closer); camera.updateProjectionMatrix(); stand(state.yaw, state.pitch, state.eye); tackle.setVisible(false); haul.update(dt, t, facing()); } else if (on) { state = game.update(dt, t); log(); panel.clear(); closer += ((state.zoom || 0) - closer) * Math.min(1, dt * 2.2); camera.fov = wide * (1 - closer); camera.updateProjectionMatrix(); stand(state.yaw, state.pitch, state.eye); tackle.setVisible(!state.hidden); if (!state.hidden) tackle.update(dt, { aspect: camera.aspect, fovScale: Math.tan(camera.fov * Math.PI / 360) / Math.tan(wide * Math.PI / 360), ...state }); if (game.over && !haul.on) { on = false; quiet(); panel.setMode('title'); finish(); } } if (show) stage.update(dt, t); else stage.place.update?.(dt, t, camera); };
+  const quiet = () => { sound.reel(0); sound.drag(0); }, D = WORDS.daily, P = WORDS.practice, book = today?.practice ? null : createBoard(), board = today ? book : null; let sent = 0, quick = false, lureId = W.lures?.[0].id; const lures = W.lures, choosing = !!lures && !today, facing = () => new THREE.Euler().setFromQuaternion(camera.getWorldQuaternion(new THREE.Quaternion()), 'YXZ').y; let held = false, leaving = false, seed = 0;
   // to the main menu. It says so at once, and stops drawing and gives the graphics memory back first, or a phone can sit on the old picture for a long while. If the menu never comes, there is something to press
   const menu = () => {
-    if (leaving) return; leaving = true; on = false; quiet(); panel.card(null); const wait = document.createElement('p'); wait.className = 'wait leaving'; wait.textContent = WORDS.leaving; root.append(wait);
+    if (leaving) return; leaving = true; on = false; quiet(); haul.skip(); panel.card(null); const wait = document.createElement('p'); wait.className = 'wait leaving'; wait.textContent = WORDS.leaving; root.append(wait);
     setTimeout(() => { location.assign('index.html'); renderer.forceContextLoss(); }, 60); setTimeout(() => { wait.remove(); leaving = false; panel.card({ title: WORDS.stuck, rows: [WORDS.stuckWhy], button: WORDS.menu }, menu); }, 15e3);
   }, more = [[WORDS.menu, menu]];
   const begin = () => { sound.start(); panel.input.askMotion(); panel.card(null); game.start(today ? today.seed : seed, today?.opts); on = true; };
   // each trip has water of its own, except the day's; the card says what is in it
-  const intro = () => { seed = today ? today.seed : Math.floor(Math.random() * 1e9); game.start(seed, today?.opts); panel.card({ ...locals(name, game.rules, { today, time, sky, had: Object.keys(load().known || {}) }), button: T.tips.go, more }, begin); };
+  const intro = () => { seed = today ? today.seed : Math.floor(Math.random() * 1e9); game.start(seed, today?.opts); panel.card({ ...locals(name, game.rules, { today, time, sky, lure: lures?.find(l => l.id === lureId), had: Object.keys(load().known || {}) }), button: T.tips.go, more }, begin); };
   // the Menu button stops everything, and shows the same card as in the main game. So does ?, with how to play
   const wait = is => { held = is; quiet(); sound.hush(is); }, pause = () => { if (on && !held) ui.showPause(settings, WORDS.leave.lose); };
   const hands = () => { tackle.hand = settings.hand; root.classList.toggle('lefty', settings.hand === 'left'); }; hands();
   ui.on('panel', wait); ui.on('leave', menu); ui.on('set', (k, v) => { if (!settings.set(k, v)) return; hands(); if (k === 'graphics') { size(); stage.setQuality(v === 'low' ? 0 : touch ? 0 : 1); } });
   ui.advice = () => { if (on && !held) { wait(true); panel.card({ title: W.title, sub: W.sub, rows: W.how, button: WORDS.leave.on }, () => { panel.card(null); wait(false); }); } return true; };
-  panel.input.on('button', b => { if (b === 'menu') pause(); if (b === 'sound') { sound.mute(!sound.muted); ui.setSound(!sound.muted); } }); ui.setSound(!sound.muted);
+  panel.input.on('button', b => { if (b === 'menu') pause(); if (b === 'lures' && choosing && on && !held && game.rules.ready) ui.showLures(lures, lureId); if (b === 'sound') { sound.mute(!sound.muted); ui.setSound(!sound.muted); } }); ui.setSound(!sound.muted);
+  if (choosing) { root.dataset.lures = ''; const use = id => { lureId = id; ui.setLure(lures.find(l => l.id === id)); game.setLure(id); }; use(lureId); ui.on('lure', use); }
   // the end. The day's challenge goes on the board; anything else is just for you
   const finish = () => {
     if (!board) return panel.card({ ...game.result(), sub: today ? P.done : W.title, button: WORDS.again, more }, intro);
@@ -65,8 +70,8 @@ else {
   // for pictures and tests: begin(seed) starts; run(seconds, what is done, what is pressed each time) goes on without drawing; shoot() draws.
   // done: wind, slow, left, right and the buttons' names are held throughout; cast, strike and a twitch happen once
   const drive = panel.drive, side = l => l.includes('right') - l.includes('left');
-  Object.assign(window, { game, panel, tackle, begin(seed = 1) { hold = true; panel.card(null); game.start(seed, today?.opts); on = true; }, shoot: draw,
-    run(secs, done = [], each) { hold = true; const way = side(done); Object.assign(drive, { wind: done.includes('wind') ? 1.3 : done.includes('slow') ? .65 : 0, x: way, lean: way, held: done }); if (done.includes('cast')) panel.press('flick', { power: .5 }); if (way) panel.press('twitch', { way }); for (const id of done) if (!['wind', 'slow', 'cast', 'left', 'right'].includes(id)) panel.press(id, true);
+  Object.assign(window, { game, panel, tackle, haul, begin(seed = 1) { hold = true; panel.card(null); game.start(seed, today?.opts); on = true; }, shoot: draw,
+    run(secs, done = [], each) { hold = true; quick = !done.includes('keep'); if (quick) haul.skip(); const way = side(done); Object.assign(drive, { wind: done.includes('wind') ? 1.3 : done.includes('slow') ? .65 : 0, x: way, lean: way, held: done }); if (done.includes('cast')) panel.press('flick', { power: .5 }); if (way) panel.press('twitch', { way }); for (const id of done) if (!['wind', 'slow', 'cast', 'left', 'right', 'keep'].includes(id)) panel.press(id, true);
       for (let i = 0, n = Math.round(secs / .04); i < n; i++) { each?.(game.rules, panel, i); step(.04, i > n - 3); } return on; } });
 }
 addEventListener('pageshow', e => { if (e.persisted) location.reload(); });       // back by the browser's own button: start afresh

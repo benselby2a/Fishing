@@ -18,8 +18,8 @@ const PLACES = {
   },
   falmouth: (g, W) => ({ who: [{ name: W.fish, size: g.set ? T.tips.about(g.set) : W.sizes, about: W.habits }], where: W.where }),
 };
-export function locals(name, g, { today = null, time, sky, had = [] }) {
+export function locals(name, g, { today = null, time, sky, had = [], lure = null }) {
   const W = WORDS[name], L = WORDS.locals, M = T.tips, { who, where } = PLACES[name](g, W, had), kind = today && (today.practice ? WORDS.practice : WORDS.daily);
   return { title: kind ? kind.title : M.title, when: `${W.title}. ${T.menu.skies[time]?.[sky] || ''}`, intro: today ? `${today.practice ? WORDS.practice.why + '. ' : ''}${WORDS.daily.rule[name]}` : W.casts || '', whoTitle: M.who, who,
-    rows: [[M.where, where], W.lure ? [M.lure, W.tell_, W.lure, W.lureName || T.lureNames[W.lure]] : [L.how, W.tell_], [M.big, W.big]] };
+    rows: [[M.where, where], lure ? [M.lure, lure.how, lure.id, lure.name] : [L.how, W.tell_], [M.big, W.big]] };
 }

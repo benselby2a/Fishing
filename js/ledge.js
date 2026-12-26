@@ -9,19 +9,20 @@ import { ball, canvasTexture, cushion, lathe, noise, normalTexture, Parts, parts
 
 export const RULE = { nose: -.52, z: .165 };     // on the mat: where 0 is, and how far down the rule lies
 const n1 = noise(2), n2 = noise(13), n3 = noise(29);
-function buildMat() {
-  const { w, d, h } = MAT, W = 2048, H = Math.round(W * d / w), px = W / w, X = m => (m + w / 2) * px, Y = m => (m + d / 2) * px, g0 = RULE.nose, y0 = RULE.z;
+// long: how far its rule goes, in metres; bass: with the size limit and the lunker mark on it
+export function buildMat({ w = MAT.w, long = 1.05, nose = RULE.nose, bass = true } = {}) {
+  const { d, h } = MAT, W = 2048, H = Math.round(W * d / w), px = W / w, X = m => (m + w / 2) * px, Y = m => (m + d / 2) * px, g0 = nose, y0 = RULE.z;
   const map = canvasTexture(W, H, (c) => {
     c.fillStyle = '#25343a'; c.fillRect(0, 0, W, H); const r = mulberry(3);
     for (let i = 0; i < 2600; i++) { c.fillStyle = r() < .5 ? 'rgba(12,18,20,.10)' : 'rgba(120,150,150,.05)'; const q = 4 + r() * 40; c.beginPath(); c.ellipse(r() * W, r() * H, q, q * (.3 + r() * .5), r() * 3, 0, 7); c.fill(); }
-    c.fillStyle = '#e4e6dc'; c.fillRect(X(g0) - 22, Y(y0 - .012), (.012 + 1.08) * px, .052 * px); c.fillStyle = '#14191b'; c.textAlign = 'center'; c.textBaseline = 'middle';
-    for (let q = 0; q <= 1050; q += 1) { const x = X(g0 + q / 1000); if (q % 5) continue; const l = q % 100 === 0 ? .016 : q % 50 === 0 ? .0135 : q % 10 === 0 ? .010 : .0055; c.fillRect(x - (q % 100 ? .9 : 1.8), Y(y0 - .012), q % 100 ? 1.8 : 3.6, l * px); }
-    c.font = `700 ${Math.round(.0115 * px)}px Arial, Helvetica, sans-serif`; for (let q = 5; q <= 105; q += 5) c.fillText(q, X(g0 + q / 100), Y(y0 + .0105));
-    for (let q = 0; q <= 41 * 4; q++) { const x = X(g0 + q * .0254 / 4), l = q % 4 === 0 ? .010 : q % 2 ? .004 : .0065; c.fillRect(x - .9, Y(y0 + .040) - l * px, 1.8, l * px); }
-    c.font = `600 ${Math.round(.0085 * px)}px Arial, Helvetica, sans-serif`; for (let q = 1; q <= 41; q++) c.fillText(q, X(g0 + q * .0254), Y(y0 + .0245)); c.font = `600 ${Math.round(.007 * px)}px Arial, Helvetica, sans-serif`; c.fillText('cm', X(g0) + 26, Y(y0 + .0065)); c.fillText('in', X(g0) + 22, Y(y0 + .0245));
+    c.fillStyle = '#e4e6dc'; c.fillRect(X(g0) - 22, Y(y0 - .012), (.012 + long + .03) * px, .052 * px); c.fillStyle = '#14191b'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    for (let q = 0; q <= long * 1000; q += 1) { const x = X(g0 + q / 1000); if (q % 5) continue; const l = q % 100 === 0 ? .016 : q % 50 === 0 ? .0135 : q % 10 === 0 ? .010 : .0055; c.fillRect(x - (q % 100 ? .9 : 1.8), Y(y0 - .012), q % 100 ? 1.8 : 3.6, l * px); }
+    c.font = `700 ${Math.round(.0115 * px)}px Arial, Helvetica, sans-serif`; for (let q = 5; q <= long * 100; q += 5) c.fillText(q, X(g0 + q / 100), Y(y0 + .0105));
+    for (let q = 0; q <= Math.floor(long / .0254) * 4; q++) { const x = X(g0 + q * .0254 / 4), l = q % 4 === 0 ? .010 : q % 2 ? .004 : .0065; c.fillRect(x - .9, Y(y0 + .040) - l * px, 1.8, l * px); }
+    c.font = `600 ${Math.round(.0085 * px)}px Arial, Helvetica, sans-serif`; for (let q = 1; q <= Math.floor(long / .0254); q++) c.fillText(q, X(g0 + q * .0254), Y(y0 + .0245)); c.font = `600 ${Math.round(.007 * px)}px Arial, Helvetica, sans-serif`; c.fillText('cm', X(g0) + 26, Y(y0 + .0065)); c.fillText('in', X(g0) + 22, Y(y0 + .0245));
     // the legal limit, and what we are here for
     const flag = (cm, text, col, ink) => { const x = X(g0 + cm / 100); c.fillStyle = col; c.fillRect(x - 2.5, Y(y0 - .034), 5, .074 * px); c.font = `700 ${Math.round(.0098 * px)}px Arial, Helvetica, sans-serif`; const tw = c.measureText(text).width + 20; c.fillRect(x, Y(y0 - .034), tw, .0165 * px); c.fillStyle = ink; c.textAlign = 'left'; c.fillText(text, x + 10, Y(y0 - .0252)); c.textAlign = 'center'; };
-    flag(42, '42 cm  LEGAL MINIMUM', '#b8352a', '#fff'); flag(70, '70 cm  LUNKER', '#d9a02c', '#1a1a14');
+    if (bass) flag(42, '42 cm  LEGAL MINIMUM', '#b8352a', '#fff'); if (bass) flag(70, '70 cm  LUNKER', '#d9a02c', '#1a1a14');
     for (let i = 0; i < 70; i++) { c.strokeStyle = `rgba(20,26,28,${.05 + r() * .14})`; c.lineWidth = .8 + r() * 1.6; const x = r() * W, y = r() * H, q = r() * 6.28, l = 30 + r() * 170; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + Math.cos(q) * l * .5 + 12, y + Math.sin(q) * l * .5, x + Math.cos(q) * l, y + Math.sin(q) * l); c.stroke(); }
   }); map.anisotropy = 8;
   // water standing on it in beads
@@ -63,11 +64,19 @@ function buildNetting() {
   const m = new THREE.Mesh(geo, murk(new THREE.MeshStandardMaterial({ map, alphaTest: .45, side: THREE.DoubleSide, roughness: .48 }))); m.applyMatrix4(place(-1.30, .02, -.42, 0, 1.12, 0)); m.material.map.anisotropy = 8; return m;
 }
 // soft darkness where things touch the rock; one picture, one mesh. kinds: rectangles with blurred edges
-function shadowPatch(list) {
+export function shadowPatch(list) {
   const map = canvasTexture(128, 128, (g, w) => { const im = g.createImageData(w, w); for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) { const q = Math.hypot(Math.max(0, Math.abs(x / w * 2 - 1) - .5), Math.max(0, Math.abs(y / w * 2 - 1) - .5)) / .5; im.data[(y * w + x) * 4 + 3] = 255 * smooth(1, 0, q) ** 1.3; } g.putImageData(im, 0, 0); });
   const mat = new THREE.MeshBasicMaterial({ map, color: 0, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, opacity: .72 });
   const pos = [], uv = [], idx = []; for (const [x, z, w, d, yaw, y = .004, over] of list) { const N = 8, b = pos.length / 3; for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) { const a = (i / N - .5) * w, c = (j / N - .5) * d, X = x + a * Math.cos(yaw) + c * Math.sin(yaw), Z = z - a * Math.sin(yaw) + c * Math.cos(yaw); pos.push(X, over ? y : height(X, Z) + y, Z); uv.push(i / N, j / N); if (i < N && j < N) { const k = b + j * (N + 1) + i; idx.push(k, k + N + 1, k + 1, k + 1, k + N + 1, k + N + 2); } } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); const m = new THREE.Mesh(g, mat); m.renderOrder = -2; return m;
+}
+// lays a fish (from createBass or createFish) flat on a mat at m: { x, z, h: the top of it, yaw, nose }, its nose to the rule's 0, back away from you. contact: the shadow under it. lb: a heavy one is thicker
+const turn = new THREE.Quaternion(), flatOut = new THREE.Matrix4();
+export function layOn(group, fish, m, contact, lb, nose = RULE.nose) {
+  group.add(fish.group); const L = fish.length, c = Math.cos(m.yaw), s = Math.sin(m.yaw), x = nose + L / 2 + .012 * L, z = RULE.z - .075 - .112 * L;
+  fish.group.position.set(m.x + x * c + z * s, m.h + .0590 * L * lerp(.97, 1.26, smooth(1, 14, lb)) + .003, m.z - x * s + z * c);
+  turn.setFromRotationMatrix(flatOut.makeBasis(V(-1, 0, 0), V(0, 0, -1), V(0, -1, 0))); fish.group.quaternion.setFromAxisAngle(V(0, 1, 0), m.yaw).multiply(turn);
+  contact.visible = true; contact.position.set(fish.group.position.x, m.h + .0025, fish.group.position.z).addScaledVector(V(c, 0, -s), -.04 * L); contact.rotation.y = m.yaw; contact.scale.set(L * 1.06, 1, L); group.updateMatrixWorld(true);
 }
 export function createLedge() {
   const group = new THREE.Group(), rock = buildRock(), weed = createWeed(), life = createShoreLife(), mat = buildMat(), props = new THREE.Mesh(buildProps(), partsMaterial()), net = buildNetting();
@@ -75,15 +84,10 @@ export function createLedge() {
   const under = shadowPatch([[MAT.x, MAT.z, MAT.w * 1.12, MAT.d * 1.28, MAT.yaw], [.98, -1.22, .74, .52, -.42], [.63, -1.17, .16, .16, 0], [-.02, -1.12, .36, .27, .22], [-1.42, -.16, .74, .60, 1.12], [-1.11, -.81, .95, .075, 1.12]]);
   const contact = shadowPatch([[0, 0, 1, .34, 0, 0, true]]); contact.visible = false; contact.material.opacity = .8;
   group.add(rock, weed, life, mat, props, net, under, contact);
-  const matPos = V(MAT.x, MAT.h, MAT.z), matYaw = MAT.yaw, turn = new THREE.Quaternion(), flatOut = new THREE.Matrix4();
+  const matPos = V(MAT.x, MAT.h, MAT.z), matYaw = MAT.yaw;
   return { group, matPos, matYaw,
-    // puts a bass (from createBass) on its side on the mat, its nose to the rule's 0, back away from you. Adds it to the ledge
-    lay(bass) {
-      group.add(bass.group); const L = bass.length, c = Math.cos(matYaw), s = Math.sin(matYaw), x = RULE.nose + L / 2 + .012 * L, z = RULE.z - .075 - .112 * L;
-      bass.group.position.set(MAT.x + x * c + z * s, MAT.h + .0590 * L * lerp(.97, 1.26, smooth(1, 14, (L / .35) ** 3)) + .003, MAT.z - x * s + z * c);
-      turn.setFromRotationMatrix(flatOut.makeBasis(V(-1, 0, 0), V(0, 0, -1), V(0, -1, 0))); bass.group.quaternion.setFromAxisAngle(V(0, 1, 0), matYaw).multiply(turn);
-      contact.visible = true; contact.position.set(bass.group.position.x, MAT.h + .0025, bass.group.position.z).addScaledVector(V(c, 0, -s), -.04 * L); contact.rotation.y = matYaw; contact.scale.set(L * 1.06, 1, L); group.updateMatrixWorld(true);
-    },
+    // puts a bass (from createBass) on its side on the mat. Adds it to the ledge
+    lay(bass) { layOn(group, bass, MAT, contact, (bass.length / .35) ** 3); },
     clear() { contact.visible = false; },
     dispose() { group.traverse(m => { m.geometry?.dispose(); if (m.material) { m.material.map?.dispose(); m.material.normalMap?.dispose(); m.material.dispose(); } }); },
   };
