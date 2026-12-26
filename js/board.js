@@ -49,6 +49,8 @@ export function createBoard(api = API) {
       if (me.waiting.some(e => e.day === day)) return { is: me.name ? 'waiting' : 'name' };
       return me.sent[day] ? { is: 'up', rank: day === dayOf() ? (tables?.day || []).slice(0, 25).findIndex(r => r.name === me.name) + 1 : 0 } : { is: '' };
     },
+    // that day's table, if it is today's and there is getting through
+    rows: day => (day === dayOf() && tables?.day) || [],
     // sends what is waiting. { ok, rank: { day, all } }, or { taken: a free name } or null
     async send() {
       if (sending || !me.name) return null;

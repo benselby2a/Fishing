@@ -90,9 +90,9 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
   function show() {
     if (daily) { daily.count++; if (caught.w > daily.best) { daily.best = caught.w; daily.top = { w: caught.w, lure: lureId, spot: spot.id, fish: caught.name || '', at: Date.now() }; } mark('caught', caught); }
     if (!lesson.on) board?.add({ w: caught.w, lure: lureId, spot: spot.id, scenario: HOME, fish: caught.name || '' });      // goes up by itself if it is your best yet; the day's score when the day is done
-    const known = caught.name, { best, by, goals } = record(log, caught, spot.name, lureId, HOME, lesson.on), lunker = caught.w >= LUNKER;
+    const known = caught.name, { best, by } = record(log, caught, spot.name, lureId, HOME, lesson.on), lunker = caught.w >= LUNKER;
     view.putOnMat(caught); say('', ''); go('catch');
-    ui.showCatch({ weight: caught.w, length: caught.len, title: GAME.title(caught.w), best, by, goals: goals.map(id => GAME.goals[id][0]), rank: rankWords(), lunker, name: known,
+    ui.showCatch({ weight: caught.w, length: caught.len, title: GAME.title(caught.w), best, by, rank: rankWords(), lunker, name: known,
       lure: LURES.find(l => l.id === lureId).name, spot: spot.name, time: water.time, tide: GAME.tide[water.time], hooked: hookedAt, fight: bout, age: ageOf(caught.len), fact: GAME.facts[(log.count - 1) % GAME.facts.length] }); snap(lunker, best); if (lunker) sound.play('fanfare', .8); else sound.play('click', .5);
   }
   // its picture, once the card is up and the camera has settled, so that making it is not felt
@@ -178,7 +178,7 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
     if (board) winning(2);
   }
   // who is winning, for the toast. Starting up can hold the page so long that the first try gives up
-  function winning(tries) { board.load().then(t => { ui.menu.fresh(t, board.name); if (t) { gather(); post(); } else if (tries > 1 && mode === 'title') setTimeout(winning, 1500, tries - 1); else ui.menu.place(true); }); }
+  function winning(tries) { board.load().then(t => { ui.menu.fresh(t, board.name); if (t) { ui.menu.place(); gather(); post(); } else if (tries > 1 && mode === 'title') setTimeout(winning, 1500, tries - 1); else ui.menu.place(true); }); }
   const named = () => ({ ...swim, name: SPOTS.find(s => s.id === swim.spot).name });
   // sends whatever is waiting for the board, and says how you did
   function askOnce() { if (board?.askNow()) ui.menu.askName('', true); }
@@ -222,12 +222,12 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
   ui.advice = () => advise(true);
   // the end of the day: each cast and what came of it. Also from the menu afterwards
   function dayOut(d) {
-    const w = d.best; return { day: d.day, best: w, casts: d.casts, title: GAME.title(w), swim: named(), standing: () => board?.standing(d.day) || {} };
+    const w = d.best; return { day: d.day, best: w, casts: d.casts, title: GAME.title(w), swim: named(), standing: () => board?.standing(d.day) || {}, rows: () => board?.rows(d.day) };
   }
   function finish() { const o = dayOut(daily); go('lost'); fade(() => { menu(); ui.menu.result(o); }); }
   // again: today's score is given up for three new casts
   ui.on('again', () => { if (mode !== 'title' || today(log).left) return; const day = today(log).day; delete log.daily; store(log); board?.restart(day); post(); begin({ mode: 'daily' }); });
-  ui.on('dayout', () => { if (mode !== 'title') return; const c = challengeOf(); ui.menu.result(c.place === HOME ? dayOut(today(log)) : awayOut(c, { standing: () => board?.standing(c.day) || {}, again: () => leaveFor('places/index.html?daily&again') })); });
+  ui.on('dayout', () => { if (mode !== 'title') return; const c = challengeOf(); ui.menu.result(c.place === HOME ? dayOut(today(log)) : awayOut(c, { standing: () => board?.standing(c.day) || {}, rows: () => board?.rows(c.day), again: () => leaveFor('places/index.html?daily&again') })); });
   const tellScores = () => { const o = { tables: board?.tables, name: board?.name, today: board?.removed(today(log).day) ? { ...today(log), best: 0, casts: [] } : today(log), gone: board?.removed(dayOf()), best: board?.removed('all') ? 0 : log.best, places: log.places, waiting: true, tab: 'day', past: d => board.past(d) }; ui.menu.scores(o); (board?.load() || Promise.resolve(null)).then(t => ui.menu.redraw({ tables: t, name: board?.name })); };
   ui.on('scores', tellScores);
   const settingsOut = gone => ui.showPause(settings, false, { name: board?.name, gone: gone === true });

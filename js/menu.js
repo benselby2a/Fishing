@@ -121,7 +121,7 @@ export function createMenu({ root, layer, emit, open, close, esc, lbText, setMod
 // how the day's score is getting on with the high scores. late: the board could not be reached
     place(late) {
       const el = layer.querySelector('[data-up]'); if (!el || !shown || shown.practice) return; const at = shown.standing(), send = layer.querySelector('[data-share]');
-      dayCard.make(shown.day).then(ok => { if (ok && send) send.disabled = false; }); if (!shown.best) return;
+      dayCard.make(shown.day, shown.rows?.()).then(ok => { if (ok && send) send.disabled = false; }); if (!shown.best) return;
       el.innerHTML = at.rank ? M.placed(at.rank) : at.is === 'up' ? M.isUp : at.is === 'waiting' ? (late ? M.upLater : M.goingUp) : at.is === 'name' ? `${M.upNoName}<button class="main" data-naming>${M.nameAdd}</button>` : '';
       const b = el.querySelector('[data-naming]'); if (b) b.onclick = () => emit('naming');
     },

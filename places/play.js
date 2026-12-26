@@ -79,7 +79,7 @@ else {
   const upload = () => board.load().then(() => board.send()).then(r => { if (r?.taken) { board.setName(r.taken); return board.send(); } }).then(() => ui.menu.place(true));
   const scores = () => { const log = load(), all = () => ({ tables: board.tables, name: board.name }); ui.menu.scores({ ...all(), today: todayOf(log), best: log.best, waiting: true, tab: 'day', past: d => board.past(d) }); board.load().then(() => ui.menu.redraw(all())); };
   const again = () => { ending = false; ui.closePanel(); if (today.practice) run = fresh(); else { forget(); board.restart(today.day); board.send(); run = runOf(today); } intro(); };
-  const summary = () => { ending = true; ui.casts(null); ui.menu.result(awayOut({ ...today, run }, today.practice ? { practice: WORDS.practice.done, again } : { standing: () => board.standing(today.day), again, scores })); if (!today.practice) upload(); };
+  const summary = () => { ending = true; ui.casts(null); ui.menu.result(awayOut({ ...today, run }, today.practice ? { practice: WORDS.practice.done, again } : { standing: () => board.standing(today.day), rows: () => board.rows(today.day), again, scores })); if (!today.practice) upload(); };
   ui.on('naming', () => ui.menu.askName('', true, true)); ui.on('name', (s, wrong) => { const n = cleanName(s); if (!n || isRude(n)) return wrong(T.menu.badName); board.setName(n); upload().then(scores); });
   const standing = late => { const s = board.standing(today.day); panel.note(!kept(today)?.points ? '' : s.rank ? D.rank(s.rank) : s.is === 'waiting' && late ? D.up.late : D.up[s.is]); };
   const result = () => {

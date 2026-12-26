@@ -1,4 +1,4 @@
-// The museum in the logbook: a little local history, and the famous bass, pike and pollack in their glass cases, each with a label. The pictures are made by tools/legends.mjs. No three.js here
+// The museum in the logbook: the famous bass, pike and pollack in their glass cases, each with a label. The pictures are made by tools/legends.mjs. No three.js here
 import { FAMOUS, lengthOf } from './bass.js';
 import { PIKES } from '../places/pikelegends.js'; import { REEF_LEGENDS } from '../places/reeflegends.js';
 import { MUSEUM as M } from './museumtext.js';
@@ -25,13 +25,13 @@ export function fetchPics() { for (const f of [...FAMOUS, ...PIKES, ...REEF_LEGE
 // one that doesn't come is asked for again, a little later each time
 export function again(img) { let n = 0; img.addEventListener('error', () => { if (++n < 7) setTimeout(() => { img.src = img.src.split('?')[0] + '?again=' + n; }, 400 * n * n); }); }
 
-// area: whose legends to show (js/scenarios.js). The Strait has its places too
+// area: whose legends to show (js/scenarios.js)
 export function museumPage(known, area = HOME) {
   let n = 0; const no = () => `<small class="no">${M.exhibit(++n)}</small>`;
   const cases = (list, rows) => list.map(f => `<article class="exhibit"><div class="case"><img src="${f.pic}" width="880" height="460" alt=""><b class="plate">${f.name}</b></div>
       <div class="label">${no()}<p>${f.about}</p><dl>${rows.map(k => `<div><dt>${M.labels[k]}</dt><dd>${f[k]}</dd></div>`).join('')}</dl><p class="had ${f.had ? 'yes' : ''}">${f.had ? M.landed(f.had) : M.notYet}</p></div></article>`).join('');
   const rooms = {
-    menai: () => `<h3>${M.strait}</h3>${M.places.map(([name, sub, about]) => `<article class="label">${no()}<h4>${name}</h4><p class="sub">${sub}</p><p>${about}</p></article>`).join('')}<h3>${M.legends}</h3><p class="intro">${M.legendsMore}</p>${cases(legends(known), ['weight', 'age', 'haunt', 'weak', 'when'])}`,
+    menai: () => `<h3>${M.strait}</h3><p class="intro">${M.legendsMore}</p>${cases(legends(known), ['weight', 'age', 'haunt', 'weak', 'when'])}`,
     broads: () => `<h3>${M.broads}</h3><p class="intro">${M.broadsMore}</p>${cases(pikes(known), ['weight', 'age', 'haunt', 'weak'])}`,
     reef: () => `<h3>${M.guernsey}</h3><p class="intro">${M.guernseyMore}</p>${cases(reefs(known), ['weight', 'age', 'haunt', 'weak'])}`,
   };

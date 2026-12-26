@@ -5,16 +5,6 @@ export const GAME = {
   why: { slower: 'Too fast for it. Wind slower.', faster: 'Too slow. Keep it moving.', pause: 'It wanted a pause.', twitch: 'It wanted a twitch.', good: 'So close. Cast tight to cover and try again.', home: 'It ran out of water. Cast further, or work it slower.', snag: 'The lure caught up.' },
   away: (w, most) => `About ${Math.round(w)} lb${most ? ', the biggest you’ve hooked and lost' : ''}.`,
   ranks: ['Beginner', 'Off the mark', 'Angler', 'Regular', 'Lunker hunter', 'Double figures', 'Old hand', 'Legend of the Strait'],
-  // name, and how
-  goals: {
-    first: ['Off the mark', 'Land a bass'], legal: ['Over the limit', 'Land one of 42 cm or more'], five: ['Getting the hang of it', 'Land 5 bass'],
-    spots: ['Knows the Strait', 'Land one at all three spots'], lures: ['Full tackle box', 'Land one on every lure'], proper: ['A proper bass', 'Land a 5 lb bass'],
-    lunker: ['Lunker', 'Land an 8 lb bass. They only take a lure that’s worked well'], fifty: ['Part of the scenery', 'Land 50 bass'], double: ['Double figures', 'Land a 10 lb bass'],
-    charlie: ['Cheeky Charlie', 'About 10 lb. Hangs round the bridge, and can’t leave a shad alone'], jojo: ['Jumping Jojo', 'About 11 lb. Patrols the Swellies. Likes a minnow, and hates being hooked'],
-    paul: ['Tall Paul', 'About 12 lb and very long. Keeps to the bridge. Falls for a metal spoon'], jude: ['Mighty Jude', 'About 13 lb. Under the bridge. Wants a soft sandeel, nicely worked'],
-    trevor: ['Terrible Trevor', 'About 14 lb, scarred and bad-tempered. Under the bridge, after a metal spoon'], louise: ['Fierce Louise', 'About 15 lb. Runs the Swellies. Smashes lures off the top'],
-    ben: ['Big Ben', 'About 18 lb, and the biggest of all. Seen some dawns and evenings at the Swellies, more often by regulars. Takes off the top'],
-  },
   good: 'Good cast', short: 'Dropped short', long: 'Gone long',
   beside: { weed: 'Beside the weed', rock: 'Tight to a rock', pier: 'Tight to the pier' },
   on_: { rock: 'on the rock', pier: 'on the pier', bank: 'on dry land' }, margin: 'close to the bank', openWater: 'open water',
