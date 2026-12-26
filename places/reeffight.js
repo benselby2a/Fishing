@@ -3,7 +3,7 @@
 import { clamp, wrap } from '../js/strait.js';
 import { TIP } from './reef.js';
 
-export const LINE = { limit: 24, clutch: 8, slip: .3, stiff: 9, net: 3.1, tired: .2, rocks: 1.1, warn: .8, near: .55 };       // lb, metres and seconds
+export const LINE = { limit: 24, clutch: 8, slip: .42, stiff: 9, net: 3.1, tired: .2, rocks: 2, warn: .8, near: .55 };       // lb, metres and seconds
 const KIND = { pollack: { pull: 12, dives: .84, tire: 1.0, run: [1.5, 1.3], rest: [1.4, 1.2] }, bass: { pull: 8.8, dives: .12, tire: 1.05, run: [1.3, 1.2], rest: [1.2, 1.3] } };
 export class ReefFight {
   constructor(fish, reef) {
@@ -15,6 +15,9 @@ export class ReefFight {
   get out() { const p = this.from, f = this.fish; return Math.hypot(f.x - p.x, f.z - p.z); }
   get off() { return Math.max(0, this.reef.depth(this.fish.x, this.fish.z) - this.fish.y - .25); }       // metres off the rocks
   get canNet() { return !this.result && this.dist < LINE.net && this.stamina < LINE.tired; }
+  // 0..1 for the gauge. Winding while it goes shows here at once, and the line parts only at the top: never out of the green
+  get gauge() { return Math.max(this.tension / LINE.limit, this.wrong > 0 ? .5 + .5 * this.wrong / this.patience : 0); }
+  get patience() { return clamp(2.5 - this.fish.w * .08, 1.3, 2.2); }       // seconds of it that the line will stand
   say(type, o = {}) { const f = this.fish; this.events.push({ type, kind: f.kind, w: f.w, x: f.x, z: f.z, ...o }); }
   pick() {
     const f = this.fish, r = this.rand, K = this.kind, p = this.from; this.since = 0;
@@ -35,7 +38,7 @@ export class ReefFight {
     f.speed = Math.hypot(this.vx, this.vz, this.vy); const face = this.mood === 'rest' ? Math.atan2(-uz, -ux) : this.want; f.turn = wrap(face - f.h); f.h = wrap(f.h + clamp(f.turn, -4 * dt, 4 * dt));
     this.stamina = Math.max(0, this.stamina - dt * K.tire * (.006 + .062 * Math.min(1.4, this.tension / 10) * (1 + .9 * Math.max(0, this.led)) / Math.max(1, f.w / 4.5) ** .7));
     const warned = this.since > P.warn + .3; this.strain = this.tension > P.limit * .82 ? this.strain + dt : Math.max(0, this.strain - dt); if (this.strain > .9) return this.finish('snapped');
-    this.wrong = wind > .4 && busy && (this.tension > P.clutch * .92 || this.mood === 'thrash') && warned ? this.wrong + dt : Math.max(0, this.wrong - dt * 2); if (this.wrong > .3 && r() < dt * 1.1) return this.finish(this.mood === 'thrash' ? 'threw' : 'snapped');
+    this.wrong = wind > .4 && busy && (this.tension > P.clutch * .92 || this.mood === 'thrash') && warned ? this.wrong + dt : Math.max(0, this.wrong - dt * 2); if (this.wrong > this.patience) return this.finish(this.mood === 'thrash' ? 'threw' : 'snapped');
     this.slack = this.tension < .8 ? this.slack + dt : 0; if (this.slack > 2.6 && r() < .4 * dt) return this.finish('slack');
     this.low = this.off < .1 && this.t > 1.2 ? this.low + dt * (this.led > .3 ? .5 : 1) : Math.max(0, this.low - dt); if (this.low > P.rocks) return this.finish('rocks');
   }

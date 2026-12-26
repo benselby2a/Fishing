@@ -11,7 +11,7 @@ export { DECK, EYE, TIMES, YOU } from './martins.js';
 export const CASTS = 6, TIP = 2.2, HOME = 4.2, DRIFT = { speed: .24, far: 75 };          // HOME: how near the lure comes before it is lifted out
 // where you stand, from the middle of the boat, in the world
 export const STAND = { x: -.35, z: -.79 };
-export const LURE = { sink: 1.6, hold: .95, rise: .8, speed: [.65, 1.55], steady: .36, beat: [.8, 2.6], notice: 6.5 };       // hold: the winding speed that keeps it level
+export const LURE = { sink: 1.6, hold: .95, rise: .8, speed: [.65, 1.55], steady: .36, beat: [.8, 2.6], notice: 8, rate: .045, up: .3, high: .8, warm: .1, cool: .1 };       // hold: the winding speed that keeps it level
 const EVERY = 13;        // metres of drift from one reef to the next
 export const wants = f => (f.kind === 'pollack' ? clamp(.56 + .034 * f.w, .64, .96) : clamp(.56 + .04 * f.w, .64, .96));
 export const weightText = w => { const oz = Math.round(w * 16); return `${Math.floor(oz / 16)} lb ${oz % 16} oz`; };
@@ -21,7 +21,7 @@ export class Reef {
   constructor(seed = 1, { time = 'dawn', casts = CASTS, near = LURE.notice, day = null } = {}) {
     const r = this.rand = mulberry(seed); Object.assign(this, { time, most: casts, near, day, sure: false, made: [], t: 0, casts: 0, events: [], caught: [], lure: null, bite: null, fight: null, over: false }); this.way = r() < .5 ? -1 : 1; this.boat = { x: MID, z: OFF };
     // reefs all along the drift, both ways, each with fish of its own: pollack low down beside it, bass over the top of the shallow ones
-    this.reefs = []; this.fish = []; const from = Math.ceil((DRIFT.far + 40) / EVERY); for (let i = -from; i <= from; i++) this.reefs.push({ x: MID + (i + (r() - .5) * .45) * EVERY, z: OFF - 14 - 17 * ((i & 1) ? .15 + .3 * r() : .6 + .4 * r()), r: 4.6 + r() * 1.8, up: 3.6 + r() * 2.2 });
+    this.reefs = []; this.fish = []; const from = Math.ceil((DRIFT.far + 40) / EVERY); for (let i = -from; i <= from; i++) this.reefs.push({ x: MID + (i + (r() - .5) * .45) * EVERY, z: OFF - 11.5 - 11 * ((i & 1) ? .1 + .35 * r() : .55 + .45 * r()), r: 3.8 + r() * 2.4, up: 2.4 + r() * 5, flat: .08 + r() * .75, spur: { a: r() * 6.28, d: 3.5 + r() * 4, r: 1.6 + r() * 2.4, up: r() * 4.5 } }); this.bed = [r() * 6.28, r() * 6.28, .7 + r() * 1.3];
     for (const reef of this.reefs) for (let n = 3 + (r() < .4), i = 0; i < n; i++) {
       const bass = r() < (time === 'midday' ? .25 : .42), a = r() * 6.28, d = reef.r * (bass ? .5 : .8) * (.5 + r() * .5), big = r();
       this.fish.push({ id: this.fish.length, kind: bass ? 'bass' : 'pollack', w: bass ? 2.2 + 3.2 * r() + 5 * big ** 4 : 2.4 + 3.6 * r() + 11 * big ** 4, reef, dx: Math.cos(a) * d, dz: Math.sin(a) * d, x: reef.x + Math.cos(a) * d, z: reef.z + Math.sin(a) * d, y: 0, h: a, speed: 0, turn: 0, state: 'hold', keen: 0, wary: 0 });
@@ -30,8 +30,8 @@ export class Reef {
   }
   say(type, o = {}) { this.events.push({ type, ...o }); }
   get you() { return { x: this.boat.x + STAND.x, z: this.boat.z + STAND.z }; }
-  // metres of water: a floor of thirteen or so, and the reefs standing up from it
-  depth(x, z) { const d = shore(x, z); if (d <= 0) return 0; let y = 4.6 * smooth(0, 5, d) + 8.4 * (1 - Math.exp(-d / 14)) + .3 * Math.sin(x * .5 + z * .3), up = 0; for (const q of this.reefs) { if (Math.abs(q.x - x) > 9) continue; up = Math.max(up, q.up * (1 - smooth(.3, 1.3, Math.hypot(q.x - x, q.z - z) / q.r))); } return y - up + (up > .3 ? .25 * Math.sin(x * 2.1) * Math.sin(z * 1.7) : 0); }
+  // metres of water: a floor of thirteen or so that rolls, and the reefs standing up from it, pinnacles and tables, each with a spur of its own
+  depth(x, z) { const d = shore(x, z); if (d <= 0) return 0; let y = 4.6 * smooth(0, 5, d) + 8.4 * (1 - Math.exp(-d / 14)) + smooth(4, 14, d) * (this.bed[2] * Math.sin(x * .052 + this.bed[0]) + 1.1 * Math.sin(z * .23 + x * .09 + this.bed[1])) + .3 * Math.sin(x * .5 + z * .3), up = 0; for (const q of this.reefs) { if (Math.abs(q.x - x) > 13) continue; const s = q.spur; up = Math.max(up, q.up * (1 - smooth(q.flat, 1.3, Math.hypot(q.x - x, q.z - z) / q.r)), s.up * (1 - smooth(.1, 1.2, Math.hypot(q.x + Math.cos(s.a) * s.d - x, q.z + Math.sin(s.a) * s.d - z) / s.r))); } return y - up + (up > .3 ? .25 * Math.sin(x * 2.1) * Math.sin(z * 1.7) : 0); }
   // the best depths over a bed that deep: just clear of the rocks, and higher in low light
   band(bed) { const up = this.time === 'midday' ? 0 : .5; return [Math.max(.6, bed - 3.6 - up), Math.max(1.6, bed - .9 - up)]; }
   lies(f) { const bed = this.depth(f.x, f.z); return Math.max(.8, bed - (f.kind === 'bass' ? 2.4 : 1.3)); }
@@ -43,7 +43,7 @@ export class Reef {
   }
   // up to three places to aim for: a little past the reefs within reach, so that the sandeel comes back over them
   spots(most = 38) {
-    const u = this.you; return this.reefs.map(q => { const dx = q.x + this.way * 1.2 - u.x, dz = q.z - u.z, d = Math.hypot(dx, dz), k = (d + 2.6) / d; return { x: u.x + dx * k, z: u.z + dz * k, r: 2.3, d: d + 2.6, a: Math.abs(Math.atan2(dx, -dz)), reef: q }; }).filter(s => s.d > 13 && s.d < most && s.a < .95).sort((a, b) => a.a - b.a).slice(0, 3);
+    const u = this.you; return this.reefs.map(q => { const dx = q.x + this.way * 1.2 - u.x, dz = q.z - u.z, d = Math.hypot(dx, dz), k = (d + 2.6) / d; return { x: u.x + dx * k, z: u.z + dz * k, r: 2.3, d: d + 2.6, a: Math.abs(Math.atan2(dx, -dz)), reef: q }; }).filter(s => s.d > 11 && s.d < most && s.a < .95).sort((a, b) => a.a - b.a).slice(0, 3);
   }
   // a: to your right is +. neat: how good the cast was, 0..1. On a daily challenge (day) it may be owed a bite, by the Menai Strait's own rule (js/daily.js)
   cast(a, d, neat = AVERAGE) {
@@ -73,8 +73,8 @@ export class Reef {
     l.y = Math.max(.05, l.y + Math.max(-LURE.rise, LURE.sink * (1 - (wind + l.pull * .2) / LURE.hold)) * dt); const floor = Math.max(.1, this.depth(l.x, l.z) - .12); if (l.y >= floor) { l.y = floor; l.rub += dt * (wind > 1.1 ? .2 : 1); if (l.rub > 1.3) { l.stuck = 1; l.rub = 0; this.say('stuck', { x: l.x, z: l.z }); } } else l.rub = Math.max(0, l.rub - dt);
     const [a, z] = this.band(bed), out = Math.max(a - l.y, l.y - z, 0); if (l.y > a - .2) l.sunk = true;
     // how even the winding is: any change of pace shows, once it is under way
-    l.pace += (wind - l.pace) * Math.min(1, dt * 2.2); const jerk = Math.abs(wind - l.pace); l.even = clamp(l.even + (jerk > LURE.steady && l.pace > .5 ? -1.3 : .55) * dt); const [lo, hi] = LURE.speed, pace = l.pace < lo ? smooth(.1, lo, l.pace) : 1 - .8 * smooth(hi, hi * 1.5, l.pace), fit = 1 - .75 * smooth(0, 2.2, out);
-    l.action += ((l.sunk ? clamp(.55 * pace + .3 * l.even * pace + .2 * l.pull) : .15) * fit - l.action) * Math.min(1, dt * 1.8); this.advise(l, dt, wind, bed); this.tempting(dt, wind, bed); if (this.sure && !this.bite) this.owe(dt, d); if (this.lure && !this.bite && d < HOME) { const f = this.follower; if (f) this.say('left', { kind: f.kind, why: 'boat' }); else this.say('home'); this.end(); }
+    l.pace += (wind - l.pace) * Math.min(1, dt * 2.2); const jerk = Math.abs(wind - l.pace); l.even = clamp(l.even + (jerk > LURE.steady && l.pace > .5 ? -1.3 : .55) * dt); const [lo, hi] = LURE.speed, pace = l.pace < lo ? smooth(.1, lo, l.pace) : 1 - .8 * smooth(hi, hi * 1.5, l.pace), fit = 1 - .6 * smooth(0, 5, out);
+    l.action += ((l.sunk || l.y > 2.5 ? clamp(.55 * pace + .3 * l.even * pace + .2 * l.pull) : LURE.high * pace) * fit - l.action) * Math.min(1, dt * 1.8); this.advise(l, dt, wind, bed); this.tempting(dt, wind, bed); if (this.sure && !this.bite) this.owe(dt, d); if (this.lure && !this.bite && d < HOME) { const f = this.follower; if (f && f.w < 6.5 && f.keen > .3) return this.take(f); if (f) this.say('left', { kind: f.kind, why: 'boat' }); else this.say('home'); this.end(); }
   }
   // the word of advice: what whatever is following wants, or what brings something to follow. Doing it makes them keener
   advise(l, dt, wind, bed) {
@@ -92,10 +92,10 @@ export class Reef {
   tempting(dt, wind, bed) {
     const l = this.lure, r = this.rand, [a, z] = this.band(bed);
     for (const f of this.fish) {
-      if (f.state === 'hold') { if (f.wary || this.follower || !l.sunk) continue; const d = Math.hypot(f.x - l.x, f.z - l.z, (f.y - l.y) * .7); if (d > this.near) continue; const rate = .065 * (.02 + l.action ** 2) * (f.w > 7 ? 5 * smooth(.6, .9, l.action) : 1) / (1 + (d / (this.near * .55)) ** 4); if (r() < 1 - Math.exp(-rate * dt)) { f.state = 'follow'; f.keen = .16 + r() * .1; l.even = Math.max(l.even, .8); this.say('follow', { kind: f.kind, w: f.w }); } continue; }
+      if (f.state === 'hold') { if (f.wary || this.follower) continue; const d = Math.hypot(f.x - l.x, f.z - l.z, (f.y - l.y) * LURE.up); if (d > this.near) continue; const rate = LURE.rate * (.02 + l.action ** 2) * (f.w > 7 ? 5 * smooth(.6, .9, l.action) : 1) / (1 + (d / (this.near * .55)) ** 4); if (r() < 1 - Math.exp(-rate * dt)) { f.state = 'follow'; f.keen = .16 + r() * .1; l.even = Math.max(l.even, .8); this.say('follow', { kind: f.kind, w: f.w }); } continue; }
       if (f.state !== 'follow') continue; const back = .5 + 1.2 * (1 - f.keen), d = Math.hypot(f.x - l.x, f.z - l.z); this.swim(f, l.x - Math.cos(l.h) * back, l.z - Math.sin(l.h) * back, l.y + .15, d > 2.4 ? 3 : 2.2, dt, 4); f.with = (f.with || 0) + dt;
       const moving = l.pace > LURE.speed[0] * .7, low = l.y > 1.2; let up;
-      if (f.kind === 'pollack') up = !moving ? -.20 : l.even > .55 ? .062 * l.even * (l.pace < LURE.speed[1] * 1.1 ? 1 : .3) : -.2; else up = !moving ? -.12 : this.t - l.last < LURE.beat[1] ? .02 : -.05;
+      if (f.kind === 'pollack') up = !moving ? -LURE.cool : l.even > .45 ? LURE.warm * l.even * (l.pace < LURE.speed[1] * 1.1 ? 1 : .4) : -LURE.cool; else up = !moving ? -.1 : this.t - l.last < LURE.beat[1] ? .06 : .03;
       f.keen += up * (low || up < 0 ? 1 : .55) * dt; if (f.keen <= .06 || d > 10) { this.say('left', { kind: f.kind, why: f.kind === 'bass' ? 'twitch' : moving ? 'steady' : 'faster' }); this.leave(f); } else if (f.keen >= wants(f) && d < 2.2) return this.take(f);
     }
   }

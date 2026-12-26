@@ -11,6 +11,9 @@ export class PikeFight {
   get from() { return { x: YOU.x, z: YOU.z + TIP }; }
   get dist() { return Math.hypot(this.fish.x - this.from.x, this.fish.z - this.from.z); }
   get canNet() { return !this.result && this.dist < PIKE.net && this.stamina < PIKE.tired && this.mood !== 'run'; }
+  // 0..1 for the gauge, as in reeffight.js: winding while it runs or jumps shows at once, and it comes off only at the top
+  get gauge() { return Math.max(this.tension / PIKE.limit, this.wrong > 0 ? .5 + .5 * this.wrong / this.patience : 0); }
+  get patience() { return clamp(2.3 - this.fish.w * .04, 1.1, 2.1) * (this.mood === 'walk' ? .75 : 1); }
   say(type, o = {}) { this.events.push({ type, w: this.fish.w, x: this.fish.x, z: this.fish.z, ...o }); }
   pick(mood) {
     const f = this.fish, r = this.rand, away = Math.atan2(f.z - this.from.z, f.x - this.from.x); this.mood = mood; this.since = 0;
@@ -34,7 +37,7 @@ export class PikeFight {
     const against = this.mood === 'run' ? clamp(this.turned() * tight) : 0; this.led = against; this.want -= Math.sign(this.side || 1) * against * dt * 1.5;
     this.stamina = Math.max(0, this.stamina - dt * (.012 + .15 * Math.min(1.4, this.tension / 10) * (1 + 1.1 * against) / Math.max(1, f.w / 6) ** .75));
     const warned = this.since > P.react; this.strain = this.tension > P.limit * .82 ? this.strain + dt : Math.max(0, this.strain - dt); if (this.strain > .9) return this.finish('snapped');
-    this.wrong = wind > .4 && (this.mood === 'walk' || this.mood === 'run' && this.tension > P.clutch * .92) && warned ? this.wrong + dt : Math.max(0, this.wrong - dt * 2); if (this.wrong > .2 && r() < dt * (this.mood === 'walk' ? 1.6 : 1.1)) return this.finish('threw');
+    this.wrong = wind > .4 && (this.mood === 'walk' || this.mood === 'run' && this.tension > P.clutch * .92) && warned ? this.wrong + dt : Math.max(0, this.wrong - dt * 2); if (this.wrong > this.patience) return this.finish('threw');
     this.slack = this.tension < .8 ? this.slack + dt : 0; if (this.slack > 2.6 && r() < .4 * dt) return this.finish('slack');
     const deep = shore(f.x, f.z) < .05 || this.under && f.z < YOU.z + .4; if (deep && !this.inReeds) this.say('reeds'); this.inReeds = deep ? this.inReeds + dt * (against > .3 ? .35 : 1) : Math.max(0, this.inReeds - dt); if (this.inReeds > P.reeds) return this.finish('reeds');
   }

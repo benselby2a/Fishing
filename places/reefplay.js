@@ -12,11 +12,11 @@ import { createFish } from './fishes.js';
 import { DECK, EYE, HOME, Reef, TIP, YOU, lengthOf, wants, weightText } from './reef.js';
 import { LINE } from './reeffight.js';
 import { WORDS } from './words.js';
-const W = WORDS.reef, SHORT = 11, LONG = 40, PER_TURN = .95;          // metres of line for one turn of the handle: a bigger reel than on the Menai, for deeper water
+const W = WORDS.reef, SHORT = 9, LONG = 32, PER_TURN = .95;          // metres of line for one turn of the handle: a bigger reel than on the Menai, for deeper water
 
 export function playReef({ stage, scene, camera, panel, sound, tackle, time }) {
-  const P = stage.place, you = { x: 0, z: 0 }, aiming = createAim({ scene, camera, panel, sound, you, eye: DECK + EYE, near: SHORT, far: LONG, start: 20, y: .3, ahead: -1 }), from = { x: 0, z: 0 };
-  let g, castAt = 20, spots = null, due = 0, aim = 0, away = 0, pitch = -.13, crank = 0, lean = 0, swing = 0, bend = 0, fly = 0, held = 0, done = 0, hung = null;
+  const P = stage.place, you = { x: 0, z: 0 }, aiming = createAim({ scene, camera, panel, sound, you, eye: DECK + EYE, near: SHORT, far: LONG, start: 16, y: .3, ahead: -1 }), from = { x: 0, z: 0 };
+  let g, castAt = 16, spots = null, due = 0, aim = 0, away = 0, pitch = -.13, crank = 0, lean = 0, swing = 0, bend = 0, fly = 0, held = 0, done = 0, hung = null;
   const chart = createDepthChart(panel.ui.root.querySelector('.interest > div'), T.depth, { depth: (x, z) => g.depth(x, z), cover: () => ({ d: 9 }) }), target = new THREE.Vector3(), gulls = createBirds(scene, 7, 'gull', 7), lure = createLure('soft'), fish = new Map(); lure.group.scale.setScalar(1.5); scene.add(lure.group);
   const model = f => { if (!fish.has(f.id)) { const m = f.kind === 'bass' ? createBass(f.w, { id: f.id }) : createFish('pollack', lengthOf(f), f.id + 1); scene.add(m.group); fish.set(f.id, m); } return fish.get(f.id); };
   // the reefs, dark under the water
@@ -61,7 +61,7 @@ export function playReef({ stage, scene, camera, panel, sound, tackle, time }) {
       if (!g.ready) aiming.out(dt, t, at && !fly && !hung && !F?.result && far > 3.4 ? { x: at.x, z: at.z, a: F ? .55 : .8, warm: !F && f ? clamp(f.keen / wants(f)) : 0 } : null);
       if (l && !F) { const a = l.advice; panel.ui.interest(g.interest, a, W.tell[a]); chart.show({ from, x: l.x, z: l.z, y: l.y, cast: castAt, best: bed => g.band(bed) }, dt); panel.ui.far(aiming.feet(Math.max(0, far - HOME))); } else chart.show(null);
       if (F && !F.result) {
-        const need = F.side && F.mood !== 'rest' ? -Math.sign(F.right) : 0, dive = F.mood === 'dive', ft = Math.max(1, aiming.feet(F.dist)); panel.ui.lean(need, need * turn > .3); panel.ui.tension(F.tension / LINE.limit, F.stamina, .55, .25, turns > .4);
+        const need = F.side && F.mood !== 'rest' ? -Math.sign(F.right) : 0, dive = F.mood === 'dive', ft = Math.max(1, aiming.feet(F.dist)); panel.ui.lean(need, need * turn > .3); panel.ui.tension(F.gauge, F.stamina, .55, .25, turns > .4);
         panel.ui.fishOut(ft, F.fish.kind === 'pollack' && F.stamina > .05 ? `${W.name.pollack}, ${W.off(aiming.feet(F.off))}` : `${W.name[F.fish.kind]}, ${T.fishOut(ft)}`);
         panel.ui.coach(F.warn > 0 ? dive ? W.about : W.off_ : dive ? F.off < .8 ? W.low : W.diving : F.mood === 'thrash' ? GAME.ease : F.mood === 'run' ? need < 0 ? GAME.leanLeft : GAME.leanRight : F.tension < .8 && F.t > 1 ? GAME.slackLine : GAME.windNow);
       }

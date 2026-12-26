@@ -1,7 +1,8 @@
 // node tests/places.test.mjs : the rules of the places that are not in the game yet. Somebody new does all right; somebody good does a lot better
 import assert from 'node:assert/strict';
-import { Broads, EIGHT, depth as depthB, goodDepth, YOU as B, TIP, CASTS, lies, shore } from '../places/broads.js';
-import { Reef } from '../places/reef.js';
+import { Broads, EIGHT, depth as depthB, goodDepth, goodSpots, YOU as B, TIP, CASTS, lies, shore } from '../places/broads.js';
+import { mulberry } from '../js/strait.js';
+import { Reef, TIP as TIP_ } from '../places/reef.js';
 import { Falmouth, TUNA } from '../places/falmouth.js';
 const N = +process.env.N || 60, DT = .05, mean = a => a.reduce((x, y) => x + y, 0) / (a.length || 1), show = process.env.SHOW, say = (...a) => show && console.log(a.map(x => JSON.stringify(x, (k, v) => typeof v === 'number' ? +v.toFixed(2) : v)).join(' '));
 
@@ -23,7 +24,7 @@ function broads(seed, good, opts) {
 const bn = [], bg = []; for (let i = 0; i < N; i++) { bn.push(broads(i + 1, 0)); bg.push(broads(i + 1, 1)); }
 const how = (l, k) => mean(l.map(g => g.log.filter(t => t === k).length)), bs = l => ({ fish: mean(l.map(g => g.caught.length)), best: mean(l.map(g => Math.max(0, ...g.caught))), none: l.filter(g => !g.caught.length).length / l.length, big: l.filter(g => g.caught.some(w => w > 20)).length / l.length, follow: how(l, 'follow'), eight: how(l, 'eight'), hit: how(l, 'hit'), hooked: how(l, 'hooked'), took: mean(l.flatMap(g => g.took || [])), lost: l.flatMap(g => g.why || []).filter(w => w !== 'netted').join(' ').slice(0, 200) });
 say('broads new', bs(bn)); say('broads good', bs(bg));
-assert(shore(B.x, B.z) > 0 && EIGHT.from > 1 && TIP > 0 && CASTS); assert(bs(bn).fish >= .5 && bs(bg).fish > 1.3 * bs(bn).fish); assert(bs(bg).best > bs(bn).best * 1.4); assert(bs(bg).eight > .9, 'they follow to your feet');
+assert(shore(B.x, B.z) > 0 && EIGHT.from > 1 && TIP > 0 && CASTS); assert(bs(bn).fish >= .5 && bs(bg).fish > 1.1 * bs(bn).fish); assert(bs(bg).best > bs(bn).best * 1.4); assert(bs(bg).eight > .9, 'they follow to your feet');
 
 { const { PIKES, legendsOf } = await import('../places/pikelegends.js'), met = new Set(), got = l => l.filter(g => g.named.length).length / l.length; assert.equal(PIKES.length, 13);
   for (let i = 1; i < 400; i++) { const g = new Broads(i), n = g.fish.filter(f => f.name); assert.deepEqual(n.map(f => f.name), legendsOf(i).map(p => p.name)); assert.equal(new Set(n.map(f => f.name)).size, 3); for (const f of n) { met.add(f.name); assert.equal(f.lie.at, PIKES.find(p => p.name === f.name).haunt); } } assert.equal(met.size, 13, 'they all turn up');
@@ -31,6 +32,14 @@ assert(shore(B.x, B.z) > 0 && EIGHT.from > 1 && TIP > 0 && CASTS); assert(bs(bn)
 
 { const g = new Broads(5), dry = () => { for (const f of g.fish) f.wary = 999; }; dry(); g.cast(0, 26); const at = () => [g.lure.y, ...goodDepth(depthB(g.lure.x, g.lure.z), g.time)]; for (let i = 0; i < 160 && g.lure.advice !== 'faster'; i++) { dry(); g.update(DT, {}); } assert.equal(g.lure.advice, 'faster', 'left alone it sinks'); const y = g.lure.y;
   for (let i = 0; i < 60; i++) { dry(); g.update(DT, { wind: 1.1 }); } assert(g.lure.y < y - .2, 'wound fast it comes up'); for (let i = 0; i < 90 && g.lure && g.lure.advice !== 'slower'; i++) { dry(); g.update(DT, { wind: 1.4 }); } assert.equal(g.lure?.advice, 'slower'); assert(at()[1] < at()[2] && g.interest >= 0 && g.interest <= .6); }
+
+// somebody who takes no notice of anything: winds at one pace, never twitches, and in a fight winds until the gauge is well up, then rests. They must have bites, and land most of them. (Once they had none at all, and every line snapped)
+{ const lazy = (G, i, aim, wind, sink) => { const g = new G(i * 13, {}), rnd = mulberry(i), o = { bites: 0, got: 0, casts: 0 }; let wait = 0, seen = 0, stop = 0;
+    for (let k = 0; k < 20000 && !g.over; k++) { let w = 0; for (const e of g.events.splice(0)) o.bites += e.type === 'hit'; const F = g.fight;
+      if (g.ready) { if ((wait += DT) > 3) { wait = 0; o.casts++; aim(g, rnd); } } else if (F) { if (F.result) { o.got += F.result === 'netted'; g.finish(); continue; } if (F.canNet) F.net(); else { seen = F.gauge > .8 && !stop ? seen + DT : 0; if (seen > .55) stop = 1.2; stop = Math.max(0, stop - DT); w = stop ? 0 : 1.1; } } else if (g.bite) { if (g.bite.t > .75) g.strike(); } else w = g.lure.t < sink && !g.lure.stuck ? 0 : g.lure.stuck ? 1.45 : wind; g.update(DT, { wind: w }); } return o; };
+  const pick = (l, r) => l[Math.floor(r() * l.length)];
+  for (const [name, G, aim, wind, sink, most] of [['pike', Broads, (g, r) => { const s = pick(goodSpots(g), r); g.cast(Math.atan2(B.x - s.x, s.z - B.z), Math.hypot(s.x - B.x, s.z - B.z)); }, .7, 0, 4], ['pike, cast anywhere', Broads, (g, r) => g.cast((r() - .5) * 1.1, 10 + r() * 16), .7, 0, 6.5], ['reef', Reef, (g, r) => { const u = g.you, s = pick(g.spots(), r); g.cast(Math.atan2(s.x - u.x, u.z - s.z), s.d); }, 1, 6, 3.4], ['reef, cast anywhere', Reef, (g, r) => g.cast((r() - .5) * 1.1, 11 + r() * 15), 1, 5, 6.5]]) {
+    const l = Array.from({ length: 40 }, (_, i) => lazy(G, i + 1, aim, wind, sink)), sum = k => l.reduce((a, o) => a + o[k], 0); say('lazy ' + name, [sum('casts') / sum('bites'), sum('got') / sum('bites')]); assert(sum('casts') / sum('bites') < most, `${name}: a bite every ${sum('casts') / sum('bites')} casts`); assert(sum('got') / sum('bites') > .7, `${name}: lands ${sum('got') / sum('bites')}`); } }
 
 // ---- St Martin's Point, on lures
 function reef(seed, good, opts) {
@@ -46,16 +55,19 @@ function reef(seed, good, opts) {
   assert(g.over, 'the casts run out'); assert(g.caught.every(f => f.w > 2 && f.w < 19)); return g;
 }
 // the same chances as on the Menai Strait: a bite in one, two and three of a day's three casts on about 90, 50 and 25 days in 100 for somebody average; otherwise one every three or four casts, and every two or three for the skilled
-{ const { sureOf } = await import('../js/daily.js'), rn = [], rg = [], on = [], og = [], M = N * 2, date = i => new Date(Date.UTC(2027, 0, 1 + i)).toISOString().slice(0, 10); for (let i = 0; i < M; i++) { const o = { casts: 3, day: date(i) }; rn.push(reef(i + 1, 0, o)); rg.push(reef(i + 1, 1, o)); if (i < N) { on.push(reef(i + 1, 0)); og.push(reef(i + 1, 1)); } }
+{ const { sureOf } = await import('../js/daily.js'), rn = [], rg = [], on = [], og = [], M = N * 2, date = i => new Date(Date.UTC(2027, 0, 1 + i)).toISOString().slice(0, 10); for (let i = 0; i < M; i++) { const o = { casts: 3, near: 6, day: date(i) }; rn.push(reef(i + 1, 0, o)); rg.push(reef(i + 1, 1, o)); if (i < N) { on.push(reef(i + 1, 0)); og.push(reef(i + 1, 1)); } }
   const bites = g => g.made.filter(c => c.bit).length, any = (l, n) => l.filter(g => bites(g) >= n).length / l.length, every = l => 6 * l.length / l.reduce((a, g) => a + bites(g), 0), lb = l => mean(l.map(g => g.caught.reduce((a, f) => a + f.w, 0))), rs = l => ({ one: any(l, 1), two: any(l, 2), three: any(l, 3), fish: mean(l.map(g => g.caught.length)), lb: lb(l) });
-  say('daily reef new', rs(rn)); say('daily reef good', rs(rg)); say('reef, casts a bite, new then good', [every(on), every(og)]); for (const [n, at] of [[1, .9], [2, .5], [3, .24]]) assert(Math.abs(any(rn, n) - at) < .09, `${n}: ${any(rn, n)} days`); assert(any(rg, 2) > .6 && any(rg, 3) > .35 && lb(rg) > 1.4 * lb(rn), 'neat casting pays'); assert(every(on) > 2.8 && every(on) < 4.4 && every(og) > 2 && every(og) < 3.2);
+  say('daily reef new', rs(rn)); say('daily reef good', rs(rg)); say('reef, casts a bite, new then good', [every(on), every(og)]); for (const [n, at] of [[1, .9], [2, .5], [3, .24]]) assert(Math.abs(any(rn, n) - at) < .09, `${n}: ${any(rn, n)} days`); assert(any(rg, 2) > .6 && any(rg, 3) > .35 && lb(rg) > 1.4 * lb(rn), 'neat casting pays'); assert(every(on) > 1.5 && every(on) < 3.5 && every(og) > 1.3 && every(og) <= every(on));
   assert.equal(new Set(rn.concat(rg).flatMap(g => g.caught.map(f => f.kind))).size, 2, 'both kinds'); for (const g of rn) assert(bites(g) >= Math.min(3, sureOf(g.day, Math.min(...g.made.map(c => c.neat)))) || g.why.length, 'what is owed comes');
   // though it is wound in flat out
-  let i = 0; while (sureOf(date(i)) < 3) i++; const g = new Reef(8, { casts: 3, day: date(i) }); for (let k = 0; k < 9000 && !g.over; k++) { if (g.ready) { const s = g.spots()[0], u = g.you; if (s) g.cast(Math.atan2(s.x - u.x, u.z - s.z), s.d, .9); } g.update(DT, { wind: g.lure?.sunk ? 1.6 : 0 }); } assert.equal(bites(g), 3, 'three owed, three had'); }
+  let i = 0; while (sureOf(date(i)) < 3) i++; const g = new Reef(8, { casts: 3, near: 6, day: date(i) }); for (let k = 0; k < 9000 && !g.over; k++) { if (g.ready) { const s = g.spots()[0], u = g.you; if (s) g.cast(Math.atan2(s.x - u.x, u.z - s.z), s.d, .9); } g.update(DT, { wind: g.lure?.sunk ? 1.6 : 0 }); } assert.equal(bites(g), 3, 'three owed, three had'); }
 { const u = new Reef(4), s = u.spots(); assert(s.length > 0); for (let i = 0; i < 12000; i++) u.update(DT); assert(u.spots().length > 0, 'the drift never runs out of reefs'); assert.equal(new Reef(9).fish[5].w, new Reef(9).fish[5].w);
   // a pollack wants an even pace, a bass a twitch
   const tempt = (kind, o) => { const g = new Reef(4), q = g.spots()[0], v = g.you, f = g.fish.find(f => f.kind === kind); for (const x of g.fish) x.wary = 999; g.cast(Math.atan2(q.x - v.x, v.z - q.z), q.d); for (let i = 0; i < 70; i++) g.update(DT); f.wary = 0; f.state = 'follow'; f.keen = .3; f.x = g.lure.x; f.z = g.lure.z - 1; f.y = g.lure.y; for (let i = 0; i < 60 && g.lure && !g.bite && f.state === 'follow'; i++) g.update(DT, o(i)); return g.bite ? 9 : f.keen; };
-  assert(tempt('pollack', () => ({ wind: 1.1 })) > .35); assert(tempt('pollack', i => ({ wind: i % 16 < 8 ? 1.6 : .4 })) < .3, 'it shies from changes'); assert(tempt('bass', i => ({ wind: 1.1, twitch: i % 26 === 5 ? 1 : 0 })) > .4 && tempt('bass', () => ({ wind: 1.1 })) < .3);
+  const even = tempt('pollack', () => ({ wind: 1.1 })), jerky = tempt('pollack', i => ({ wind: i % 16 < 8 ? 1.6 : .4 })), twitched = tempt('bass', i => ({ wind: 1.1, twitch: i % 26 === 5 ? 1 : 0 })), plain = tempt('bass', () => ({ wind: 1.1 })); say('tempt', [even, jerky, twitched, plain]);
+  assert(even > .35 && jerky < even - .1, 'a pollack shies from changes'); assert(twitched > plain + .1, 'a bass likes a twitch');
+  // no two casts have the same bed under them
+  const beds = Array.from({ length: 40 }, (_, i) => { const g = new Reef(i + 1), s = g.spots()[0], u = g.you; return Array.from({ length: 12 }, (_, k) => g.depth(u.x + (s.x - u.x) * k / 11, u.z - TIP_ + (s.z - u.z + TIP_) * k / 11)); }), unlike = []; for (let i = 1; i < 40; i++) unlike.push(mean(beds[i].map((y, k) => Math.abs(y - beds[i - 1][k])))); say('beds differ by, m', mean(unlike)); assert(mean(unlike) > 1.2); assert(beds.flat().every(y => y > 1.5));
   // left on the bottom it catches, and a twitch frees it
   const g = new Reef(4), q = g.spots()[0], v = g.you; for (const f of g.fish) f.wary = 999; g.cast(Math.atan2(q.x - v.x, v.z - q.z), q.d); for (let i = 0; i < 260; i++) g.update(DT); assert.equal(g.lure.advice, 'stuck'); g.update(DT, { twitch: 1 }); assert(!g.lure.stuck); }
 

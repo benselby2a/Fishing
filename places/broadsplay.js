@@ -42,7 +42,7 @@ export function playBroads({ stage, scene, camera, panel, sound, tackle, time, c
       if (l && !F) { const a = l.advice; panel.ui.interest(g.interest, a, e ? W.sweep[now ? (side < 0 ? 'left' : 'right') : ''] : W.twitch[a]); chart.show({ from, x: l.x, z: l.z, y: l.y, cast: castAt, best: bed => goodDepth(bed, time) }, dt); panel.ui.far(aiming.feet(Math.max(0, far - EIGHT.from))); }
       if (F && !F.result) {
         const need = F.mood === 'run' && Math.abs(F.right || 0) > .3 ? -Math.sign(F.right) : 0; panel.ui.lean(need, need * turn > .3);
-        panel.ui.tension(F.tension / PIKE.limit, F.stamina, .55, .25, turns > .4); { const ft = Math.max(1, aiming.feet(F.dist)); panel.ui.fishOut(ft, F.fish.name ? `${F.fish.name}, ${T.fishOut(ft)}` : undefined); }
+        panel.ui.tension(F.gauge, F.stamina, .55, .25, turns > .4); { const ft = Math.max(1, aiming.feet(F.dist)); panel.ui.fishOut(ft, F.fish.name ? `${F.fish.name}, ${T.fishOut(ft)}` : undefined); }
         panel.ui.coach(F.mood === 'walk' ? GAME.ease : F.tension < .8 && F.t > 1 ? GAME.slackLine : F.giving ? GAME.letRun : need ? (need < 0 ? GAME.leanLeft : GAME.leanRight) : F.mood === 'sulk' ? GAME.windNow : '');
       }
       return { yaw: YOU.yaw - (g.ready ? aim : away), pitch, zoom: aiming.zoom(g.ready ? aiming.at.d : far), bend, crank, lift: g.eight ? -.5 : 0, lean: g.eight ? clamp(-(g.eight && l ? (l.x - YOU.x) : 0)) : lean, swing, slack: l || F || g.bite ? 0 : .2, target, giving: !!F?.giving, shake: F?.mood === 'sulk' ? .6 : 0 };
