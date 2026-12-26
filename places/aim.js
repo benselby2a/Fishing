@@ -21,7 +21,7 @@ export function createAim({ scene, camera, panel, sound, you, eye, near, far, st
       panel.ui.power(panel.power); const [sx, sy] = screen(p); panel.ui.ringLabel(`${feet(at.d)} ft · ${s.bad ? s.text : on ? GAME.goodSpot : s.text || GAME.openWater}`, sx, sy + 52);          // under the ring, so as not to hide what lies beyond it
       const f = panel.hit('flick'); pitch += (-Math.atan2(eye, at.d) + (camera.aspect < 1 ? -.02 : .05) - pitch) * Math.min(1, dt * 3); if (!f) return null;
       const off = f.power - .5, miss = Math.sign(off) * Math.max(0, Math.abs(off) - GOOD); word = miss < -.02 ? GAME.short : miss > .02 ? GAME.long : Math.abs(off) < .05 ? GAME.perfect : GAME.good; sound.play('whoosh', .5 + f.power * .5);
-      return { bearing: at.a + (Math.random() - .5) * Math.abs(miss) * .5, d: clamp(at.d * (1 + miss * 1.3), near * .7, far * 1.05) };
+      return { bearing: at.a + (Math.random() - .5) * Math.abs(miss) * .5, d: clamp(at.d * (1 + miss * 1.3), near * .7, far * 1.05), neat: clamp(1.15 - Math.abs(off) * 4) };
     },
     get pitch() { return pitch; }, set pitch(p) { pitch = p; },
     // the line is out: no ring or circles. o: { x, z, warm: 0..1, a } where the lure or fish is, or null
