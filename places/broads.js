@@ -6,6 +6,8 @@ import { clamp, lerp, mulberry, smooth, wrap } from '../js/strait.js';
 import { PikeFight } from './pikefight.js';
 import { BEATS, legendsOf } from './pikelegends.js';
 
+// which swim it is (js/swims.js), set before anything is made
+export let SWIM = 'staging'; export const setSwim = (id = 'staging') => { SWIM = id; };
 const MID = { z: 46 }, ring = a => 47 + 5 * Math.sin(3 * a + 1.1) + 2.6 * Math.sin(7 * a + 2) + 1.3 * Math.sin(13 * a);
 export const ISLE = { x: 17, z: 25, r: 5.5 }, POSTS = [[-6.5, 15], [-7.6, 16.2], [-6.2, 17.4], [5.5, 33], [6.4, 34.2]], WEED = [{ x: -15, z: 13, r: 3.4 }, { x: 9, z: 13, r: 2.6 }, { x: -9, z: 31, r: 4 }];
 // + in open water, 0 at the edge of the reeds

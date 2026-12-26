@@ -1,6 +1,6 @@
 // A hooked pollack, from the boat. It dives for the rocks it came from: get it up off them, then stop winding and lean each time it goes down.
 // Now and then it runs across instead. No three.js.
-import { clamp, wrap } from '../js/strait.js';
+import { clamp, wrap } from '../js/strait.js'; import { climb, holds, squeeze } from '../js/reel.js';
 import { clearOf } from './martins.js'; import { TIP } from './reef.js';
 
 export const LINE = { limit: 24, clutch: 8, slip: .42, stiff: 9, net: 3.1, tired: .2, rocks: 2.4, warn: .8, near: .55 };       // lb, metres and seconds
@@ -15,8 +15,10 @@ export class ReefFight {
   get out() { const p = this.from, f = this.fish; return Math.hypot(f.x - p.x, f.z - p.z); }
   get off() { return Math.max(0, this.reef.depth(this.fish.x, this.fish.z) - this.fish.y - .25); }       // metres off the rocks
   get canNet() { return !this.result && this.dist < LINE.net && this.stamina < LINE.tired; }
-  // 0..1 for the gauge. Winding while it goes shows here at once, and the line parts only at the top: never out of the green
-  get gauge() { return Math.max(this.tension / LINE.limit, this.wrong > 0 ? .5 + .5 * this.wrong / this.patience : 0); }
+  // 0..1 for the needle, and where its green ends. Winding while it goes squeezes the green at once, and the line parts only with the needle well in the red
+  get used() { return Math.max(this.wrong / this.patience, this.strain / .9); }
+  get gauge() { return climb(this.tension / LINE.limit, this.used); }
+  get safe() { return squeeze(this.used); }
   get patience() { return clamp(2.5 - this.fish.w * .08, 1.3, 2.2) * (this.grip || 1); }       // seconds of it that the line will stand
   say(type, o = {}) { const f = this.fish; this.events.push({ type, kind: f.kind, w: f.w, x: f.x, z: f.z, ...o }); }
   pick() {
@@ -34,7 +36,8 @@ export class ReefFight {
     const off = this.warn > 0, busy = this.mood !== 'rest' && !off; this.led = busy && this.side ? clamp(-this.lean * Math.sign(this.right) * clamp(this.tension / 5), -1, 1) : 0;
     const go = (busy ? (.35 + .7 * this.stamina) * (1 - .42 * Math.max(0, this.led)) : .1 + .12 * this.stamina) * this.pull, dive = this.mood === 'dive' && busy, down = dive ? .92 : busy ? .1 : .25, flat = Math.sqrt(1 - down * down), drag = 5.5 + f.w * .16;
     const across = this.lean * clamp(this.tension / 5) * 3, ax = (Math.cos(this.want) * go * flat - ux * this.tension + -uz * across) / drag, az = (Math.sin(this.want) * go * flat - uz * this.tension + ux * across) / drag, ay = (go * down - uy * this.tension) / drag;
-    const cap = Math.min(1, 3 / (Math.hypot(ax, ay, az) || 1)), k = Math.min(1, dt * 5); this.vx += (ax * cap - this.vx) * k; this.vy += (ay * cap - this.vy) * k; this.vz += (az * cap - this.vz) * k; [f.x, f.z] = clearOf(f.x + this.vx * dt, f.z + this.vz * dt, .3, p, Math.hypot(this.vx, this.vz) * dt); f.z = Math.min(f.z, p.z + TIP - 1.35); f.y = clamp(f.y + this.vy * dt, .15, Math.max(.3, this.reef.depth(f.x, f.z) - .25));
+    const cap = Math.min(1, 3 / (Math.hypot(ax, ay, az) || 1)), k = Math.min(1, dt * 5); this.vx += (ax * cap - this.vx) * k; this.vy += (ay * cap - this.vy) * k; this.vz += (az * cap - this.vz) * k; [f.x, f.z] = clearOf(f.x + this.vx * dt, f.z + this.vz * dt, .3, p, Math.hypot(this.vx, this.vz) * dt); f.y = clamp(f.y + this.vy * dt, .15, Math.max(.3, this.reef.depth(f.x, f.z) - .25));
+    { const most = holds(d, wind, this.stamina, dt, P.net * .8), dy = f.y - p.y, h = Math.hypot(f.x - p.x, f.z - p.z); if (Math.hypot(h, dy) > most) { if (dy > most) f.y = p.y + most; const k = Math.sqrt(Math.max(0, most * most - (f.y - p.y) ** 2)) / (h || 1); if (k < 1) [f.x, f.z] = clearOf(p.x + (f.x - p.x) * k, p.z + (f.z - p.z) * k, .3, p, .02); } f.z = Math.min(f.z, p.z + TIP - 1.35); }        // wound, it only ever comes in
     f.speed = Math.hypot(this.vx, this.vz, this.vy); const face = this.mood === 'rest' ? Math.atan2(-uz, -ux) : this.want; f.turn = wrap(face - f.h); f.h = wrap(f.h + clamp(f.turn, -4 * dt, 4 * dt));
     this.stamina = Math.max(0, this.stamina - dt * K.tire * (.006 + .062 * Math.min(1.4, this.tension / 10) * (1 + .9 * Math.max(0, this.led)) / Math.max(1, f.w / 4.5) ** .7));
     const warned = this.since > P.warn + .3; this.strain = this.tension > P.limit * .82 ? this.strain + dt : Math.max(0, this.strain - dt); if (this.strain > .9) return this.finish('snapped');

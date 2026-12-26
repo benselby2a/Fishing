@@ -1,5 +1,5 @@
 // Playing St Martin's Point: the rules in reef.js and reeffight.js, on the screen. You stand at the rail of the boat, facing the lighthouse.
-import * as THREE from '../lib/three.module.min.js';
+import { HOT } from '../js/reel.js'; import * as THREE from '../lib/three.module.min.js';
 import { createDepthChart } from '../js/depthchart.js';
 import { rockOff } from './martins.js'; import { GAME } from '../js/gametext.js';
 import { createLure } from '../js/lures.js';
@@ -67,7 +67,7 @@ export function playReef({ stage, scene, camera, panel, sound, tackle, time, got
       if (l && !F) { const a = l.advice; panel.ui.interest(g.interest, a, W.tell[a]); panel.ui.snag(l.stuck ? 'both' : 0); chart.show({ from, x: l.x, z: l.z, y: l.y, cast: castAt, best: bed => g.band(bed) }, dt); { const in_ = HOME + TIP; panel.ui.far(near = aiming.feet(Math.max(0, far - in_) * castAt / Math.max(1, castAt - in_))); } } else chart.show(null);
       if (F && !F.result) {
         const need = F.side && F.mood !== 'rest' ? -Math.sign(F.right) : 0, dive = F.mood === 'dive', k = F.scale ??= Math.max(12, near) / Math.max(6, aiming.feet(F.hookedAt - LINE.net)), ft = fx.landing ? (fx.out && Math.max(1, aiming.feet(fx.out))) : Math.max(1, Math.round(aiming.feet(Math.max(0, F.dist - LINE.net)) * k));      // it starts from what the lure read, and only ever means how far out
-        panel.ui.lean(need, need * turn > .3); if (!fx.landing) panel.ui.tension(F.gauge, F.stamina, .55, .25, turns > .4);
+        panel.ui.lean(need, need * turn > .3); if (!fx.landing) panel.ui.tension(F.gauge, F.stamina, F.safe, HOT, turns > .4);
         panel.ui.fishOut(ft);
         panel.ui.coach(F.warn > 0 ? dive ? W.about : W.off_ : dive ? F.off < .8 ? W.low : '' : F.mood === 'thrash' ? GAME.ease : F.mood === 'run' && need ? '' : fx.landing ? '' : F.tension > LINE.limit * .8 ? GAME.tooHard : F.tension < .8 && F.t > 1 ? GAME.slackLine : GAME.windNow);
       }

@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto'; import { existsSync, readFileSync, wri
 import { spawn } from 'node:child_process'; import { availableParallelism } from 'node:os'; import path from 'node:path';
 const dir = import.meta.dirname + '/', root = path.join(dir, '..') + '/', KEPT = dir + '.passed.json', a = process.argv.slice(2);
 // how many of the processors each wants, the longest first so that nothing long is left till last. The first five of the quick ones take a second between them, and read files that are not imported, so they always run
-const QUICK = { reef: 1, fish: 1, broads: 1, lures: 1, places: 1, heed: 1, board: 0, sound: 0, update: 0, game: 0 }, ALWAYS = ['board', 'sound', 'update', 'game'];
+const QUICK = { reel: 1, reef: 1, fish: 1, broads: 1, lures: 1, places: 1, heed: 1, board: 0, sound: 0, update: 0, game: 0 }, ALWAYS = ['board', 'sound', 'update', 'game'];
 // the browser ones, and where the page each opens starts. Those that draw want the machine to themselves, as does input, which is timed
 const BROWSER = { placespage: 4, page: 4, input: 3, lesson: 1, away: 1, placeshand: 1, placesline: 1 }, HOME = ['index.html', 'style.css', 'js/main.js'], AWAY = ['places/index.html', 'style.css', 'places/play.js'];
 const OPENS = { placespage: AWAY, placeshand: AWAY, placesline: AWAY, away: [...HOME, ...AWAY], page: HOME, lesson: HOME, input: ['style.css', 'js/ui.js', 'js/input.js', 'js/sound.js'] }, WANTS = { ...QUICK, ...BROWSER };

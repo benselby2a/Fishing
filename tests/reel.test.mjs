@@ -1,0 +1,15 @@
+// Winding always brings a hooked fish in, whatever it is; it goes out only when you stop. And the green is squeezed to half its width, and to a quarter only at the very last
+import assert from 'node:assert';
+import { Fight } from '../js/fight.js'; import { SPOTS, mulberry } from '../js/strait.js'; import { FULL, HALF, HOT, LEAST, squeeze } from '../js/reel.js';
+import { Reef } from '../places/reef.js'; import { ReefFight } from '../places/reeffight.js'; import { PikeFight } from '../places/pikefight.js';
+const make = {
+  bass(w, seed) { const s = SPOTS[seed % 3], from = { x: s.x - Math.sin(s.yaw) * 2, z: s.z - Math.cos(s.yaw) * 2 }; return new Fight({ w, x: from.x - Math.sin(s.yaw) * 14, z: from.z - Math.cos(s.yaw) * 14, y: 1, h: 0 }, from, mulberry(seed), .3); },
+  pollack(w, seed) { const g = new Reef(seed); return new ReefFight({ ...g.fish[5], w, x: g.you.x + 2, z: g.you.z - 16, y: 6, h: 0 }, g); },
+  pike: (w, seed) => new PikeFight({ w, x: 1, z: 16, y: .8, h: 0 }, mulberry(seed)),
+};
+for (const [kind, of] of Object.entries(make)) { let ran = 0, top = 0, least = 1;
+  for (const w of [3, 10, 18]) for (let seed = 1; seed < 9; seed++) for (const wind of [0, 1.1]) { const F = of(w, seed); let last = F.dist;
+    for (let t = 0; t < 25 && !F.result && F.dist > 4; t += .05) { F.update(.05, wind); if (F.result) break; if (wind) assert(F.dist <= last + .005, `${w} lb ${kind} went out ${(F.dist - last).toFixed(3)} m while wound`); else ran = Math.max(ran, F.dist - last); last = F.dist; const green = F.green ?? F.safe; least = Math.min(least, green); if (F.used < .7) assert(green >= HALF - 1e-9, `${kind}: green ${green} too soon`); if (wind) top = Math.max(top, F.gauge - green - HOT); } }
+  assert(ran > .02, `a ${kind} left alone goes out`); assert(least >= LEAST - 1e-9 && least < FULL, `${kind}: the green comes down to ${least}`); assert(top > 0, `${kind}: wound for ever, the needle gets into the red`); }
+assert(squeeze(0) === FULL && squeeze(.74) >= HALF && squeeze(1) === LEAST);
+console.log('ok');

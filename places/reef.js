@@ -8,7 +8,7 @@ import { clamp, mulberry, smooth, wrap } from '../js/strait.js';
 import { MID, OFF, ROCKS, clearOf, rockOff, shore } from './martins.js';
 import { ReefFight } from './reeffight.js';
 import { PACES, reefLegendsOf } from './reeflegends.js';
-export { DECK, EYE, TIMES, YOU } from './martins.js';
+export { DECK, EYE, TIMES, YOU, setSwim } from './martins.js';
 
 export const CASTS = 6, TIP = 2.2, HOME = 3;          // HOME: how near the lure comes before it is lifted out
 // where you stand, from the middle of the boat, in the world

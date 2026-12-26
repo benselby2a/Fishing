@@ -1,5 +1,5 @@
 // A hooked pike, on a short line: it bolts for the reeds, dives under the staging, and thrashes at the top. No three.js.
-import { clamp, smooth, wrap } from '../js/strait.js';
+import { clamp, smooth, wrap } from '../js/strait.js'; import { climb, holds, squeeze } from '../js/reel.js';
 import { TIP, YOU, depth, push, shore } from './broads.js';
 
 export const PIKE = { limit: 24, clutch: 13, slip: .4, stiff: 9, react: .6, net: 2.6, tired: .16, reeds: 1.8, tire: .4 };       // lb, metres and seconds
@@ -11,8 +11,10 @@ export class PikeFight {
   get from() { return { x: YOU.x, z: YOU.z + TIP }; }
   get dist() { return Math.hypot(this.fish.x - this.from.x, this.fish.z - this.from.z); }
   get canNet() { return !this.result && this.dist < PIKE.net && this.stamina < PIKE.tired && this.mood !== 'run'; }
-  // 0..1 for the gauge, as in reeffight.js: winding while it runs or thrashes shows at once, and it comes off only at the top
-  get gauge() { return Math.max(this.tension / PIKE.limit, this.wrong > 0 ? .72 + .28 * this.wrong / this.patience : 0); }
+  // 0..1 for the needle, and where its green ends, as in reeffight.js: winding while it runs or thrashes squeezes it at once
+  get used() { return Math.max(this.wrong / this.patience, this.strain / .9); }
+  get gauge() { return climb(this.tension / PIKE.limit, this.used); }
+  get safe() { return squeeze(this.used); }
   get patience() { return clamp(1.4 - this.fish.w * .03, .8, 2.1) * (this.grip || 1) * (this.mood === 'thrash' ? .75 : 1); }
   say(type, o = {}) { this.events.push({ type, w: this.fish.w, x: this.fish.x, z: this.fish.z, ...o }); }
   pick(mood) {
@@ -31,7 +33,9 @@ export class PikeFight {
     const go = (this.mood === 'run' ? .35 + .75 * this.stamina : this.mood === 'thrash' ? .3 : .1 + .18 * this.stamina) * this.pull, rel = wrap(this.want - Math.atan2(uz, ux)); this.side = this.mood === 'run' ? Math.sin(rel) : 0;
     const tight = clamp(this.tension / 5), across = this.lean * tight * 7, drag = 5.5 + f.w * .12;          // lean 1 is to your right
     let ax = (Math.cos(this.want) * go - ux * this.tension - uz * across) / drag, az = (Math.sin(this.want) * go - uz * this.tension + ux * across) / drag;
-    const cap = Math.min(1, 3.2 / (Math.hypot(ax, az) || 1)), k = Math.min(1, dt * 5); this.vx += (ax * cap - this.vx) * k; this.vz += (az * cap - this.vz) * k; f.x += this.vx * dt; f.z += this.vz * dt; [f.x, f.z] = push(f.x, f.z, -1.2); f.z = Math.max(f.z, YOU.z - 1.2);
+    const cap = Math.min(1, 3.2 / (Math.hypot(ax, az) || 1)), k = Math.min(1, dt * 5); this.vx += (ax * cap - this.vx) * k; this.vz += (az * cap - this.vz) * k; f.x += this.vx * dt; f.z += this.vz * dt;
+    { const d1 = this.dist, most = holds(d, wind, this.stamina, dt, P.net * .8); if (d1 > most) { f.x = p.x + (f.x - p.x) * most / d1; f.z = p.z + (f.z - p.z) * most / d1; } }       // wound, it only ever comes in
+    [f.x, f.z] = push(f.x, f.z, -1.2); f.z = Math.max(f.z, YOU.z - 1.2);
     f.speed = Math.hypot(this.vx, this.vz); const face = this.stamina < .15 ? Math.atan2(-uz, -ux) : this.want; f.turn = wrap(face - f.h); f.h = wrap(f.h + clamp(f.turn, -4 * dt, 4 * dt)); f.y += ((this.mood === 'thrash' ? .02 : clamp(.35 + this.stamina * .9, .1, Math.max(.15, depth(f.x, f.z) - .1))) - f.y) * Math.min(1, dt * 3);
     // leaning the way it is not going turns it, and tires it
     const against = this.mood === 'run' ? clamp(this.turned() * tight) : 0; this.led = against; this.want -= Math.sign(this.side || 1) * against * dt * 1.5;

@@ -7,7 +7,7 @@ import { pathToFileURL } from 'node:url';
 // the browser's .js modules, copied where Node will take them for modules
 const dir = mkdtempSync(join(tmpdir(), 'bass-')), js = new URL('../js/', import.meta.url);
 writeFileSync(join(dir, 'package.json'), '{"type":"module"}');
-for (const n of ['strait', 'fight', 'bass']) writeFileSync(join(dir, n + '.js'), readFileSync(new URL(n + '.js', js)));
+for (const n of ['strait', 'fight', 'reel', 'bass']) writeFileSync(join(dir, n + '.js'), readFileSync(new URL(n + '.js', js)));
 const load = n => import(pathToFileURL(join(dir, n + '.js')).href);
 const { SPOTS, TIP, TIDE, mulberry, shore, depth, cover, landing, BRIDGE, bankZ: bank } = await load('strait');
 const { Water, LURES, weightText, lengthOf } = await load('bass');

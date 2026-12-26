@@ -16,3 +16,5 @@ export function clearOf(x, z, gap = .4, to, step = 0) {
   const { d, rock } = rockOff(x, z); if (d >= gap) return [x, z]; const [a, c, r] = rock, R = r * 1.12 + gap; let q = Math.atan2(z - c, x - a);
   if (to) { const w = Math.atan2(to.z - c, to.x - a) - q, turn = Math.atan2(Math.sin(w), Math.cos(w)); q += clamp(turn, -step / R, step / R); } return [a + Math.cos(q) * R, c + Math.sin(q) * R];
 }
+// which swim it is (js/swims.js), set before anything is made
+export let SWIM = 'lighthouse'; export const setSwim = (id = 'lighthouse') => { SWIM = id; };
