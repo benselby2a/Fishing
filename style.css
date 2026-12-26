@@ -214,9 +214,6 @@ kbd { display: none; font: 600 12.5px/1 ui-monospace, Menlo, monospace; opacity:
 [data-teach] .icon.home { display: none !important; }
 
 /* the board by place */
-.places { list-style: none; margin: 12px 0 0; padding: 0; } .places li { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; padding: 10px 10px 11px; border-bottom: 1px solid rgba(245,241,232,.1); font-variant-numeric: tabular-nums; }
-.places h3, .places small { grid-column: 1 / -1; } .places h3 { margin: 0 0 3px; font-size: 15px; font-weight: 650; color: var(--soft); } .places b, .places span { font-size: 18px; font-weight: 650; } .places b { overflow-wrap: anywhere; } .places span { white-space: nowrap; }
-.places small { font-size: 14.5px; line-height: 1.4; color: var(--soft); } .places .big span { color: var(--warm); } .places .me { background: rgba(242,179,94,.16); border-radius: 12px; }
 .tips .when { color: var(--soft); font-size: 15.5px; } .tips dl { display: grid; gap: 11px; margin: 10px 0 14px !important; } .tips dt { font-size: 14.5px; font-weight: 700; color: var(--warm); } .tips dd { font-size: 17px; line-height: 1.35; } .tips .hotlure { display: flex; align-items: center; gap: 10px; margin: 2px 0; } .tips .hotlure svg { width: 74px; }
 
 /* the finish on every button. Dark anodised metal you can see the water through, a machined rim that catches the light (::before), and amber for the one to press now.
@@ -317,7 +314,7 @@ kbd { display: none; font: 600 12.5px/1 ui-monospace, Menlo, monospace; opacity:
 
 .result .acts .wide { grid-column: 1 / -1; min-height: 50px; } @media (max-height: 520px) and (min-width: 600px) { .result .acts .wide { grid-column: auto; min-height: 44px; } }
 .order { display: flex; justify-content: center; gap: 4px; margin: 2px 0 10px; } .order button { min-height: 44px; padding: 0 16px; border-radius: 22px; font-size: 16px; font-weight: 600; color: var(--soft); } .order [aria-pressed=true] { color: var(--ink); background: rgba(245,241,232,.14); box-shadow: inset 0 0 0 1px rgba(245,241,232,.22); }
-.heads .on { color: var(--ink); } .haul.by-total span { font-weight: 400; } .haul.by-total em:nth-of-type(2) { font-weight: 650; }
+.heads .on { color: var(--ink); } .haul em.on { font-weight: 650; color: var(--warm); }
 /* which way to lean, over the gauge in a fight: three arrows running that way, green once you do it */
 .lean { display: flex; align-items: center; justify-content: center; gap: 10px; height: 46px; padding: 0 14px; border-radius: 23px; background: rgba(9,26,35,.82); box-shadow: 0 0 0 2.5px var(--warm), 0 0 20px rgba(242,179,94,.45); color: var(--warm); opacity: 0; transition: opacity .12s; } .lean[hidden] { display: none; }
 [data-lean=left] .lean, [data-lean=right] .lean { opacity: 1; } .lean b { font-size: 19px; font-weight: 700; white-space: nowrap; } .lean i { display: none; } [data-lean=left] .lean .to-left, [data-lean=right] .lean .to-right { display: flex; }
@@ -369,3 +366,7 @@ kbd { display: none; font: 600 12.5px/1 ui-monospace, Menlo, monospace; opacity:
 .next { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 44px; margin: -4px 0; padding: 4px 8px; border: 0; background: none; color: var(--ink); font-size: 15px; font-weight: 500; text-shadow: 0 1px 3px rgba(4,14,20,.8); } .next b { flex: none; padding: 5px 13px; border-radius: 15px; background: var(--deep); box-shadow: inset 0 0 0 1px var(--edge); color: var(--warm); font-weight: 650; }
 .panel.trip .main { position: sticky; bottom: 0; z-index: 1; } @media (max-height: 640px) { .row:is(.for-loc, .for-place, .for-time) p { display: none; } }
 @media (max-height: 520px) and (min-width: 600px) { .panel.trip .home { display: contents; } .row.for-loc { grid-row: span 2; } .row.for-lure { grid-column: 2 / -1; } .panel.trip.away .home { display: none; } .next { min-height: 34px; margin: -6px 0; } }
+
+/* the high scores fill the screen, a tall column in the middle of a wide one */
+.scrim:has(.panel.scores) { padding: 0; grid-template-columns: minmax(0, 1fr); } .panel.scores { max-width: none; min-width: 0; box-sizing: border-box; height: 100%; border-radius: 0; padding: var(--t) var(--r) 0 var(--l); background: rgba(10,24,32,.94); box-shadow: none; } .panel.scores :is(header, .scroll > *) { width: 100%; max-width: 620px; margin-inline: auto !important; } .panel.scores .scroll { flex: 1; padding-bottom: calc(var(--b) + 20px); }
+.scores .order { justify-content: center; flex-wrap: nowrap; gap: 3px; margin: 8px 0 !important; } .scores .order + .order { margin-top: 0 !important; } .scores .order button { flex: 0 1 auto; padding: 0 clamp(7px, 3.2vw, 16px); font-size: min(16px, 4vw); white-space: nowrap; }

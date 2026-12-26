@@ -1,11 +1,11 @@
 // The shared high score board, from the browser's side. If it can't be reached the game carries on, and your catches wait here to be sent.
 import { cleanName } from './boardrules.js';
 import { dayOf } from './daily.js';
-import { HOME } from './scenarios.js';
+import { HOME, LEGEND } from './scenarios.js';
 const API = 'https://menai-bass-scores.benselby2a.workers.dev', KEY = 'menai-board';
 const blank = () => ({ device: '', name: '', sent: {}, waiting: [], drop: null, gone: {}, asked: false });
 // your best so far is kept for each day and each place. The all-time table takes the best of the places by itself
-const slot = e => e.day || e.scenario || HOME, isDay = k => /^\d/.test(k);
+const legends = s => `${s || HOME}:${LEGEND}`, slot = e => e.day || (e.only ? legends(e.scenario) : e.kind && (e.scenario || HOME) !== HOME ? `${e.scenario}:${e.kind}` : e.scenario || HOME), isDay = k => /^\d/.test(k);
 
 export function createBoard(api = API) {
   let me; try { me = { ...blank(), ...JSON.parse(localStorage.getItem(KEY)) }; } catch { me = blank(); }
@@ -32,12 +32,13 @@ export function createBoard(api = API) {
     },
     // whether you took your score off that day, or off 'all' time
     removed: k => !!me.gone[k],
-    // a catch: kept only if it beats your best for the day or the place
-    add({ w, lure, spot, day, scenario = HOME, fish = '', at = Date.now(), n = 0, total = 0, since = at, points }) {      // points: in place of w, away from the Menai Strait (js/scenarios.js)
+    // a catch: kept only if it beats your best for the day, or of its kind at the place, or of those with names there
+    add({ w, lure, spot, day, scenario = HOME, fish = '', at = Date.now(), n = 0, total = 0, since = at, points, kind = 'bass', big = 0 }) {      // points: in place of w, for a day's score or a time away from the Menai Strait (js/scenarios.js)
       const oz = points ?? Math.round(w * 16), waits = k => Math.max(me.sent[k] || 0, ...me.waiting.filter(e => slot(e) === k).map(e => e.oz));
-      for (const d of day ? [day, null] : [null]) { if (since <= (me.gone[d || 'all'] || 0)) continue;       // you took it off yourself
-        const k = d || scenario, bare = d && n && oz === waits(k) && tables?.days && tables.day.some(r => r.name === me.name && r.oz === oz && !r.n);       // sent before the board kept count
-        if (oz > waits(k) || bare) me.waiting = me.waiting.filter(e => slot(e) !== k).concat({ oz, lure, spot, day: d, scenario, fish, at, ...(d && n && { n, total }) }); }
+      for (const d of day ? (scenario === HOME ? [day, null] : [day]) : [null]) { if (since <= (me.gone[d || 'all'] || 0)) continue;       // you took it off yourself
+        const one = d ? {} : { kind }, k = slot({ day: d, scenario, ...one }), bare = d && n && oz === waits(k) && tables?.days && tables.day.some(r => r.name === me.name && r.oz === oz && !r.n);       // sent before the board kept count
+        if (oz > waits(k) || bare) me.waiting = me.waiting.filter(e => slot(e) !== k).concat({ oz, lure, spot, day: d, scenario, fish, at, ...one, ...(d && n && { n, total, big }) });
+        else if (!d && fish && oz > waits(legends(scenario))) me.waiting = me.waiting.filter(e => slot(e) !== legends(scenario)).concat({ oz, lure, spot, day: null, scenario, fish, at, kind, only: true }); }
       keep(); return me.waiting.length > 0;
     },
     // starting the day's swim again: that day's score goes, here and on the board. The all-time ones stay
@@ -66,7 +67,7 @@ export function createBoard(api = API) {
           if (!r || r.status === 429 || r.status >= 500) break;
           me.waiting = me.waiting.filter(x => x !== e);
           if (r.status !== 200) continue;
-          const most = (e.scenario || HOME) === HOME ? me.sent[HOME] || 0 : Infinity; ok = true; if (!e.day || me.drop !== e.day) me.sent[slot(e)] = e.oz;
+          const most = (e.scenario || HOME) === HOME ? me.sent[HOME] || 0 : Infinity; ok = true; if (!e.day || me.drop !== e.day) { me.sent[slot(e)] = e.oz; if (!e.day && e.fish) me.sent[legends(e.scenario)] = Math.max(me.sent[legends(e.scenario)] || 0, e.oz); }
           if (e.day) rank.day = r.data.rank; else if (e.oz > most) rank.all = r.data.rank;       // only bass have an all-time table; the other places keep their one best
         }
         for (const d in me.sent) if (isDay(d) && d < dayOf(Date.now() - 1728e5)) delete me.sent[d];

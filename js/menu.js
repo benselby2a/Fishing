@@ -4,11 +4,11 @@ import { ICONS, LURE_PICS } from './icons.js';
 import { SPOTS } from './strait.js';
 import { LURES } from './bass.js'; import { SKIES } from './daily.js';
 import { COMMIT, TIME } from './version.js';
-import { SCENARIOS, HOME, pointsText, scenarioOf } from './scenarios.js'; import { bests, challengeOf, dayAfter, kept } from './challenge.js'; import { clock, date } from './dates.js';
+import { OPEN, HOME, pointsText, scenarioOf } from './scenarios.js'; import { bests, challengeOf, dayAfter, kept } from './challenge.js'; import { createScoreboard, ranked } from './scoreboard.js';
 
 const M = T.menu, SHOWS = 5200;      // how long each line of the toast stays up, in ms
 export function createMenu({ root, layer, emit, open, close, esc, lbText, setMode, byKeys }) {
-  const $ = q => root.querySelector(q), oz = n => lbText(n / 16); let turning = 0, tab = 'day', by = 'oz', board = null, line = 0, shown = null; const chosen = { time: 'dawn', loc: HOME };
+  const $ = q => root.querySelector(q), oz = n => lbText(n / 16); let turning = 0, board = null, line = 0, shown = null; const chosen = { time: 'dawn', loc: HOME };
   // the other places have a page to themselves, and come back to this one
   const off = to => location.assign('places/index.html?' + to), title = id => scenarioOf(id).name, score = (id, n) => (id === HOME ? oz(n) : pointsText(id, n));
   // today's challenge, if it is away from the Menai Strait, with how you did (had: points, or undefined)
@@ -28,21 +28,6 @@ export function createMenu({ root, layer, emit, open, close, esc, lbText, setMod
     const show = () => { const l = all[line++ % all.length]; el.innerHTML = `${ICONS.cup}<span><small>${l.what}</small><b>${l.none || `${l.name ? esc(l.name) + ', ' : ''}${l.text || oz(l.oz)}`}</b></span>`; el.classList.remove('in'); void el.offsetWidth; el.classList.add('in'); };
     line = 0; show(); if (all.length > 1) turning = setInterval(() => ($('.title .toast') ? show() : clearInterval(turning)), SHOWS);
   }
-  const where = r => (r.fish ? r.fish + '. ' : '') + [T.lureNames[r.lure], T.spotNames[r.spot]].filter(Boolean).join(', ');
-  const short = n => `${Math.floor(n / 16)}\u00a0lb\u00a0${n % 16}`;
-  // a day's scores by the biggest fish ('oz') or everything caught ('total')
-  const ranked = (rows, by) => [...rows].sort((a, b) => b[by] - a[by] || b.oz - a.oz || a.ts - b.ts).slice(0, 25);
-  // haul: with columns for how many bass the day brought and their weight together. set: the lure everybody had, which is only named if it wasn't that (before 26 December 2026 you chose)
-  const table = (rows, me, when, haul, set) => rows.length ? `${haul ? `<div class="heads" aria-hidden="true">${M.heads.map((h, i) => `<span class="${i === (by === 'oz' ? 1 : 3) ? 'on' : ''}">${h}</span>`).join('')}</div>` : ''}<ol class="board ${haul ? 'haul by-' + by : ''}">${rows.map((r, i) => `<li class="${r.name === me ? 'me' : ''} ${r.oz >= 128 && (r.scenario || HOME) === HOME ? 'big' : ''}"><i>${i + 1}</i><b>${esc(r.name)}</b><span>${haul ? short(r.oz) : score(r.scenario || HOME, r.oz)}</span>${haul ? `<em aria-label="${M.bassOf(r.n)}">${r.n || '–'}</em><em aria-label="${r.n ? M.inAll(oz(r.total)) : ''}">${r.n ? short(r.total) : '–'}</em>` : ''}<small>${esc([haul ? (r.fish ? r.fish + (r.lure === set ? '' : '.') : '') + (r.lure === set ? '' : ' ' + T.lureNames[r.lure]) : where(r), r.ts && when(r.ts)].filter(Boolean).join(', '))}</small></li>`).join('')}</ol>` : `<p class="empty">${M.nobody}</p>`;
-  // the biggest from each place: the board's, or yours if it is bigger or there is no board to be had
-  function places(top, own = {}, me) {
-    return `<ul class="places">${SCENARIOS.map(s => {
-      const r = top?.[s.id], mine = s.id === HOME ? Math.round((own[s.id] || 0) * 16) : bests()[s.id] || 0, yours = mine > (r?.oz || 0), n = yours ? mine : r?.oz, holds = yours || r?.name === me;
-      const words = !n ? [top ? M.placeNone : M.placeNoneYours] : yours ? [top && M.notUp] : [[where(r), r.ts && date(r.ts)].filter(Boolean).join(', '), mine && !holds && M.yours(score(s.id, mine))];
-      return `<li class="${n && holds ? 'me' : ''} ${n >= 128 && s.id === HOME ? 'big' : ''}"><h3>${esc(s.name)}</h3>${n ? `<b>${yours ? M.you : esc(r.name)}</b><span>${score(s.id, n)}</span>` : ''}${words.filter(Boolean).map(w => `<small>${esc(w)}</small>`).join('')}</li>`;
-    }).join('')}</ul>`;
-  }
-
   // every cast of the day: what it brought, and how far it went
   function summary(casts) {
     const got = casts.filter(c => c.end === 'caught'), best = Math.max(0, ...got.map(c => c.oz)); if (!casts.length) return '';
@@ -56,6 +41,7 @@ export function createMenu({ root, layer, emit, open, close, esc, lbText, setMod
     for (const n of ['keydown', 'keyup']) f.addEventListener(n, e => { if (e.key !== 'Escape') e.stopPropagation(); });
     return f;
   }
+  const showScores = createScoreboard({ root, layer, open, esc, oz, sky, field, nameForm });
   let past = false;       // a new player has gone further than the first screen
   const menu = {
     // o: { swim: { name, time, weather, casts }, today: { left, best }, best, tutored, tables, name }
@@ -89,7 +75,7 @@ export function createMenu({ root, layer, emit, open, close, esc, lbText, setMod
     trip(o, loc = chosen.loc) {
       const now = { loc, time: chosen.time, place: o.spot, lure: o.lure }, one = (kind, id, inner, label = '') => `<button data-${kind}="${id}" aria-pressed="${now[kind] === id}"${label && ` aria-label="${esc(label)}"`}>${inner}</button>`;
       const row = (kind, title, list) => `<fieldset class="row for-${kind}"><legend>${title}</legend><div>${list}</div><p>${esc(notes(kind))}</p></fieldset>`, notes = kind => { if (kind === 'loc') return M.locations[now.loc][1]; if (kind === 'time') return now.loc !== HOME ? '' : T.times.find(t => t.id === now.time).tide; if (kind === 'place') return SPOTS.find(s => s.id === now.place).about; const l = LURES.find(l => l.id === now.lure); return `${l.name}. ${l.tip}`; };
-      open('trip', T.go, `${row('loc', M.loc, SCENARIOS.map(s => one('loc', s.id, `<span>${M.locations[s.id][0]}</span>`, s.name)).join(''))}<div class="home">${row('place', M.where, SPOTS.map(s => one('place', s.id, `<span>${T.spotShort[s.id]}</span>`, s.name)).join(''))}</div>${row('time', M.when, T.times.map(t => one('time', t.id, `${ICONS[t.id]}<span>${t.name}</span>`)).join(''))}
+      open('trip', T.go, `${row('loc', M.loc, OPEN.map(s => one('loc', s.id, `<span>${M.locations[s.id][0]}</span>`, s.name)).join(''))}<div class="home">${row('place', M.where, SPOTS.map(s => one('place', s.id, `<span>${T.spotShort[s.id]}</span>`, s.name)).join(''))}</div>${row('time', M.when, T.times.map(t => one('time', t.id, `${ICONS[t.id]}<span>${t.name}</span>`)).join(''))}
         <div class="home">${row('lure', M.with, LURES.map(l => one('lure', l.id, LURE_PICS[l.id]().replace(/(id="|url\(#|href="#)/g, "$1trip-"), l.name)).join(''))}</div><button class="main" data-start>${T.teach.start}</button>`);
       layer.querySelectorAll('.row button').forEach(b => { b.onclick = () => {
         const kind = Object.keys(b.dataset)[0], box = b.closest('.row'); now[kind] = b.dataset[kind]; box.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); box.querySelector('p').textContent = notes(kind); if (kind === 'loc') here();
@@ -101,30 +87,7 @@ export function createMenu({ root, layer, emit, open, close, esc, lbText, setMod
         close(); emit('start', { mode: 'free', time: now.time, place: now.place, lure: now.lure });
       };
     },
-    // o: { tables, name, today, best, places (your best at each, lb), waiting }
-    // past(day): fetches the table of a day gone by
-    scores(o) {
-      let shown = null, seq = 0; const old = {};       // shown: the day gone by being looked at, or null for today
-      const now = () => o.today.day, days = () => [...new Set([...(o.tables?.days || []).filter(d => d < now()), now()])].sort();
-      const go = async by => {
-        const all = days(), to = all[all.indexOf(shown || now()) + by]; if (!to) return;
-        shown = to === now() ? null : to; draw(); if (!shown || old[to]) return;
-        const n = ++seq, t = await o.past(to); if (t) old[to] = t; if (shown === to && n === seq && root.dataset.modal === 'scores') draw(!t);
-      };
-      const draw = failed => {
-        const t = o.tables, tabs = ['day', 'all', ...(SCENARIOS.length > 1 ? ['place'] : [])], byPlace = tab === 'place', top = t?.places, got = byPlace ? top : t, all = days(), at = all.indexOf(shown || now()), then = tab === 'day' && shown, c = challengeOf(shown || now()), bass = c.place === HOME, today = tab === 'day' && !bass;       // today: a table from another place, in points
-        const ours = t?.[tab]?.find(r => r.name === o.name), mine = Math.max((tab === 'day' && by !== 'oz' ? ours?.total : ours?.oz) / 16 || 0, tab === 'day' ? (by === 'oz' ? o.today.best : (o.today.casts || []).reduce((a, c) => a + (c.oz || 0), 0) / 16) : o.best || 0), list = then ? old[shown] : t?.[tab], rows = list && tab === 'day' ? atPlace(list, c.place) : list, points = today && !then ? Math.max(kept(c)?.points || 0, atPlace(t?.day || [], c.place).find(r => r.name === o.name)?.oz || 0) : 0, arrow = (way, name) => `<button data-by="${way}" aria-label="${name}" ${all[at + way] ? '' : 'disabled'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${way < 0 ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'}"/></svg></button>`;
-        const typed = layer.querySelector('.scores input'), had = typed?.value || '', here = typed && document.activeElement === typed;       // the board may arrive while you type
-        open('scores', M.scores, `<div class="tabs" role="tablist">${tabs.map(k => `<button role="tab" aria-selected="${k === tab}" data-tab="${k}">${M.tabs[k]}</button>`).join('')}</div>
-          ${tab === 'day' ? `<div class="days">${arrow(-1, M.dayBefore)}<b aria-live="polite">${then ? date(Date.parse(shown + 'T12:00')) : M.today}</b>${arrow(1, M.dayAfter)}</div><p class="sky">${sky(c)}</p>${bass ? `<div class="order" role="group" aria-label="${M.order}">${Object.entries(M.orders).map(([k, w]) => `<button data-order="${k}" aria-pressed="${k === by}">${w}</button>`).join('')}</div>` : ''}` : ''}
-          ${byPlace ? places(top, o.places, o.name) : then ? '' : `<p class="mine">${today ? (points ? M.yours(score(c.place, points)) : M.yoursNone) : tab === 'day' && o.today.left && o.today.casts?.length ? M.partWay(mine && lbText(mine), o.today.left) : mine ? M.yours(lbText(mine)) : M.yoursNone}</p>`}${byPlace && got ? '' : rows ? table(tab === 'day' ? ranked(rows, bass ? by : 'oz') : rows, o.name, tab === 'day' ? clock : date, tab === 'day' && bass, c.lure) : `<p class="empty">${then ? (failed ? M.offline : M.loading) : o.waiting ? M.loading : M.offline}</p>`}${o.name ? '' : `<form class="name"><p>${M.nameHere}</p>${field(had, M.namePut)}<button class="main">${M.nameSave}</button></form>`}`);
-        if (!o.name) { const f = nameForm(); if (here) f.n.focus(); }
-        layer.querySelectorAll('[data-tab]').forEach(b => { b.onclick = () => { tab = b.dataset.tab; draw(); }; });
-        layer.querySelectorAll('[data-order]').forEach(b => { b.onclick = () => { by = b.dataset.order; draw(); }; });
-        layer.querySelectorAll('[data-by]').forEach(b => { b.onclick = () => go(+b.dataset.by); });
-      };
-      if (o.tab) tab = o.tab; draw(); menu.redraw = x => { if (root.dataset.modal === 'scores') { Object.assign(o, x, { waiting: false }); draw(); } };
-    },
+    scores(o) { menu.redraw = showScores(o); },
     redraw() {},
     // asks before taking all of somebody's scores off. remove(): whether the board has done it; back(): to the settings again
     forget(name, remove, back) {

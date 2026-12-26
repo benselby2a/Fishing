@@ -1,6 +1,6 @@
-// The museum in the logbook: a little local history, and the famous bass and pike in their glass cases, each with a label. The pictures are made by tools/legends.mjs. No three.js here
+// The museum in the logbook: a little local history, and the famous bass, pike and pollack in their glass cases, each with a label. The pictures are made by tools/legends.mjs. No three.js here
 import { FAMOUS, lengthOf } from './bass.js';
-import { PIKES } from '../places/pikelegends.js';
+import { PIKES } from '../places/pikelegends.js'; import { REEF_LEGENDS } from '../places/reeflegends.js';
 import { MUSEUM as M } from './museumtext.js';
 import { T } from './text.js';
 
@@ -15,11 +15,12 @@ export const picOf = name => `pics/${name.toLowerCase().replace(/ /g, '-')}.webp
 export const legends = (known = {}) => [...FAMOUS].sort((a, b) => a.w - b.w).map(f => ({ name: f.name, pic: picOf(f.name), weight: M.about(Math.round(f.w)), age: M.years(ageOf(lengthOf(f.w))), haunt: M.haunts[f.area], weak: T.lureNames[f.likes], when: M.when[f.likes], about: M.profiles[f.name], had: known[f.name] || 0 }));
 
 const pikeAge = lb => Math.round(6 + lb * .3);
-export const pikes = (known = {}) => PIKES.map(p => ({ name: p.name, pic: picOf(p.name), weight: M.about(Math.round(p.w)), age: M.years(pikeAge(p.w)), haunt: M.pikeHaunts[p.haunt], weak: M.beats[p.beat], about: M.profiles[p.name], had: known[p.name] || 0 }));
+export const pikes = (known = {}) => PIKES.map(p => ({ name: p.name, pic: picOf(p.name), weight: M.about(Math.round(p.w)), age: M.years(pikeAge(p.w)), haunt: M.pikeHaunts[p.haunt], weak: M.beats[p.beat], about: M.profiles[p.name], had: (known[p.name] || 0) + (known[p.was] || 0) }));
+export const reefs = (known = {}) => REEF_LEGENDS.map(p => ({ name: p.name, pic: picOf(p.name), kind: M.kinds[p.kind], weight: M.about(Math.round(p.w)), age: M.years(p.kind === 'bass' ? ageOf(lengthOf(p.w)) : Math.round(6 + p.w * .4)), haunt: M.reefHaunts[p.haunt], weak: (p.kind === 'bass' ? M.twitched : M.paces)[p.likes], about: M.profiles[p.name], had: known[p.name] || 0 }));
 
 // all the pictures at once, as soon as the logbook is open, so that they are there when the museum is. (Not loading="lazy": an iPhone may never get round to one inside a panel that scrolls)
 const got = {};
-export function fetchPics() { for (const f of [...FAMOUS, ...PIKES]) if (!got[f.name]) { const i = got[f.name] = new Image(); again(i); i.src = picOf(f.name); } }
+export function fetchPics() { for (const f of [...FAMOUS, ...PIKES, ...REEF_LEGENDS]) if (!got[f.name]) { const i = got[f.name] = new Image(); again(i); i.src = picOf(f.name); } }
 // one that doesn't come is asked for again, a little later each time
 export function again(img) { let n = 0; img.addEventListener('error', () => { if (++n < 7) setTimeout(() => { img.src = img.src.split('?')[0] + '?again=' + n; }, 400 * n * n); }); }
 
@@ -33,5 +34,7 @@ export function museumPage(known) {
     ${cases(legends(known), ['weight', 'age', 'haunt', 'weak', 'when'])}
     <h3>${M.broads}</h3><p class="intro">${M.broadsMore}</p>
     ${cases(pikes(known), ['weight', 'age', 'haunt', 'weak'])}
+    <h3>${M.guernsey}</h3><p class="intro">${M.guernseyMore}</p>
+    ${cases(reefs(known), ['kind', 'weight', 'age', 'haunt', 'weak'])}
     <button class="how" data-log>${M.back}</button>`;
 }

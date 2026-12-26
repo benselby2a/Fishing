@@ -1,7 +1,8 @@
 // The Christmas Bass Challenge high score board: one Durable Object holding a few small tables. Rules for what may go in are the game's own (js/boardrules.js).
-//   GET  /scores?day=2026-12-24  ->  { day: [{ name, oz, lure, spot, scenario, fish, ts, n, total }], all: [...], places: { menai: { ..., ts } }, days: ['2026-12-24', ...] }
+//   GET  /scores?day=2026-12-24  ->  { day: [{ name, oz, lure, spot, scenario, fish, ts, n, total }], all: [...], places: { menai: { ..., ts } }, days: ['2026-12-24', ...], top: { reef: { pollack: [...], bass: [...], legend: [...] } } }
 //        days: every day with a score on it, oldest first. day and all: the best of each name, heaviest first. places: the biggest ever at each place in js/scenarios.js that has had one
 //        away from the Menai Strait oz is points, as js/scenarios.js has it, and there is no all-time table, only the biggest at the place
+//        top: every place's all-time tables, one for each kind of fish and one for those with names. big: in a day's scores away from the Strait, the biggest fish
 //        ts: when it was caught, in ms. n, total: how many bass the day's casts brought, and their weight together in oz (0: not known)
 //   POST /scores { name, device, oz, lure, spot, day|null, scenario, fish, at, n, total }  ->  { ok, rank }, or 409 { suggestion } if the name is somebody else's (not while SHARED).
 //        All time keeps a name's biggest; a day keeps its latest swim, whatever it weighed
@@ -9,7 +10,7 @@
 //   DELETE /scores?name=Someone  with the header Authorization: Bearer <the ADMIN secret>, to take somebody off
 import { DurableObject } from 'cloudflare:workers';
 import { NAME_MAX, cleanName, validEntry } from '../js/boardrules.js';
-import { SCENARIOS, HOME } from '../js/scenarios.js';
+import { SCENARIOS, HOME, LEGEND, kindsOf } from '../js/scenarios.js';
 // for now anybody using a name is the same player, whichever phone they are on. false: a name belongs to the first phone to use it, and others are offered the next free one
 const SHARED = true;
 const TOP = 25, json = (data, status = 200, headers = {}) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json', ...headers } });
@@ -23,18 +24,31 @@ export class Board extends DurableObject {
       CREATE INDEX IF NOT EXISTS biggest ON places (scenario, oz DESC, ts);`);
     for (const t of ['best', 'places']) if (!this.sql.exec(`PRAGMA table_info(${t})`).toArray().some(c => c.name === 'fish')) this.sql.exec(`ALTER TABLE ${t} ADD COLUMN fish TEXT NOT NULL DEFAULT ''`);      // from before the famous fish were named
     for (const k of ['n', 'total']) if (!this.sql.exec('PRAGMA table_info(best)').toArray().some(c => c.name === k)) this.sql.exec(`ALTER TABLE best ADD COLUMN ${k} INTEGER NOT NULL DEFAULT 0`);      // from before the day's bass were counted
+    if (!this.sql.exec('PRAGMA table_info(best)').toArray().some(c => c.name === 'big')) this.sql.exec('ALTER TABLE best ADD COLUMN big INTEGER NOT NULL DEFAULT 0');
     // a table from before there were places: all of it was caught at the first
     if (!this.sql.exec('PRAGMA table_info(best)').toArray().some(c => c.name === 'scenario')) {
       this.sql.exec(`ALTER TABLE best ADD COLUMN scenario TEXT NOT NULL DEFAULT '${HOME}'`);
       this.sql.exec('INSERT OR IGNORE INTO places (scenario, key, name, oz, lure, spot, ts) SELECT scenario, key, name, oz, lure, spot, ts FROM best ORDER BY oz DESC, ts');
     }
+    this.ever();
   }
+  // everybody's best of each kind of fish at each place. It starts with the bass there were before it
+  ever() {
+    if (this.sql.exec("SELECT name FROM sqlite_master WHERE name = 'fish'").toArray().length) return;
+    this.sql.exec("CREATE TABLE IF NOT EXISTS fish (scenario TEXT, kind TEXT, key TEXT, name TEXT, oz INTEGER, lure TEXT, spot TEXT, ts INTEGER, fish TEXT NOT NULL DEFAULT '', PRIMARY KEY (scenario, kind, key))");
+    for (const r of this.sql.exec("SELECT * FROM best WHERE day = ''").toArray()) this.catch({ ...r, kind: 'bass', scenario: HOME, at: r.ts }, r.key);
+  }
+  catch(e, key) {
+    for (const kind of [e.kind, ...(e.fish ? [LEGEND] : [])]) if (e.oz > (this.sql.exec('SELECT oz FROM fish WHERE scenario = ? AND kind = ? AND key = ?', e.scenario, kind, key).toArray()[0]?.oz || 0))
+      this.sql.exec('INSERT OR REPLACE INTO fish (scenario, kind, key, name, oz, lure, spot, ts, fish) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', e.scenario, kind, key, e.name, e.oz, e.lure, e.spot, e.at, e.fish);
+  }
+  top() { return Object.fromEntries(SCENARIOS.map(s => [s.id, Object.fromEntries([...kindsOf(s.id), ...(s.soon ? [] : [LEGEND])].map(k => [k, this.sql.exec('SELECT name, oz, lure, spot, ts, fish, kind FROM fish WHERE scenario = ? AND kind = ? ORDER BY oz DESC, ts LIMIT ?', s.id, k, TOP).toArray()]))])); }
   // biggest first. A day's also holds the heaviest totals, as it can be looked at that way round
   table(day) {
     const by = what => `key IN (SELECT key FROM best WHERE day = ? ORDER BY ${what} DESC, ts LIMIT ?)`;
-    return this.sql.exec(`SELECT name, oz, lure, spot, scenario, fish, ts, n, total FROM best WHERE day = ? AND (${by('oz')}${day ? ` OR ${by('total')}` : ''}) ORDER BY oz DESC, ts`, day, day, TOP, ...(day ? [day, TOP] : [])).toArray();
+    return this.sql.exec(`SELECT name, oz, lure, spot, scenario, fish, ts, n, total, big FROM best WHERE day = ? AND (${by('oz')}${day ? ` OR ${by('total')} OR ${by('big')}` : ''}) ORDER BY oz DESC, ts`, day, day, TOP, ...(day ? [day, TOP, day, TOP] : [])).toArray();
   }
-  tables(day) { return { day: day ? this.table(day) : [], all: this.table(''), places: this.places(), days: this.sql.exec("SELECT DISTINCT day FROM best WHERE day != '' ORDER BY day").toArray().map(r => r.day) }; }
+  tables(day) { return { day: day ? this.table(day) : [], all: this.table(''), places: this.places(), top: this.top(), days: this.sql.exec("SELECT DISTINCT day FROM best WHERE day != '' ORDER BY day").toArray().map(r => r.day) }; }
   places() {
     const top = id => this.sql.exec('SELECT name, oz, lure, spot, ts, fish FROM places WHERE scenario = ? ORDER BY oz DESC, ts LIMIT 1', id).toArray()[0];
     return Object.fromEntries(SCENARIOS.map(s => [s.id, top(s.id)]).filter(p => p[1]));
@@ -61,9 +75,11 @@ export class Board extends DurableObject {
       return { status: 409, error: 'name taken', suggestion: `${base}${i}` };
     }
     if (!own) this.sql.exec('INSERT INTO names (key, owner) VALUES (?, ?)', key, device);
+    if (e.kind) this.catch(e, key);
+    if (e.kind && e.scenario !== HOME) return { status: 200, ok: true, rank: 1 + this.sql.exec('SELECT COUNT(*) AS n FROM fish WHERE scenario = ? AND kind = ? AND oz > ?', e.scenario, e.kind, e.oz).one().n };
     const day = e.day || '', had = this.sql.exec('SELECT oz, total, ts FROM best WHERE key = ? AND day = ?', key, day).toArray()[0], old = had?.oz || 0;
     const goes = !day && e.scenario !== HOME ? false : !had || (day && e.at !== had.ts ? e.at > had.ts : e.oz > old || e.oz === old && e.total > had.total);
-    if (goes) this.sql.exec('INSERT OR REPLACE INTO best (key, day, name, oz, lure, spot, ts, scenario, fish, n, total) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', key, day, e.name, e.oz, e.lure, e.spot, e.at, e.scenario, e.fish, e.n, e.total);
+    if (goes) this.sql.exec('INSERT OR REPLACE INTO best (key, day, name, oz, lure, spot, ts, scenario, fish, n, total, big) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', key, day, e.name, e.oz, e.lure, e.spot, e.at, e.scenario, e.fish, e.n, e.total, e.big);
     const here = this.sql.exec('SELECT oz FROM places WHERE scenario = ? AND key = ?', e.scenario, key).toArray()[0]?.oz || 0;      // everybody's best at each place, so that if one is taken off the next is there
     if (e.oz > here) this.sql.exec('INSERT OR REPLACE INTO places (scenario, key, name, oz, lure, spot, ts, fish) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', e.scenario, key, e.name, e.oz, e.lure, e.spot, e.at, e.fish);
     this.sql.exec("DELETE FROM best WHERE day != '' AND ts < ?", now - 60 * 864e5);
@@ -71,7 +87,7 @@ export class Board extends DurableObject {
     const oz = goes ? e.oz : old;
     return { status: 200, ok: true, rank: 1 + this.sql.exec('SELECT COUNT(*) AS n FROM best WHERE day = ? AND oz > ?', day, oz).one().n };
   }
-  remove(name) { const key = name.toLowerCase(); for (const t of ['best', 'places']) this.sql.exec(`DELETE FROM ${t} WHERE key = ?`, key); return { ok: true }; }
+  remove(name) { const key = name.toLowerCase(); for (const t of ['best', 'places', 'fish']) this.sql.exec(`DELETE FROM ${t} WHERE key = ?`, key); return { ok: true }; }
 }
 
 const hex = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join('');

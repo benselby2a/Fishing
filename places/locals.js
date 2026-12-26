@@ -8,9 +8,9 @@ import { WORDS } from './words.js';
 const FT = 3.281, side = a => a < -.3 ? 'left' : a > .3 ? 'right' : 'ahead';
 const place = (you, s, deep) => [WORDS.locals[side(Math.atan2(s.x - you.x, you.z - s.z))], Math.round(Math.hypot(s.x - you.x, s.z - you.z) * FT / 10) * 10, Math.round(deep * FT)];
 const PLACES = {
-  reef(g, W) {
-    const best = k => Math.round(Math.max(...g.fish.filter(f => f.kind === k && Math.abs(f.x - g.you.x) < 60).map(f => f.w))), s = g.spots()[0];
-    return { who: ['pollack', 'bass'].map(k => ({ name: W.name[k], size: WORDS.locals.to(best(k)), about: W.habits[k] })), where: s ? W.where(...place(g.you, s, g.depth(s.x, s.z))) : W.drift };
+  reef(g, W, had) {
+    const s = g.spots()[0];
+    return { who: g.fish.filter(f => f.name).map(f => ({ name: f.name, had: had.includes(f.name), size: had.includes(f.name) ? T.tips.had : T.tips.about(Math.round(f.w)), about: `${W.name[f.kind]}. ${(f.kind === 'bass' ? MUSEUM.twitched : MUSEUM.paces)[f.likes]}.` })), where: s ? W.where(...place(g.you, s, g.depth(s.x, s.z))) : W.drift };
   },
   broads(g, W, had) {
     const out = s => Math.hypot(s.x - STAGING.x, s.z - STAGING.z), s = goodSpots(g).sort((a, b) => out(a) - out(b))[0], lie = s && g.fish.map(f => f.lie).filter(l => Math.hypot(l.x - s.x, l.z - s.z) < 4)[0];

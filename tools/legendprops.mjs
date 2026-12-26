@@ -4,12 +4,12 @@ import * as THREE from '/lib/three.module.min.js';
 import { lathe, tube } from '/js/modelkit.js';
 import { beardOf } from '/js/beard.js'; import { skin, shape } from '/js/bassskin.js'; import { lookOf } from '/js/bassdetail.js';
 
-const V = (x, y, z) => new THREE.Vector3(x, y, z), ease = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-const mat = (color, o = {}) => new THREE.MeshPhysicalMaterial({ color, roughness: .6, side: THREE.DoubleSide, ...o });
-const picture = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
-const group = (...a) => { const g = new THREE.Group(); a.forEach(([geo, m, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0]) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); g.add(o); }); return g; };
-const box = (w, h, d) => new THREE.BoxGeometry(w, h, d), cyl = (a, b, h, n = 32) => new THREE.CylinderGeometry(a, b, h, n), brass = () => mat(0xd6a94e, { metalness: 1, roughness: .25 });
-let s = 1; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647;
+export const V = (x, y, z) => new THREE.Vector3(x, y, z), ease = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+export const mat = (color, o = {}) => new THREE.MeshPhysicalMaterial({ color, roughness: .6, side: THREE.DoubleSide, ...o });
+export const picture = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+export const group = (...a) => { const g = new THREE.Group(); a.forEach(([geo, m, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0]) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); g.add(o); }); return g; };
+export const box = (w, h, d) => new THREE.BoxGeometry(w, h, d), cyl = (a, b, h, n = 32) => new THREE.CylinderGeometry(a, b, h, n), brass = () => mat(0xd6a94e, { metalness: 1, roughness: .25 });
+let s = 1; export const rnd = () => (s = s * 16807 % 2147483647) / 2147483647;
 
 function chablis() {
   const glass = mat(0x26330c, { roughness: .06, clearcoat: 1, clearcoatRoughness: .04, emissive: 0x4a5a14, emissiveIntensity: .22, envMapIntensity: 1.5 });
@@ -100,8 +100,8 @@ function bat() {           // barrel down, knob up
   const wood = mat(0xffffff, { map: grain, roughness: .3, clearcoat: .9, clearcoatRoughness: .12 }), tape = mat(0x1d2024, { roughness: .9 }), wind = [[.0098, .318]]; for (let i = 0; i <= 26; i++) wind.push([.0098 + (i % 2 ? .0011 : .0003), .320 + i * .0035]); wind.push([.0096, .413]);
   return group([lathe([[0, 0], [.013, .001], [.0212, .006], [.0242, .016], [.0248, .06], [.0240, .12], [.0205, .18], [.0155, .235], [.0112, .285], [.0092, .325], [.0090, .400], [.0102, .414], [.0150, .421], [.0160, .427], [.0145, .434], [.007, .437], [0, .4372]], 56), wood], [lathe(wind, 40), tape], [lathe([[.0249, .100], [.0250, .104], [.0247, .108]], 56), tape], [lathe([[.0251, .040], [.0252, .044], [.0251, .048]], 56), tape]);
 }
-function cap() {           // navy, with a red peak, pulled down over the brow
-  const bump = weave(), navy = mat(0x1b2a52, { roughness: .85, bumpMap: bump, bumpScale: .3, side: THREE.DoubleSide }), red = mat(0xb8202c, { roughness: .8, bumpMap: bump, bumpScale: .3, side: THREE.DoubleSide }), white = mat(0xf2f2ee, { roughness: .8 });
+export function cap(main = 0x1b2a52, trim = 0xb8202c) {           // navy, with a red peak, pulled down over the brow
+  const bump = weave(), navy = mat(main, { roughness: .85, bumpMap: bump, bumpScale: .3, side: THREE.DoubleSide }), red = mat(trim, { roughness: .8, bumpMap: bump, bumpScale: .3, side: THREE.DoubleSide }), white = mat(0xf2f2ee, { roughness: .8 });
   const o = new THREE.Group(), R = .062, wide = .74, tall = .80, dome = new THREE.SphereGeometry(R, 64, 32, 0, Math.PI * 2, 0, Math.PI / 2); o.add(...group([dome, navy], [new THREE.SphereGeometry(.0052, 18, 12), red, 0, R + .001, 0]).children);
   for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283 + .52, pts = Array.from({ length: 12 }, (_, k) => { const t = k / 11 * Math.PI / 2; return V(Math.cos(a) * Math.sin(t) * R * 1.004, Math.cos(t) * R * 1.004, Math.sin(a) * Math.sin(t) * R * 1.004); }); o.add(...group([tube(pts, .0008, { seg: 8 }), white]).children); }
   // the peak: a crescent out in front, curved down at the sides
@@ -117,20 +117,21 @@ function rod() {
   g.add(new THREE.Mesh(tube([V(.052, .178, 0), V(.019, .30, 0), V(.0155, .43, 0), V(.0135, .55, 0), V(.012, .66, 0), V(.011, .76, 0), V(.0105, .85, 0), V(.0095, .968, 0)], .0005, { seg: 5 }), mat(0xe6e08a))); return g;
 }
 
+// how much deeper above and below, and wider, this one is than the plain outline
+export const growOf = f => { const { form: k, parts } = lookOf(f.w, f.face, f.name); return s => { const a = Math.exp(-(((s - .30) / .19) ** 2)), c = Math.exp(-(((s - .40) / .21) ** 2)), h = ease(.25, .03, s); return [1 + k.x * (.25 + .75 * a) + k.w * h, 1 + k.y * (.25 + .75 * c) + k.w * .8 * h + parts.z * c, 1 + k.z * (.4 + .6 * a) + k.w * h + parts.z * .6 * c]; }; };
 // cloth fitted round the body between s0 (towards the head) and s1, `out` clear of it. fold(s, v) lifts it here and there
-function cloth(b, f, s0, s1, out, m, { fold = () => 0, from = 0, to = 1, repeat = [1, 1] } = {}) {
-  const { form: k, parts } = lookOf(f.w, f.face, f.name), N = 90, M = 72, pos = [], uv = [], idx = [];
-  const grow = s => { const a = Math.exp(-(((s - .30) / .19) ** 2)), c = Math.exp(-(((s - .40) / .21) ** 2)), h = ease(.25, .03, s); return [1 + k.x * (.25 + .75 * a) + k.w * h, 1 + k.y * (.25 + .75 * c) + k.w * .8 * h + parts.z * c, 1 + k.z * (.4 + .6 * a) + k.w * h + parts.z * .6 * c]; };
+export function cloth(b, f, s0, s1, out, m, { fold = () => 0, from = 0, to = 1, repeat = [1, 1] } = {}) {
+  const grow = growOf(f), N = 90, M = 72, pos = [], uv = [], idx = [];
   for (let i = 0; i <= N; i++) { const s = s0 + (s1 - s0) * i / N, [up, down, wide] = grow(s), q = shape(s), bend = b.bend(s).z;
     for (let j = 0; j <= M; j++) { const t = j / M * 2, near = t <= 1, v = from + (to - from) * (near ? t : 2 - t), p = skin(s, v), mix = ease(-.03, .03, p[1]), o = out + fold(s, v, near), y = p[1] * (down + (up - down) * mix), z = p[2] * wide, e = 1 + o / Math.max(.02, q.h);
       pos.push(p[0], q.mid + (y - q.mid) * e, bend + (near ? 1 : -1) * (z + o * (.35 + .65 * Math.min(1, z / .02)))); uv.push(i / N * repeat[0], v * repeat[1]); } }
   for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) { const a = i * (M + 1) + j, c = a + M + 1; idx.push(a, c, a + 1, c, c + 1, a + 1); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return new THREE.Mesh(g, m);
 }
-const sleeve = (b, m, cuff, r = .042, long = .088) => { const z = b.bend(.32).z, a = V(.212, .012, z + .048), e = V(.212 - long, -.040, z + .098), g = new THREE.Group(), path = [0, .33, .66, 1].map(t => a.clone().lerp(e, t)), open = (p, w) => { const curve = new THREE.CatmullRomCurve3(p), q = new THREE.TubeGeometry(curve, 24, 1, 36, false), P = q.attributes.position, c = V(), n = V(); for (let i = 0; i < P.count; i++) { const u = Math.floor(i / 37) / 24; curve.getPointAt(u, c); n.fromBufferAttribute(P, i).sub(c).multiplyScalar(w(u)); P.setXYZ(i, c.x + n.x, c.y + n.y, c.z + n.z); } q.computeVertexNormals(); return new THREE.Mesh(q, m0); }; let m0 = m;
+export const sleeve = (b, m, cuff, r = .042, long = .088) => { const z = b.bend(.32).z, a = V(.212, .012, z + .048), e = V(.212 - long, -.040, z + .098), g = new THREE.Group(), path = [0, .33, .66, 1].map(t => a.clone().lerp(e, t)), open = (p, w) => { const curve = new THREE.CatmullRomCurve3(p), q = new THREE.TubeGeometry(curve, 24, 1, 36, false), P = q.attributes.position, c = V(), n = V(); for (let i = 0; i < P.count; i++) { const u = Math.floor(i / 37) / 24; curve.getPointAt(u, c); n.fromBufferAttribute(P, i).sub(c).multiplyScalar(w(u)); P.setXYZ(i, c.x + n.x, c.y + n.y, c.z + n.z); } q.computeVertexNormals(); return new THREE.Mesh(q, m0); }; let m0 = m;
   g.add(open(path, u => r * (.85 + .25 * u))); m0 = cuff; g.add(open([e.clone().lerp(a, .16), e.clone().lerp(a, -.06)], () => r * 1.13)); return g; };
-const weave = () => { const t = picture(128, 128, (g, w) => { g.fillStyle = '#808080'; g.fillRect(0, 0, w, w); for (let i = 0; i < 5000; i++) { g.fillStyle = rnd() > .5 ? 'rgba(255,255,255,.22)' : 'rgba(0,0,0,.22)'; g.fillRect(rnd() * w, rnd() * w, 2, 2); } }); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(7, 7); return t; };
-const creases = (a, n) => (s, v, near) => a * (Math.sin(s * n + 5 * v + (near ? 0 : 2)) * Math.sin(v * 9 + s * 17) + .6 * Math.sin(s * n * .47 - v * 7)) * ease(0, .2, v) * ease(1, .75, v);
+export const weave = () => { const t = picture(128, 128, (g, w) => { g.fillStyle = '#808080'; g.fillRect(0, 0, w, w); for (let i = 0; i < 5000; i++) { g.fillStyle = rnd() > .5 ? 'rgba(255,255,255,.22)' : 'rgba(0,0,0,.22)'; g.fillRect(rnd() * w, rnd() * w, 2, 2); } }); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(7, 7); return t; };
+export const creases = (a, n) => (s, v, near) => a * (Math.sin(s * n + 5 * v + (near ? 0 : 2)) * Math.sin(v * 9 + s * 17) + .6 * Math.sin(s * n * .47 - v * 7)) * ease(0, .2, v) * ease(1, .75, v);
 
 function shirt(b, f) {     // blue and white halves
   const bump = weave(), halves = mat(0xffffff, { roughness: .78, bumpMap: bump, bumpScale: .25, sheen: .4, map: picture(1024, 256, (g, w, h) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); g.fillStyle = '#0b4ea8'; g.fillRect(0, 0, w * .5, h); }) }), blue = mat(0x0b4ea8, { roughness: .78, bumpMap: bump, bumpScale: .25 }), white = mat(0xf7f8f8, { roughness: .78 }), red = mat(0xc4152a, { roughness: .7 }), g = new THREE.Group(), fold = creases(.0022, 62);
@@ -145,18 +146,8 @@ function reds(b, f) {      // all red, with a white trim
   g.add(cloth(b, f, .272, .635, .0088, red, { fold }), cloth(b, f, .263, .283, .0130, red), cloth(b, f, .2805, .2855, .0135, white), cloth(b, f, .262, .2655, .0138, white), cloth(b, f, .616, .621, .0116, white, { fold }), sleeve(b, red, white)); return g;
 }
 // at: how far left of the fish's middle, in lengths of the fish; back: behind it, metres; turn, lean: radians
-// a pennant on a brass stand, in halves or plain
-const pennant = (a, b) => () => { const cloth = picture(512, 256, (g, w, h) => { g.fillStyle = a; g.fillRect(0, 0, w, h); g.fillStyle = b; g.fillRect(0, h / 2, w, h / 2); g.fillStyle = 'rgba(255,255,255,.9)'; g.fillRect(0, 0, 26, h); }), geo = new THREE.PlaneGeometry(.23, .15, 40, 16), p = geo.attributes.position, uv = geo.attributes.uv;
-  for (let i = 0; i < p.count; i++) { const u = uv.getX(i); p.setY(i, p.getY(i) * (1 - u * .94)); p.setZ(i, .012 * Math.sin(u * 7.5) * u); } geo.computeVertexNormals();
-  return group([geo, mat(0xffffff, { map: cloth, roughness: .8 }), .117, .225, 0], [cyl(.0035, .0035, .31, 16), brass(), 0, .155, 0], [cyl(.032, .036, .010, 40), brass(), 0, .005, 0], [new THREE.SphereGeometry(.007, 20, 14), brass(), 0, .313, 0]); };
 export const PROPS = {
   'Tall Paul': { make: chablis, at: .565, turn: .1, size: 1.12 }, 'Jumping Jojo': { make: handbag, at: .53, turn: .32 }, 'Big Ben': { make: ale, at: .55 }, 'Fierce Louise': { make: easel, at: .60, turn: .30 },
   'Aunty Soup': { make: soup, at: .575, size: 1.18 }, 'Galloping Katie': { make: horse, at: .60, size: 1.0, turn: -.12 }, 'Viking Sofie': { make: flag, at: .475, size: .88 }, 'Bearded Matt': { wear: () => new THREE.Group().add(beardOf(1), cap()), make: bat, at: .60, lean: -.20 }, 'Unstoppable Keena': { make: tractor, at: .60, turn: -.30 }, 'Big John': { wear: reds },
   'Terrible Trevor': { wear: hoops, make: rod, at: .60, back: -.10, lean: -1.02 }, 'Cheeky Charlie': { wear: shirt }, 'Mighty Jude': { make: rose, at: .545, size: 1.45 },
-};
-// and the pike. Clothes are cut for bass, so these only have what stands beside them
-export const PIKE_PROPS = {
-  'Great-Aunty Soup': { make: soup, at: .60, size: 1.3 }, 'Cruising Katie': { make: horse, at: .62, turn: -.12 }, 'Stealthy Sofie': { make: flag, at: .53, size: .95 }, 'Crafty Charlie': { make: pennant('#1f5fb4', '#f4f4f0'), at: .72, size: 1.05 }, 'Midnight Matt': { make: bat, at: .62, lean: -.20 },
-  'Juggernaut Jojo': { make: handbag, at: .60, turn: .32, size: 1.15 }, 'Patient Paul': { make: chablis, at: .60, turn: .1, size: 1.2 }, 'Relentless Keena': { make: tractor, at: .63, turn: -.30, size: 1.1 }, 'Judge Jude': { make: rose, at: .59, size: 1.6 }, 'Toothy Trevor': { make: rod, at: .62, back: -.10, lean: -1.02 },
-  'Lurking Louise': { make: easel, at: .63, turn: .30, size: 1.1 }, 'Long John': { make: pennant('#c4122e', '#b00f28'), at: .72, size: 1.2 }, 'Broadland Ben': { make: ale, at: .60, size: 1.2 },
 };

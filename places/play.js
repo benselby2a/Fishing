@@ -28,8 +28,11 @@ if (q.has('look') || !play) look();
 else {
   const root = document.querySelector('#ui'), panel = createPanel({ canvas: renderer.domElement, root, place: name }), { ui } = panel, sound = createSound(), tackle = createTackle({ scene, camera });
   const game = play({ stage, scene, camera, panel, sound, tackle, time, counts: !today?.practice }), W = WORDS[name]; let t = 3, on = false, state = null, last = 0; sound.setTime(time);
-  const step = (dt, show = true) => { t += dt; if (on) { state = game.update(dt, t); panel.clear(); closer += ((state.zoom || 0) - closer) * Math.min(1, dt * 2.2); camera.fov = wide * (1 - closer); camera.updateProjectionMatrix(); stand(state.yaw, state.pitch, state.eye); tackle.setVisible(!state.hidden); if (!state.hidden) tackle.update(dt, { aspect: camera.aspect, fovScale: Math.tan(camera.fov * Math.PI / 360) / Math.tan(wide * Math.PI / 360), ...state }); if (game.over) { on = false; quiet(); panel.setMode('title'); finish(); } } if (show) stage.update(dt, t); else stage.place.update?.(dt, t, camera); };
-  const quiet = () => { sound.reel(0); sound.drag(0); }, D = WORDS.daily, P = WORDS.practice, board = today && !today.practice ? createBoard() : null; let held = false, leaving = false, seed = 0;
+  // every fish landed goes up for the all-time tables, whichever sort of trip it is
+  const landed = () => name === 'falmouth' ? (game.score() ? [{ kind: 'tuna', points: pointsOf(name, game.score()), w: game.rules.fight.w }] : []) : game.rules.landed;
+  const log = () => { const l = landed(); if (l.length < sent) sent = 0; if (!book || l.length === sent) return; for (const f of l.slice(sent)) book.add({ w: f.w, points: f.points, kind: f.kind, fish: f.name, lure: '', spot: '', scenario: name }); sent = l.length; if (!board) book.send(); };
+  const step = (dt, show = true) => { t += dt; if (on) { state = game.update(dt, t); log(); panel.clear(); closer += ((state.zoom || 0) - closer) * Math.min(1, dt * 2.2); camera.fov = wide * (1 - closer); camera.updateProjectionMatrix(); stand(state.yaw, state.pitch, state.eye); tackle.setVisible(!state.hidden); if (!state.hidden) tackle.update(dt, { aspect: camera.aspect, fovScale: Math.tan(camera.fov * Math.PI / 360) / Math.tan(wide * Math.PI / 360), ...state }); if (game.over) { on = false; quiet(); panel.setMode('title'); finish(); } } if (show) stage.update(dt, t); else stage.place.update?.(dt, t, camera); };
+  const quiet = () => { sound.reel(0); sound.drag(0); }, D = WORDS.daily, P = WORDS.practice, book = today?.practice ? null : createBoard(), board = today ? book : null; let sent = 0; let held = false, leaving = false, seed = 0;
   // to the main menu. It says so at once, and stops drawing and gives the graphics memory back first, or a phone can sit on the old picture for a long while. If the menu never comes, there is something to press
   const menu = () => {
     if (leaving) return; leaving = true; on = false; quiet(); panel.card(null); const wait = document.createElement('p'); wait.className = 'wait leaving'; wait.textContent = WORDS.leaving; root.append(wait);
@@ -47,8 +50,9 @@ else {
   // the end. The day's challenge goes on the board; anything else is just for you
   const finish = () => {
     if (!board) return panel.card({ ...game.result(), sub: today ? P.done : W.title, button: WORDS.again, more }, intro);
-    const points = Math.min(scenarioOf(name).most, pointsOf(name, game.score())); keep(today, points); if (points >= scenarioOf(name).least) board.add({ points, lure: '', spot: '', day: today.day, scenario: name }); result();
+    const points = Math.min(scenarioOf(name).most, pointsOf(name, game.score())); keep(today, points); if (points >= scenarioOf(name).least) board.add({ points, lure: '', spot: '', day: today.day, scenario: name, ...tally() }); result();
   };
+  const tally = () => { const oz = landed().map(f => Math.round(f.w * 16)); return { n: oz.length, big: Math.max(0, ...oz), total: oz.reduce((a, b) => a + b, 0) }; };
   const standing = late => { const s = board.standing(today.day); panel.note(!kept(today)?.points ? '' : s.rank ? D.rank(s.rank) : s.is === 'waiting' && late ? D.up.late : D.up[s.is]); };
   const result = () => {
     const had = kept(today)?.points || 0; panel.card({ title: D.done, sub: W.title, rows: [[D.yours, had ? pointsText(name, had) : D.none], [D.next, scenarioOf(challengeOf(dayAfter(today.day)).place).name]], note: '', button: WORDS.menu, more: [[D.redo, redo]] }, menu);
