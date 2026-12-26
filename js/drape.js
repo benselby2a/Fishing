@@ -43,7 +43,7 @@ export function heightAt(x, z) {
 // height: heightAt, or a made-up one in the tests. Returns false when nothing is in the way
 // corner: how far along the line last leaves what it lies on, and how high, if it does
 export const corner = { t: 0, y: 0 };
-const STEPS = 160, hull = new Int16Array(STEPS + 2), H = new Float32Array(STEPS + 1);
+const STEPS = 400, hull = new Int16Array(STEPS + 2), H = new Float32Array(STEPS + 1);
 export function drape(a, b, ts, ys, out, height = heightAt) {
   const N = ts.length; let hit = false; out.fill(0);
   const own = t => { let i = 1; while (i < N - 1 && ts[i] < t) i++; const k = (t - ts[i - 1]) / (ts[i] - ts[i - 1] || 1); return ys[i - 1] + (ys[i] - ys[i - 1]) * k; };

@@ -26,7 +26,7 @@ const step = window.loading?.step || (async () => {});
 await step('scenery');
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(60, 1, .05, 1500);
 camera.layers.enable(1); scene.add(camera);
-const scenery = buildScenery({ renderer, scene, camera, quality });
+const scenery = await buildScenery({ renderer, scene, camera, quality, tick: part => step('scenery', part) });
 await step('tackle');
 const view = createView({ scene, camera }), input = createInput({ canvas, root }), sound = createSound();
 const game = createGame({ view, input, ui, sound, scenery, camera, depths: createDepthChart(root.querySelector('.interest > div'), T.depth), board: createBoard(), photo: (w, h) => view.photograph(renderer, w, h), settings, flipSound: soundButton(settings, sound, ui) });

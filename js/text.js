@@ -24,7 +24,7 @@ export const T = {
   leanTo: { left: 'Lean left', right: 'Lean right', held: 'Good, keep leaning', both: 'In the rocks: lean' }, snagged: { left: 'Twitch left', right: 'Twitch right', both: 'Twitch it free' },
   tension: { slack: 'Slack', good: 'Good', high: 'Tight', over: 'Too tight', let: 'Taking line' },
   power: { name: 'Casting power', soft: 'Soft', good: 'Just right', hard: 'Hard' },
-  follow: 'Nothing following', interested: 'Something is following', keen: 'It’s right behind it',
+  follow: 'Nothing following', interested: 'Fish following', keen: 'Right behind it',
   advice: { slower: 'Wind slower', faster: 'Wind faster', pause: 'Let it pause', twitch: 'Give a twitch', cover: 'Fish close by', sawing: 'Stop winding', snagLeft: 'Snagged', snagRight: 'Snagged', good: 'That’s the way' },
 
   lures: 'Lures', close: 'Close', chosen: 'In use',

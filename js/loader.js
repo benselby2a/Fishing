@@ -1,7 +1,7 @@
 // The loading screen, for the game and for the places away from the Strait (places/index.html): downloads everything needed, saying what and how much, then starts it and shows each part being made.
 import { BUILD, FILES, NEEDS, SIZES } from './version.js';
 import { T } from './text.js';
-const L = T.loading, el = document.getElementById('loading'), $ = q => el.querySelector(q), DOWN = .5;      // the share of the bar that is downloading
+const L = T.loading, el = document.getElementById('loading'), $ = q => el.querySelector(q), OPEN = .06, DOWN = .5;      // how far along the bar this file and what it needs bring it (counted in by the page itself, index.html), and all the downloading
 const away = location.pathname.includes('/places/') ? (await import('../places/which.js')).which().name : '', words = { ...L.steps, ...L.away[away] };
 const groupOf = f => f.startsWith('lib/') ? 'engine' : /js\/(bass|hand|sleeve|lure|line|tackle|model)|places\/(fish|poll|pike[^l]|haul)/.test(f) ? 'fish'
   : /js\/(scenery|sky|air|water|wave|tide|mirror|shallow|murk|spray|shaft|snow|frost|rain|weather|tree|plant|grass|island|bridge|terrain|prop|ledge|rock|lying)|places\/(\w+view|martinsland|stage|sea|cornwall|birds|boat)\./.test(f) ? 'scenery' : 'game';
@@ -12,7 +12,7 @@ $('ul').innerHTML = [...names, 'build'].map(g => `<li data-g="${g}"><span>${L.gr
 // just restarted for this version (js/update.js): say so
 try { const o = JSON.parse(sessionStorage.getItem('menai-updated')); if (o?.build === BUILD && Math.abs(Date.now() - o.at) < 3e4) $('h1').insertAdjacentHTML('beforeend', `<small>${L.update}</small>`); } catch { /* private browsing */ }
 const row = g => $(`[data-g=${g}]`);
-let now = names[0], shown = 0;
+let now = names[0], shown = OPEN;
 function bar(part, words) { shown = Math.max(shown, part); const n = Math.round(shown * 100); $('.bar i').style.transform = `scaleX(${shown})`; $('.bar').setAttribute('aria-valuenow', n); $('.now b').textContent = n + '%'; if (words) $('.now span').textContent = words; }
 let due = false;
 function draw() {
@@ -20,7 +20,7 @@ function draw() {
   setTimeout(() => {
     due = false; let got = 0; now = names.find(g => groups[g].got < groups[g].all) || now;
     for (const g of names) { const o = groups[g], n = Math.min(o.got, o.all); got += n; row(g).className = n >= o.all ? 'done' : n ? 'on' : ''; row(g).lastElementChild.textContent = n >= o.all ? `${(o.all / 1e6).toFixed(1)} MB` : L.size(n, o.all); }
-    if (got < all) bar(got / all * DOWN, L.getting[now]); else bar(DOWN);
+    if (got < all) bar(OPEN + got / all * (DOWN - OPEN), L.getting[now]); else bar(DOWN);
   }, 40);
 }
 async function get(f) {
@@ -34,8 +34,8 @@ function fail(words) { clearTimeout(slow); $('.now span').textContent = words; c
 
 const STEPS = { scenery: .55, tackle: .74, fish: .84, light: .92 };       // how far along the bar each begins
 window.loading = {
-  // says what is about to be made, and waits until that has been drawn
-  async step(name) { row('build').className = 'on'; row('build').lastElementChild.textContent = `${Object.keys(STEPS).indexOf(name) + 1} / ${Object.keys(STEPS).length}`; bar(STEPS[name], words[name]);
+  // says what is about to be made, and waits until that has been drawn. part: how much of this step is behind us, 0..1
+  async step(name, part = 0) { const at = Object.keys(STEPS).indexOf(name), next = Object.values(STEPS)[at + 1] || 1; row('build').className = 'on'; row('build').lastElementChild.textContent = `${at + 1} / ${Object.keys(STEPS).length}`; bar(STEPS[name] + (next - STEPS[name]) * part, words[name]);
     await new Promise(done => { const t = setTimeout(done, 120); requestAnimationFrame(() => requestAnimationFrame(() => { clearTimeout(t); done(); })); }); },
   done() { clearTimeout(slow); row('build').className = 'done'; row('build').lastElementChild.textContent = ''; bar(1, L.ready); el.classList.add('gone'); setTimeout(() => el.remove(), 600); },
 };

@@ -1,4 +1,5 @@
 // What every new place stands on: sky, sun, haze, sea, spray and falling snow, all from the live game. A place's own view adds its parts.
+// tick: called with how much is made so far, 0..1, and waited for, so that the loading screen moves
 // build(stage) -> { sea: options for createSea, light: { at: [x, z], wide, tall } , update(dt, t, camera), set(look, time) }
 import * as THREE from '../lib/three.module.min.js';
 import { air, dress, shared } from '../js/air.js';
@@ -8,15 +9,15 @@ import { createSnowfall } from '../js/snowfall.js';
 import { drift } from '../js/weather.js';
 import { createSea } from './sea.js';
 
-export function createStage({ renderer, scene, camera, quality = 1, build, far = 9000 }) {
+export async function createStage({ renderer, scene, camera, quality = 1, tick = async () => {}, build, far = 9000 }) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
   camera.far = far; camera.layers.enable(1); camera.updateProjectionMatrix(); scene.fog = new THREE.FogExp2(0xffffff, .001);
   const sun = new THREE.DirectionalLight(0xffffff, 3), sky = createSky(renderer, scene), hemi = new THREE.HemisphereLight(); scene.add(sun, sun.target, hemi);
   // the deep, wherever a place has made no bed
   const deep = new THREE.Mesh(new THREE.PlaneGeometry(18000, 18000, 60, 60).rotateX(-Math.PI / 2).translate(0, -13, 0), dress(new THREE.MeshBasicMaterial({ color: 0 }))); deep.frustumCulled = false; deep.layers.set(1); scene.add(deep);
-  const place = build({ renderer, scene, camera, quality, sky }), L = place.light, snow = createSnowfall(scene, sky.noise);
+  await tick(.1); const place = await build({ renderer, scene, camera, quality, sky, tick: part => tick(.1 + .7 * part) }); await tick(.8); const L = place.light, snow = createSnowfall(scene, sky.noise);
   sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0005; sun.shadow.normalBias = L.wide > 40 ? .12 : .03; Object.assign(sun.shadow.camera, { left: -L.wide, right: L.wide, top: L.tall, bottom: -L.tall, near: 5, far: 420 });
-  const sea = createSea(renderer, scene, sky, place.sea), spray = createSpray(scene, sea.foam); let look, weather, age = 0, q = quality; const now = {};
+  await tick(.86); const sea = createSea(renderer, scene, sky, place.sea), spray = createSpray(scene, sea.foam); let look, weather, age = 0, q = quality; const now = {};
   const api = { sun, sea, spray, place, get look() { return look; },
     setTime(t, w = 'fair', at = .25) {
       weather = w; age = 0; look = sky.set(t, q, w); if (place.look) Object.assign(look, place.look(t, w, look)); shared.uMurk.value.copy(look.murk); air.uHaze.value = look.haze; air.uMist.value.set(look.mist[0], look.mist[1], 0, look.mist[2]);
@@ -26,5 +27,5 @@ export function createStage({ renderer, scene, camera, quality = 1, build, far =
     setQuality(n) { q = n; sea.quality(n); place.quality?.(n); snow.quality?.(n); }, refreshShadows() { renderer.shadowMap.needsUpdate = true; },
     splash(x, z, k = .5, way) { sea.ripple(x, z, .5 + k * .5); spray.splash(x, z, k, way); }, ripple: sea.ripple, drip: spray.drip,
     update(dt, t) { shared.uTime.value = t; drift(look, weather, age += dt, .25, now); air.uMist.value.z += dt * .035; snow.weather?.(now); snow.update?.(dt, t, camera); place.update?.(dt, t, camera); spray.update(); if (place.at) { const p = place.at; sea.mesh.position.set(p.x, 0, p.y); sun.target.position.set(p.x, 0, p.y); sun.position.copy(sun.target.position).addScaledVector(look.sun, 210); sun.target.updateMatrixWorld(); renderer.shadowMap.needsUpdate = true; } sea.update(camera); } };
-  api.setQuality(q); return api;
+  await tick(.95); api.setQuality(q); return api;
 }

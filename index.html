@@ -32,6 +32,13 @@ window.tallest = function () { var gap = screen.height - innerHeight; return nav
     <div class="bar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"><i></i></div><p class="now"><span>Starting</span><b>0%</b></p><ul></ul><button hidden>Try again</button></div>
 </div>
 <noscript>Christmas Fish Challenge needs JavaScript.</noscript>
+<script>
+// each file the loading screen itself needs moves its bar a little, before any of them can run: up to OPEN in js/loader.js
+window.came = function () { var all = document.querySelectorAll('link[rel=modulepreload]').length, n = window.came.n = (window.came.n || 0) + 1, k = Math.min(1, n / all) * .06, bar = document.querySelector('#loading .bar'); if (!bar || +bar.getAttribute('aria-valuenow') > k * 100) return; bar.firstChild.style.transform = 'scaleX(' + k + ')'; document.querySelector('#loading .now b').textContent = Math.round(k * 100) + '%'; };
+</script>
+<link rel="modulepreload" href="js/loader.js" onload="came()">
+<link rel="modulepreload" href="js/version.js" onload="came()">
+<link rel="modulepreload" href="js/text.js" onload="came()">
 <script type="module" src="js/loader.js"></script>
 </body>
 </html>

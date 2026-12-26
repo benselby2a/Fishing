@@ -45,12 +45,22 @@ export function land(x, z, near = true) {
   const y = lie(x, z, strays(), null, 1, true); return y[0] > l[0] ? y : l;
 }
 const teeth = v => v.points ||= v.teeth.map(([E, N, q, h]) => [...fixed(E, N), q, h]);
+// gneiss breaks along its joints, into blocks and slabs: every point takes after the middle of the block it is in, so that the land goes up in steps and edges and not in folds. size: metres across; k: how much
+const chance = (i, j, n) => { const v = Math.sin(i * 127.1 + j * 311.7 + n * 74.7) * 43758.5453; return v - Math.floor(v); };
+function block(x, z, size, k) {
+  const c = .86, s = .51, u = (x * c + z * s) / (size * 1.6), w = (z * c - x * s) / size, i = Math.floor(u), j = Math.floor(w); let best = 9, U = u, V = w;
+  for (let a = i - 1; a < i + 2; a++) for (let b = j - 1; b < j + 2; b++) { const p = a + .15 + .7 * chance(a, b, 1), q = b + .15 + .7 * chance(a, b, 2), d = Math.max(Math.abs(p - u), Math.abs(q - w)) + .35 * Math.min(Math.abs(p - u), Math.abs(q - w)); if (d < best) { best = d; U = p; V = q; } }
+  const e = (U - u) * size * 1.6 * k, f = (V - w) * size * k; return [x + e * c - f * s, z + e * s + f * c];
+}
 // v: the swim, if not the first. fine: how much of the breaking up into beds and blocks is wanted. only: nothing but the rocks
-function lie(x, z, rocks, v, fine = 1, only) {
+function lie(x0, z0, rocks, v, fine = 1, only) {
+  const firm = only ? 1 : smooth(3, 7, Math.hypot(x0 - 20.6, z0 - 8.2)), [x1, z1] = block(x0, z0, only ? 1.2 : 3.6, .5 * firm), [x2, z2] = block(x1 + 40, z1 + 9, only ? .5 : 1.5, .5 * firm), x = x2 - 40, z = z2 - 9;
   const s = only ? { d: 9, h: 0, w: 1, green: 0, side: 0 } : spine(x, z), rough = fbm(x * .16 + 5, 2, z * .16, 4) - .5, rib = Math.abs(fbm(x * .23 + z * .11, 7, z * .19 - x * .06, 4) - .5) * 2, hut = only ? 0 : 1 - smooth(2.6, 5, Math.hypot(x - 20.6, z - 8.2)), big = v ? Math.min(1, 9 / s.w) : 1, d = s.d + (rough * .9 + (rib - .22) * .8) * (1 - .8 * hut) * big, top = s.h * (1 + (rough * .34 - rib * .26) * (1 - hut) * big);
   let y = d < 1.35 ? top * (1 - smooth(s.side > 0 ? .1 : .32, 1.35, d) ** (s.side > 0 ? .85 : .72)) : -6 * smooth(1.35, 2.2, d);
   for (const [a, c, q, h] of rocks) { const e = Math.max(0, Math.hypot(x - a, (z - c) * 1.15) / q + rough * .7); if (e < 1.7) y = Math.max(y, e < 1 ? h * (1 - e ** 2.4) : -6 * smooth(1, 1.7, e)); }
   let turf = 0; if (v?.teeth) for (const [a, c, q, h] of teeth(v)) { const e = Math.max(0, Math.hypot(x - a, z - c) / q + (rough * .9 + (rib - .22) * .8) * Math.min(1, 7 / q)); if (e < 2.2) { const k = e < 1.35 ? h * (1 + rough * .34 - rib * .26) * (1 - smooth(.04, 1.35, e) ** .8) : -6 * smooth(1.35, 2.2, e); if (k > y) { y = k; turf = .5 * smooth(12, 22, k); } } }
+  // and no two blocks have weathered alike: some stand up as teeth, some have gone
+  if (y > 1) { const a = block(x0, z0, only ? 1.2 : 3.6, 1), n = fbm(a[0] * .9, 3, a[1] * .9, 2) - .5, up = Math.abs(fbm(x0 * .30, 11, z0 * .30, 3) - .5) * 2; y += firm * (only ? .35 : s.d < 2 && x0 > 24 && z0 > -60 ? .3 : 1) * Math.min(1, (y - 1) / 5) * Math.min(1, y / 14) * (n * 7 + (.22 - up) * 9); y = Math.max(.6, y); }
   const far = !only && (v || z < -120 || x < -60 || x > 130) ? head(x, z) : -8; const green = far > y ? smooth(8, 20, far + (fbm(x * .024, 1, z * .024, 4) - .5) * 46) : turf || (v && s.w > 12 ? s.green * smooth(8, 18, y + (fbm(x * .04, 1, z * .04, 4) - .5) * 30) : 0) || s.green * smooth(-.25, .35, s.side * d) * smooth(3, 8, y); y = Math.max(y, far);
   if (y < -5) return [y, 0];
   // beds of dark gneiss standing nearly on end, broken into blocks: less of it under the grass

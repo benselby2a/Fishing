@@ -367,3 +367,8 @@ kbd { display: none; font: 600 12.5px/1 ui-monospace, Menlo, monospace; opacity:
 .scores .order { justify-content: center; flex-wrap: nowrap; gap: 3px; margin: 8px 0 !important; } .scores .order + .order { margin-top: 0 !important; } .scores .order button { flex: 0 1 auto; padding: 0 clamp(7px, 3.2vw, 16px); font-size: min(16px, 4vw); white-space: nowrap; }
 .trips { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; } .trips li { display: flex; gap: 12px; padding: 9px 13px; border-radius: 12px; background: rgba(245,241,232,.07); } .trips b { flex: 1; }
 @media (max-width: 340px) { .interest .head { gap: 6px; grid-template-columns: 110px 1fr 72px; } .interest p { font-size: 15px; } .interest .far { font-size: 14.5px; } }
+/* while a fish is on, what to do is said beside the reel, where nothing else is, and not over the water where the fish and lure are. Beside the gauge where the screen is wide */
+[data-mode=fight] .lean { position: absolute; left: var(--l); bottom: -104px; transform: translateY(50%); width: calc(100vw - var(--l) - var(--r) - 194px); flex-direction: column; gap: 0; padding: 9px 10px; border-radius: 20px; } [data-mode=fight] .lean b { font-size: 18px; }
+[data-mode=fight].lefty .lean { left: auto; right: var(--r); }
+@media (max-width: 340px) { [data-mode=fight] .lean { padding: 8px 5px; } [data-mode=fight] .lean b { font-size: 16px; } }
+@media (min-width: 700px) { [data-mode=fight] .lean { left: auto; right: calc(100% + 12px); bottom: 92px; width: 180px; } [data-mode=fight].lefty .lean { right: auto; left: calc(100% + 12px); } }

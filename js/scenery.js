@@ -19,7 +19,8 @@ import { snow } from './snow.js';
 
 export { WEATHERS } from './weather.js';
 
-export function buildScenery({ renderer, scene, camera, quality = 1 }) {
+// tick: called with how much is made so far, 0..1, and waited for, so that the loading screen moves
+export async function buildScenery({ renderer, scene, camera, quality = 1, tick = async () => {} }) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
   camera.far = Math.max(camera.far, 3400); camera.layers.enable(1); camera.updateProjectionMatrix();
@@ -27,8 +28,10 @@ export function buildScenery({ renderer, scene, camera, quality = 1 }) {
   const sun = new THREE.DirectionalLight(0xffffff, 3), sky = createSky(renderer, scene), hemi = new THREE.HemisphereLight(); scene.add(sun, sun.target, hemi);
   sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0006; sun.shadow.normalBias = .2;
   Object.assign(sun.shadow.camera, { left: -100, right: 100, top: 60, bottom: -60, near: 10, far: 420 });
-  const water = createWater(renderer, scene, sky), spray = createSpray(scene, water.foam), parts = [];
-  createTerrain(renderer, scene); parts.push(createTrees(renderer, scene), createProps(renderer, scene), createPlants(renderer, scene), createBridge(renderer, scene), createIsland(renderer, scene), createGrass(scene, quality), createSnowfall(scene, sky.noise), createShafts(scene, sky.noise)); snow(scene);
+  await tick(.1); const water = createWater(renderer, scene, sky), spray = createSpray(scene, water.foam), parts = [];
+  const making = [() => { createTerrain(renderer, scene); }, () => createTrees(renderer, scene), () => createProps(renderer, scene), () => createPlants(renderer, scene), () => createBridge(renderer, scene), () => createIsland(renderer, scene), () => createGrass(scene, quality), () => createSnowfall(scene, sky.noise), () => createShafts(scene, sky.noise)];
+  for (const [i, make] of making.entries()) { await tick(.2 + .7 * i / making.length); const part = make(); if (part) parts.push(part); }
+  snow(scene); await tick(.9);
   let time = 'dawn', weather = 'fair', phase = .25, age = 0, told = 0, look = null, k = null, q = quality; const now = {};
   const api = {
     sun,

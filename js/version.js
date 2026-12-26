@@ -1,7 +1,7 @@
 // Written by tools/stamp.mjs. Don't edit by hand.
-export const BUILD = 'a546771bead2';
+export const BUILD = '0cb6ebaf5b5f';
 export const FILES = {
- "index.html": "8ec5fd7a70cf64a6",
+ "index.html": "6f71181e2c47f802",
  "js/air.js": "3b315afa85f4841d",
  "js/angler.js": "7c3bf22e0158ff94",
  "js/awake.js": "46f2ef7804896b59",
@@ -19,7 +19,7 @@ export const FILES = {
  "js/daycard.js": "b2e050137a0afe6a",
  "js/dayout.js": "6e68c4cde1a59635",
  "js/depthchart.js": "3a2dd1a9cc1d7c0e",
- "js/drape.js": "7294ab274af60bf9",
+ "js/drape.js": "af2a442c47e1907a",
  "js/entry.js": "1c6453facb2424f0",
  "js/fight.js": "dcecd858768abc7e",
  "js/frost.js": "9acc0b57eb8423d0",
@@ -36,10 +36,10 @@ export const FILES = {
  "js/ledgerock.js": "8d671a827839cca3",
  "js/line.js": "a391422b616b3b43",
  "js/lip.js": "27576d3b0bc35058",
- "js/loader.js": "5a2a534b1704e20b",
+ "js/loader.js": "f5c263c7919db2f0",
  "js/lures.js": "bc1cbde9c8d52390",
  "js/lying.js": "872b3ba667035549",
- "js/main.js": "7715d81532cdbbb0",
+ "js/main.js": "33b26dcd96ef5c84",
  "js/marks.js": "5be824045693200a",
  "js/matcam.js": "84f502783b35f099",
  "js/menu.js": "24ba752b57a0a44f",
@@ -57,7 +57,7 @@ export const FILES = {
  "js/rock.js": "55aba2b280ea684d",
  "js/save.js": "e7b13a3564ed449e",
  "js/scenarios.js": "f33e933baa9eb108",
- "js/scenery.js": "f746d44fc0591fae",
+ "js/scenery.js": "ab86c56f79133ff6",
  "js/scoreboard.js": "3dcb74d6c84ff140",
  "js/screen.js": "702f0d68f8652c00",
  "js/settings.js": "b9b674ffb5b19e6a",
@@ -76,7 +76,7 @@ export const FILES = {
  "js/swims.js": "424f3ead0daf14e9",
  "js/tackle.js": "3cf1a3881755ab1f",
  "js/terrain.js": "123776e7481b74cc",
- "js/text.js": "c677f5bfe309aeb8",
+ "js/text.js": "328230888c742f65",
  "js/tidemap.js": "424301bf4352074c",
  "js/tips.js": "a38ffd15248a4984",
  "js/trees.js": "dddc71b43d379f4c",
@@ -99,7 +99,7 @@ export const FILES = {
  "places/broads.js": "f4e45457e98f3659",
  "places/broadsbuildings.js": "73ca0a5d1ca6a94c",
  "places/broadsplay.js": "3f069ad475753581",
- "places/broadsview.js": "07091b81a61c4191",
+ "places/broadsview.js": "793d2ac2eee60778",
  "places/broadswims.js": "6ec55ac364787d4b",
  "places/chesilview.js": "b82e3410e59a9e18",
  "places/cornwall.js": "415395a77d7d51a0",
@@ -111,13 +111,13 @@ export const FILES = {
  "places/haul.js": "4b672923aea5d311",
  "places/haulcard.js": "cd379fc08cb70154",
  "places/heed.js": "4e549cb0314ccfcf",
- "places/index.html": "d8242d5504e8ac11",
+ "places/index.html": "bd929b08a0039af5",
  "places/locals.js": "98d52be9772f5738",
  "places/martins.js": "eff7e063c61ae62d",
- "places/martinsland.js": "0c7ef05516f6b56c",
+ "places/martinsland.js": "276f69a898d6d176",
  "places/martinslife.js": "10d5a09752c24376",
  "places/martinsswims.js": "d85caada17d634dd",
- "places/martinsview.js": "2c78347072b126a3",
+ "places/martinsview.js": "a9beb19fdc347ef5",
  "places/panel.js": "a5f2c740bbd4dd56",
  "places/pikefight.js": "3949e3fce69bc5ce",
  "places/pikefins.js": "06bdf7374b35fc42",
@@ -125,7 +125,7 @@ export const FILES = {
  "places/pikemodel.js": "38800cb2e5656425",
  "places/pikeskin.js": "260fb8d17ed64203",
  "places/places.css": "73ab335c2eafd233",
- "places/play.js": "4d43846424e0d52a",
+ "places/play.js": "9bcdd4f963f9e7cb",
  "places/pollack.js": "b69ed884e3dc1a1f",
  "places/pollackfins.js": "749be4f44ff2ff35",
  "places/pollackskin.js": "3e81e5b9b5f255f7",
@@ -135,7 +135,7 @@ export const FILES = {
  "places/reeflegends.js": "0e8fd454002c980f",
  "places/reefplay.js": "eaa04fcc5db23b7a",
  "places/sea.js": "2c97f0beb3e5c85c",
- "places/stage.js": "e24197a8705a4fa0",
+ "places/stage.js": "176ad7e9aa3b861e",
  "places/which.js": "cd9c40a30e92c1b6",
  "places/words.js": "069cd4dd7c96d96a",
  "sounds/big1.mp3": "8e609f0028ddc471",
@@ -161,8 +161,8 @@ export const FILES = {
  "sounds/splash3.mp3": "6e1cc0a67e111fdc",
  "sounds/swish1.mp3": "87e6194838db2c89",
  "sounds/swish2.mp3": "16c3d8f6e78cf3a5",
- "style.css": "8e841c273fe90d7a"
+ "style.css": "ee00f38c703ae67e"
 };
-export const SIZES = {"index.html":2745,"js/air.js":11409,"js/angler.js":629,"js/awake.js":3145,"js/bass.js":33495,"js/bassdetail.js":27457,"js/bassmodel.js":16433,"js/bassskin.js":17775,"js/board.js":7678,"js/boardrules.js":4018,"js/bridge.js":11143,"js/challenge.js":4628,"js/cues.js":2828,"js/daily.js":3967,"js/dates.js":390,"js/daycard.js":5093,"js/dayout.js":602,"js/depthchart.js":5235,"js/drape.js":4968,"js/entry.js":3976,"js/fight.js":16135,"js/frost.js":3216,"js/game.js":31973,"js/gametext.js":4776,"js/grass.js":3739,"js/handlook.js":11579,"js/hands.js":11940,"js/hat.js":4980,"js/icons.js":7737,"js/input.js":21440,"js/island.js":9905,"js/ledge.js":14847,"js/ledgerock.js":15653,"js/line.js":9568,"js/lip.js":876,"js/loader.js":4680,"js/lures.js":22091,"js/lying.js":2294,"js/main.js":6237,"js/marks.js":2557,"js/matcam.js":3292,"js/menu.js":15497,"js/mirror.js":3124,"js/modelkit.js":12934,"js/murk.js":3528,"js/museum.js":3991,"js/museumtext.js":5183,"js/offer.js":1077,"js/plants.js":15810,"js/postcard.js":4266,"js/props.js":12159,"js/recordings.js":3768,"js/reel.js":1489,"js/rock.js":6130,"js/save.js":3114,"js/scenarios.js":2468,"js/scenery.js":4752,"js/scoreboard.js":7056,"js/screen.js":1353,"js/settings.js":1251,"js/shafts.js":4906,"js/shallows.js":5211,"js/shorelife.js":5734,"js/sky.js":8453,"js/slabs.js":8283,"js/sleeve.js":5029,"js/sleevedata.js":37417,"js/snow.js":1495,"js/snowfall.js":5447,"js/sound.js":20672,"js/spray.js":8121,"js/strait.js":6346,"js/swims.js":1665,"js/tackle.js":24195,"js/terrain.js":14910,"js/text.js":16310,"js/tidemap.js":9069,"js/tips.js":4258,"js/trees.js":15844,"js/tutorial.js":4469,"js/ui.js":28685,"js/update.js":3414,"js/veil.js":1082,"js/view.js":15747,"js/water.js":3423,"js/watershader.js":7524,"js/waterwaves.js":3146,"js/weather.js":6023,"lib/three-LICENSE":1081,"lib/three.core.min.js":381124,"lib/three.module.min.js":338908,"manifest.webmanifest":655,"places/aim.js":3695,"places/birds.js":5788,"places/boat.js":8462,"places/broads.js":20810,"places/broadsbuildings.js":4479,"places/broadsplay.js":9568,"places/broadsview.js":21547,"places/broadswims.js":4205,"places/chesilview.js":11793,"places/cornwall.js":11771,"places/effects.js":3209,"places/falmouth.js":8798,"places/falmouthplay.js":7243,"places/falmouthview.js":5450,"places/fishes.js":15339,"places/haul.js":5635,"places/haulcard.js":756,"places/heed.js":1280,"places/index.html":1776,"places/locals.js":3352,"places/martins.js":3335,"places/martinsland.js":9132,"places/martinslife.js":2190,"places/martinsswims.js":2469,"places/martinsview.js":22272,"places/panel.js":6609,"places/pikefight.js":6563,"places/pikefins.js":9672,"places/pikelegends.js":2076,"places/pikemodel.js":22976,"places/pikeskin.js":17100,"places/places.css":2424,"places/play.js":18096,"places/pollack.js":19618,"places/pollackfins.js":8771,"places/pollackskin.js":13098,"places/ratings.js":1062,"places/reef.js":20614,"places/reeffight.js":6643,"places/reeflegends.js":1692,"places/reefplay.js":11624,"places/sea.js":5175,"places/stage.js":3861,"places/which.js":884,"places/words.js":9915,"sounds/big1.mp3":15417,"sounds/big2.mp3":12897,"sounds/big3.mp3":8613,"sounds/clicks.mp3":7533,"sounds/drag.mp3":16173,"sounds/gull1.mp3":18189,"sounds/gull2.mp3":14301,"sounds/lap.mp3":91197,"sounds/oyster1.mp3":27045,"sounds/oyster2.mp3":18621,"sounds/plop1.mp3":6381,"sounds/plop2.mp3":5517,"sounds/plop3.mp3":4653,"sounds/plop4.mp3":3573,"sounds/slurp1.mp3":6345,"sounds/slurp2.mp3":8613,"sounds/slurp3.mp3":5085,"sounds/snap.mp3":3069,"sounds/splash1.mp3":10881,"sounds/splash2.mp3":9369,"sounds/splash3.mp3":11133,"sounds/swish1.mp3":4077,"sounds/swish2.mp3":4077,"style.css":67449};      // bytes, for the loading screen
+export const SIZES = {"index.html":3506,"js/air.js":11409,"js/angler.js":629,"js/awake.js":3145,"js/bass.js":33495,"js/bassdetail.js":27457,"js/bassmodel.js":16433,"js/bassskin.js":17775,"js/board.js":7678,"js/boardrules.js":4018,"js/bridge.js":11143,"js/challenge.js":4628,"js/cues.js":2828,"js/daily.js":3967,"js/dates.js":390,"js/daycard.js":5093,"js/dayout.js":602,"js/depthchart.js":5235,"js/drape.js":4968,"js/entry.js":3976,"js/fight.js":16135,"js/frost.js":3216,"js/game.js":31973,"js/gametext.js":4776,"js/grass.js":3739,"js/handlook.js":11579,"js/hands.js":11940,"js/hat.js":4980,"js/icons.js":7737,"js/input.js":21440,"js/island.js":9905,"js/ledge.js":14847,"js/ledgerock.js":15653,"js/line.js":9568,"js/lip.js":876,"js/loader.js":4943,"js/lures.js":22091,"js/lying.js":2294,"js/main.js":6280,"js/marks.js":2557,"js/matcam.js":3292,"js/menu.js":15497,"js/mirror.js":3124,"js/modelkit.js":12934,"js/murk.js":3528,"js/museum.js":3991,"js/museumtext.js":5183,"js/offer.js":1077,"js/plants.js":15810,"js/postcard.js":4266,"js/props.js":12159,"js/recordings.js":3768,"js/reel.js":1489,"js/rock.js":6130,"js/save.js":3114,"js/scenarios.js":2468,"js/scenery.js":5118,"js/scoreboard.js":7056,"js/screen.js":1353,"js/settings.js":1251,"js/shafts.js":4906,"js/shallows.js":5211,"js/shorelife.js":5734,"js/sky.js":8453,"js/slabs.js":8283,"js/sleeve.js":5029,"js/sleevedata.js":37417,"js/snow.js":1495,"js/snowfall.js":5447,"js/sound.js":20672,"js/spray.js":8121,"js/strait.js":6346,"js/swims.js":1665,"js/tackle.js":24195,"js/terrain.js":14910,"js/text.js":16295,"js/tidemap.js":9069,"js/tips.js":4258,"js/trees.js":15844,"js/tutorial.js":4469,"js/ui.js":28685,"js/update.js":3414,"js/veil.js":1082,"js/view.js":15747,"js/water.js":3423,"js/watershader.js":7524,"js/waterwaves.js":3146,"js/weather.js":6023,"lib/three-LICENSE":1081,"lib/three.core.min.js":381124,"lib/three.module.min.js":338908,"manifest.webmanifest":655,"places/aim.js":3695,"places/birds.js":5788,"places/boat.js":8462,"places/broads.js":20810,"places/broadsbuildings.js":4479,"places/broadsplay.js":9568,"places/broadsview.js":21658,"places/broadswims.js":4205,"places/chesilview.js":11793,"places/cornwall.js":11771,"places/effects.js":3209,"places/falmouth.js":8798,"places/falmouthplay.js":7243,"places/falmouthview.js":5450,"places/fishes.js":15339,"places/haul.js":5635,"places/haulcard.js":756,"places/heed.js":1280,"places/index.html":3174,"places/locals.js":3352,"places/martins.js":3335,"places/martinsland.js":10693,"places/martinslife.js":2190,"places/martinsswims.js":2469,"places/martinsview.js":24060,"places/panel.js":6609,"places/pikefight.js":6563,"places/pikefins.js":9672,"places/pikelegends.js":2076,"places/pikemodel.js":22976,"places/pikeskin.js":17100,"places/places.css":2424,"places/play.js":18139,"places/pollack.js":19618,"places/pollackfins.js":8771,"places/pollackskin.js":13098,"places/ratings.js":1062,"places/reef.js":20614,"places/reeffight.js":6643,"places/reeflegends.js":1692,"places/reefplay.js":11624,"places/sea.js":5175,"places/stage.js":4105,"places/which.js":884,"places/words.js":9915,"sounds/big1.mp3":15417,"sounds/big2.mp3":12897,"sounds/big3.mp3":8613,"sounds/clicks.mp3":7533,"sounds/drag.mp3":16173,"sounds/gull1.mp3":18189,"sounds/gull2.mp3":14301,"sounds/lap.mp3":91197,"sounds/oyster1.mp3":27045,"sounds/oyster2.mp3":18621,"sounds/plop1.mp3":6381,"sounds/plop2.mp3":5517,"sounds/plop3.mp3":4653,"sounds/plop4.mp3":3573,"sounds/slurp1.mp3":6345,"sounds/slurp2.mp3":8613,"sounds/slurp3.mp3":5085,"sounds/snap.mp3":3069,"sounds/splash1.mp3":10881,"sounds/splash2.mp3":9369,"sounds/splash3.mp3":11133,"sounds/swish1.mp3":4077,"sounds/swish2.mp3":4077,"style.css":68287};      // bytes, for the loading screen
 export const NEEDS = {"all":["js/air.js","js/angler.js","js/awake.js","js/bass.js","js/board.js","js/boardrules.js","js/challenge.js","js/daily.js","js/dates.js","js/daycard.js","js/dayout.js","js/drape.js","js/entry.js","js/fight.js","js/frost.js","js/gametext.js","js/handlook.js","js/hands.js","js/hat.js","js/icons.js","js/input.js","js/ledge.js","js/ledgerock.js","js/line.js","js/lying.js","js/marks.js","js/matcam.js","js/menu.js","js/mirror.js","js/modelkit.js","js/murk.js","js/museum.js","js/museumtext.js","js/plants.js","js/postcard.js","js/recordings.js","js/reel.js","js/rock.js","js/save.js","js/scenarios.js","js/scoreboard.js","js/screen.js","js/settings.js","js/shallows.js","js/shorelife.js","js/sky.js","js/slabs.js","js/sleeve.js","js/sleevedata.js","js/snowfall.js","js/sound.js","js/spray.js","js/strait.js","js/swims.js","js/tackle.js","js/terrain.js","js/text.js","js/tidemap.js","js/ui.js","js/veil.js","js/watershader.js","js/waterwaves.js","js/weather.js","lib/three.core.min.js","lib/three.module.min.js","places/broads.js","places/broadswims.js","places/fishes.js","places/haul.js","places/haulcard.js","places/heed.js","places/locals.js","places/panel.js","places/pikefight.js","places/pikefins.js","places/pikelegends.js","places/pikemodel.js","places/pikeskin.js","places/play.js","places/pollack.js","places/pollackfins.js","places/pollackskin.js","places/ratings.js","places/reeflegends.js","places/sea.js","places/stage.js","places/which.js","places/words.js"],"reef":["js/cues.js","js/depthchart.js","js/lip.js","js/lures.js","places/aim.js","places/birds.js","places/boat.js","places/cornwall.js","places/effects.js","places/martins.js","places/martinsland.js","places/martinslife.js","places/martinsswims.js","places/martinsview.js","places/reef.js","places/reeffight.js","places/reefplay.js"],"broads":["js/cues.js","js/depthchart.js","js/lip.js","js/lures.js","places/aim.js","places/broadsbuildings.js","places/broadsplay.js","places/broadsview.js","places/effects.js"],"falmouth":["js/cues.js","places/birds.js","places/boat.js","places/cornwall.js","places/falmouth.js","places/falmouthplay.js","places/falmouthview.js"],"chesil":["places/chesilview.js"]};
-export const COMMIT = 99, TIME = '2026-12-26T18:55:31.147Z';
+export const COMMIT = 100, TIME = '2026-12-26T19:07:19.183Z';
