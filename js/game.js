@@ -138,7 +138,7 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
     if (name === 'release') putBack();
     else if (name === 'lures') { if ((mode === 'aim' || mode === 'retrieve') && !daily) ui.showLures(LURES, lureId); }
     else if (name === 'menu') pause();
-    else if (name === 'log') ui.showLog({ ...log, angler: board?.name || '', rank: rankWords(), goals: Object.entries(GAME.goals).map(([id, [name, how]]) => ({ name, how, done: !!log.goals[id] })) });
+    else if (name === 'log') ui.showLog({ ...log, angler: board?.name || '', rank: rankWords() });
     else if (name === 'sound') flipSound();
   };
   input.on('button', press); ui.on('log', () => press('log')); ui.on('release', putBack);
