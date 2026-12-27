@@ -19,7 +19,7 @@ const bay = slant(a => 18.6 + 1.6 * Math.sin(2 * a + 2.4) + 1.1 * Math.sin(5 * a
 export const WATERS = {
   staging: { water: round(staging, MID.z), isle: { x: 17, z: 25, r: 5.5 }, posts: [[-6.5, 15], [-7.6, 16.2], [-6.2, 17.4], [5.5, 33], [6.4, 34.2]], weed: [{ x: -15, z: 13, r: 3.4 }, { x: 9, z: 13, r: 2.6 }, { x: -9, z: 31, r: 4 }] },
   dyke: { water: dyke, isle: { x: 2.4, z: 28, r: 2.3 }, posts: [[5.2, 8.2], [5.5, 9.8], [5.2, 11.4], [-4.9, 15.2], [-5.1, 16.6]], weed: [{ x: -3.8, z: 6.5, r: 1.6 }, { x: 4.4, z: 15.4, r: 1.4 }, { x: -5, z: 25, r: 2 }],
-    near: .6, gap: 4, pads: 30, clear: [], mid: 14, mill: [-10, 120], boathouse: null, trees: { from: 38, gap: [3.05, .25], lone: 1 } },
+    near: .54, gap: 4, pads: 30, clear: [], mid: 14, mill: [-10, 120], boathouse: null, trees: { from: 38, gap: [3.05, .25], lone: 1 } },
   boathouse: { water: bay.water, isle: { x: 8.5, z: 17.5, r: 2.8 }, posts: [[-9.6, 20.2], [-10.8, 19.4], [-6.2, 24], [3.4, 26.5], [4.4, 27.3]], weed: [{ x: -4.5, z: 9.5, r: 2.6 }, { x: 4, z: 9, r: 1.9 }, { x: -11, z: 11, r: 3 }, { x: 1.2, z: 19.5, r: 2.9 }, { x: 13, z: 9.5, r: 2.4 }, { x: 9.5, z: 25, r: 2.2 }],
     near: .72, gap: 4, pads: 100, clear: [[...HOUSE, 4.2]], mid: bay.z, mill: [58, 190], boathouse: [...HOUSE, toYou(...HOUSE)], trees: { from: 27, gap: [2.75, .1], lone: 1.6 } },
 };
