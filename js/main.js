@@ -1,4 +1,5 @@
 // Start-up, the loop, and how much detail this device can manage.
+import { revive } from './revive.js';
 import { keepAbove, tall } from './screen.js';
 import * as THREE from '../lib/three.module.min.js';
 import { buildScenery } from './scenery.js';
@@ -73,11 +74,8 @@ function frame(now) {
 await step('fish'); view.warm(renderer);
 await step('light');
 going = true; requestAnimationFrame(t => { last = t; frame(t); window.loading?.done(); });
-// a phone may take back the memory the sky and water were painted in while you are elsewhere, with or without saying so; if it never gives the canvas back, start afresh
-canvas.addEventListener('webglcontextrestored', () => { scenery.repaint(); redraw = 3; });
+revive({ renderer, scenery, drawn() { redraw = 3; } });
 addEventListener('pageshow', e => { if (e.persisted) location.reload(); });       // back from one of the other places by the browser's own button
-const check = () => { if (document.hidden) return; if (renderer.getContext().isContextLost()) return location.reload(); if (scenery.lost) { scenery.repaint(); redraw = 3; } };
-setTimeout(check, 2500);
 // a new version starts at once from the main menu. Between casts it is offered, and starts by itself if nobody answers for a while. Never out of sight, when a phone may refuse to paint, in the lesson,
 // with a panel open (you may be typing your name) or with a fish on. Casts used and fish caught are already saved
 const quiet = () => (!root.dataset.modal && !game.lesson.on && ['title', 'aim'].includes(game.mode) ? game.mode : null);
@@ -87,5 +85,5 @@ const updates = createUpdates({
 });
 setTimeout(updates.look, CHECK.first); setInterval(() => { if (!document.hidden) updates.look(); }, CHECK.every); setInterval(updates.step, 1000);
 const offer = createOffer(root, updates); setInterval(() => offer(updates.offered && quiet() === 'aim' ? 'aim' : null), 250);
-document.addEventListener('visibilitychange', () => { if (document.hidden) game.pause(); else { redraw = 3; resume(); setTimeout(check, 1500); updates.look(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) game.pause(); else { redraw = 3; resume(); updates.look(); } });
 if (query.has('debug')) Object.assign(window, { sound, game, view, renderer, scenery, scene, camera, input, THREE, menuOf: ui.menu, updates });

@@ -60,6 +60,7 @@ createUI(root) -> { setMode(mode), message(big, small), hint(text), tension(0..1
   setLure(lure), showLures(LURES, current), showSpots(SPOTS, current), showCatch({ weight, length, title, best, lunker, name }), showLog(log), title({ onStart }), on(name, fn) }
 createSound() -> { start() (in a tap), setTime(time), play(name, volume 0..1, pan -1..1), reel(turnsPerSec), drag(0..1), mute(bool) }
   js/recordings.js fetches and picks the recordings (cut by tools/build_sounds.py; names and loop lengths must match), js/awake.js brings the sound back after the phone has stopped it.
+  js/revive.js paints the sky and water again when the phone has thrown them away in the background. Every place calls it, with a scenery that has `lost` and `repaint()`.
   names: 'whoosh','plop','splash','bigsplash','strike','twitch','net','click','fanfare','gull','oystercatcher','snap','slurp'
 ```
 ## js/main.js, js/game.js

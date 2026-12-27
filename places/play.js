@@ -1,5 +1,6 @@
 // Fishing away from the Menai Strait, reached from the main menu: ?daily for the day's challenge, ?practice for a try at tomorrow's, ?place=reef|broads|falmouth&time=dawn|midday|evening&sky= to go fishing.
 // By hand: &day=2026-12-28 for another day's (which doesn't count), &again to start the day's again, &q=0..2, &look to look about with no game
+import { revive } from '../js/revive.js';
 import * as THREE from '../lib/three.module.min.js';
 import { createTackle } from '../js/tackle.js'; import { createEntry } from '../js/entry.js'; import { heightAt } from '../js/drape.js';
 import { createSound } from '../js/sound.js';
@@ -90,7 +91,7 @@ else {
   // the first fish is made and drawn once now, behind the loading screen, or the game would stop to do it when one first swam by
   await step('fish'); { const f = createFish({ reef: 'pollack', broads: 'pike', falmouth: 'tuna' }[name], .8, 1), g = f.group; stand(R.YOU.yaw, -.12); g.position.copy(camera.getWorldPosition(new THREE.Vector3())).addScaledVector(camera.getWorldDirection(new THREE.Vector3()), 2); scene.add(g); f.update(.016, { limp: 1 }); draw(); g.removeFromParent(); f.dispose(); }
   stand(...(R.LOOK || [R.YOU.yaw, -.12])); tackle.setVisible(false); game.start(1); if (today?.place === 'menai') panel.card({ title: D.title, sub: D.menaiSub, rows: [D.menai], button: WORDS.menu }, menu); else if (likeHome && q.has('again') && !today.practice) { history.replaceState(null, '', '?daily'); again(); } else if (run && !run.left) summary(); else if (board && kept(today)) result(); else intro(); await step('light'); for (let i = 0; i < 3; i++) tick(.016); renderer.shadowMap.needsUpdate = true; draw();
-  document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); sound.hush(document.hidden || held); }); let hold = false; const frame = now => { requestAnimationFrame(frame); if (leaving || hold || held || document.hidden) { last = now; return; } const dt = Math.min(.05, (now - last) / 1000 || .016); last = now; tick(dt); if (!window.blind) draw(); }; requestAnimationFrame(frame);        // blind: set by tests that need no picture
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); sound.hush(document.hidden || held); }); revive({ renderer, scenery: stage, drawn() { renderer.shadowMap.needsUpdate = true; draw(); }, leaving: () => leaving }); let hold = false; const frame = now => { requestAnimationFrame(frame); if (leaving || hold || held || document.hidden) { last = now; return; } const dt = Math.min(.05, (now - last) / 1000 || .016); last = now; tick(dt); if (!window.blind) draw(); }; requestAnimationFrame(frame);        // blind: set by tests that need no picture
  
   // for pictures and tests: begin(seed) starts; run(seconds, what is done, what is pressed each time) goes on without drawing; shoot() draws.
   // done: wind, slow, left, right and the buttons' names are held throughout; cast, strike and a twitch happen once
