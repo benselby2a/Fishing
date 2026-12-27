@@ -21,5 +21,11 @@ for (const [w, least, most] of [[5, 22, 40], [18, 50, 75]]) for (const far of [3
 // neither ever charges at you: left to itself a pike only goes out or across, and a pollack on a long line stays out in front of the boat
 for (let seed = 1; seed < 30; seed++) { const P = make.pike(12, seed), Q = make.pollack(8, seed); let last = P.dist; for (let t = 0; t < 30 && !P.result; t += .05) { P.update(.05, 0); assert(last - P.dist < .09, `a pike came in ${(last - P.dist).toFixed(2)} m at once, unwound`); last = P.dist; }
   for (let t = 0; t < 30 && !Q.result; t += .05) { Q.update(.05, t % 4 < 2 ? .9 : 0); if (Q.dist > 4) assert(Q.out > Q.dist * .72, `a pollack ${Q.out.toFixed(1)} m out on ${Q.dist.toFixed(1)} m of line`); } }
+// a lean is wanted once in ten seconds at the most, and never both ways in one run. Leaning widens the green, wound in, and ignoring it narrows it; it wears the line less too
+for (const [kind, of] of Object.entries(make)) { const width = [[], [], []]; for (let seed = 1; seed < 13; seed++) for (const how of [1, 0]) { const F = of(9, seed); let at = -99, was = 0, n = 0; for (let t = 0; t < 45 && !F.result; t += .05) {
+    F.turned?.(); const side = kind === 'bass' ? (F.mood === 'run' && Math.abs(F.side) > (was ? .2 : .4) ? F.side : 0) : kind === 'pike' ? (F.mood === 'run' && Math.abs(F.right) > .3 ? F.right : 0) : F.side && F.mood !== 'rest' ? F.right : 0, need = -Math.sign(side);
+    if (need && !was) { assert(F.t - at > 9.9 || at < 0, `a ${kind} wants a lean after ${(F.t - at).toFixed(1)} s`); at = F.t; n++; } if (need && was) assert.equal(need, was, `${kind}: both ways in one run`); was = need; F.lean = how * need;
+    F.update(.05, t % 3 < 1 ? .9 : 0); if (need && (how ? F.t - at > .5 && !F.warn : F.since > 2.2) && F.used < .1) width[how].push(F.green ?? F.safe); } assert(n, `${kind}: some leans`); }
+  const mean = l => l.reduce((a, b) => a + b, 0) / l.length; assert(mean(width[1]) > mean(width[0]) * 1.3, `${kind}: leaning, green ${mean(width[1])}, ignoring ${mean(width[0])}`); }
 assert(squeeze(0) === FULL && squeeze(.74) >= HALF && squeeze(1) === LEAST);
 console.log('ok');

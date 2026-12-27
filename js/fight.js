@@ -1,6 +1,6 @@
 // A hooked bass: the rod is a spring, the clutch slips, the fish pulls. No three.js here.
 // Also `glide`, which moves anything in the water without letting it ashore, on to a rock or into the pier.
-import { shore, depth, cover, current, clamp, smooth, wrap, ROCKS, PIERS } from './strait.js'; import { HALF, climb, holds, squeeze } from './reel.js';
+import { shore, depth, cover, current, clamp, smooth, wrap, ROCKS, PIERS } from './strait.js'; import { HALF, climb, heeding, holds, sideways, squeeze, widened } from './reel.js';
 
 // slide o by (dx, dz), keeping `gap` metres from rocks that show and the pier, and `bank` from the shore. True if something was in the way
 export function glide(o, dx, dz, gap, bank = .5) {
@@ -55,7 +55,7 @@ export const RIG = {
   react: 1.3,         // seconds you always have to see that you should stop, or lean, and do it: nothing is lost to it before then
   snapAfter: 1.3,     // seconds over the limit
   slack: 1.3, slackAfter: 4.5, falls: .3,    // lb: less than this and the hook works loose; seconds of it before it may fall out, and then the chance each second
-  safe: { rest: .74, run: .62, thrash: HALF }, squeeze: .2, toss: .14, hot: .17, lead: .2,      // of the limit: the most you can wind against, by what the fish is doing, and how far past that is the red. The bar shows these.
+  safe: { rest: .74, run: .62, thrash: HALF }, squeeze: .2, toss: .14, hot: .17, lead: .2, ignored: .16,      // of the limit: the most you can wind against, by what the fish is doing, and how far past that is the red. The bar shows these.
                       // lead: how much more you can wind against while you lean the right way in a run
   tear: 1.1,          // chance a second that the hook tears out, wound hard and well into the red, once you have had time to stop
   back: .035,         // strength a second it gets back while you are not winding and it is not pulling
@@ -71,7 +71,7 @@ export class Fight {
     this.grip = [0, .45, .65, 1, 1.7, 3][keep] || 1;                   // how well the lure's hooks stay in, 1 for the all-rounder
     this.ease = ease;                                   // a beginner's line and hook hold longer
     Object.assign(this, { fish, from: { x: from.x, z: from.z }, rand, tide, tension: 2, limit: RIG.limit, stamina: 1, lean: 0, snagged: null, result: null,
-      mood: 'run', left: 0, t: 0, giving: false, side: 0, want: 0, led: .6, vx: 0, vz: 0, strain: 0, slack: 0, stuck: 0, shake: 0, dives: 0, diving: false, veer: .4, fray: 0, since: 0, safe: RIG.safe.rest, over: 0, against: 0, events: [] });
+      mood: 'run', left: 0, t: 0, giving: false, side: 0, heed: 0, want: 0, led: .6, vx: 0, vz: 0, strain: 0, slack: 0, stuck: 0, shake: 0, dives: 0, diving: false, veer: .4, fray: 0, since: 0, safe: RIG.safe.rest, over: 0, against: 0, events: [] });
     this.dist = Math.hypot(fish.x - from.x, fish.z - from.z);
     this.line = Math.max(.6, this.dist - .5);
     this.pull = 2.05 * fish.w ** .66 * (1 + .05 * Math.max(0, fish.w - 14));                    // lb, fresh
@@ -82,13 +82,13 @@ export class Fight {
   // 0..1 for the needle: the tension, and up into the red the longer you wind while it shakes its head
   get used() { return Math.max(this.mood === 'thrash' ? this.against / RIG.react : 0, this.strain / RIG.snapAfter); }
   get gauge() { return climb(this.tension / RIG.limit, this.used); }
-  get green() { return Math.min(this.safe, squeeze(this.used)); }
+  get green() { return Math.min(this.safe, widened(squeeze(this.used), this.heed)); }
   get canLand() { return !this.result && !this.snagged && this.dist < RIG.land && this.stamina < RIG.tired; }
   // seeing you, or the bank, it turns and bores for the bottom. A big fish has more than one of these in it
-  dive() { this.dives++; this.pick('run'); this.diving = true; this.left = .9 + this.rand() * .5; this.want = Math.atan2(this.fish.z - this.from.z, this.fish.x - this.from.x) + (this.rand() - .5) * 1.8; this.say('dive'); }
+  dive() { this.dives++; this.pick('run'); this.diving = true; this.left = .9 + this.rand() * .5; { const w = (this.rand() - .5) * 1.8; if (!this.straight) this.want = Math.atan2(this.fish.z - this.from.z, this.fish.x - this.from.x) + Math.sign(w || 1) * Math.max(.5, Math.abs(w)); } this.say('dive'); }
   pick(mood) {
     const f = this.fish, r = this.rand, away = Math.atan2(f.z - this.from.z, f.x - this.from.x);
-    this.mood = mood; this.since = 0; this.shake = 0; this.diving = false; this.veer = (r() < .5 ? -1 : 1) * (.25 + r() * .5);
+    this.mood = mood; this.since = 0; this.shake = 0; this.way = 0; this.diving = false; this.veer = (r() < .5 ? -1 : 1) * (.25 + r() * .5);
     if (mood === 'thrash') { this.left = this.toss = 1.7 + r() * .7; this.say('jump'); return; }
     if (mood === 'rest') { this.left = 1.1 + r() * 1.6; this.want = away + (r() - .5) * 2; if (this.stamina < .3 && r() < .45) this.say('roll'); else if (r() < .65) { this.shake = .7 + r() * .6; this.say('shake'); } return; }
     this.left = 1.3 + r() * (1.2 + Math.min(2, f.w * .2)) + (this.t < .1 ? .8 : 0);        // the first run is the long one
@@ -97,6 +97,7 @@ export class Fight {
     if (r() < .3 + f.w * .02) {                         // they know where the rocks and weed are
       const c = cover(f.x, f.z), a = Math.atan2(c.z - f.z, c.x - f.x); if (c.d < 9 && c.d > .3 && Math.cos(a - away) > -.2) this.want = a;
     }
+    { const off = wrap(this.want - away); this.straight = !sideways(this); if (this.straight) this.want = away; else if (Math.abs(off) < .75) this.want = away + (off < 0 ? -.75 : .75); }
     if (this.t > .3) this.say('run');
   }
   next() {
@@ -130,11 +131,13 @@ export class Fight {
     // the fish: its own pull, the line's, and yours sideways
     // a run comes in surges, not one steady pull, and bends one way as it goes; at rest it circles, a little wider each time it is let
     const surge = 1 + .2 * Math.sin(this.t * (5.2 - Math.min(2.6, f.w * .17))) + .1 * Math.sin(this.t * 1.9 + f.w); this.want = wrap(this.want + this.veer * dt * (this.mood === 'rest' ? 1.5 : this.mood === 'run' ? .8 : 0));
+    { const w = this.way; if (this.mood !== 'run') this.way = 0; else if (!this.straight) { const s = Math.sin(wrap(this.want - Math.atan2(uz, ux))); if (!w) this.way = Math.sign(s); else if (s * w < .4) this.straight = true; } }       // turned, it goes straight: it never wants a lean the other way too
+    if (this.mood === 'run' && this.straight) this.want = Math.atan2(uz, ux);
     const go = this.mood === 'run' ? (.3 + .7 * this.stamina) * surge * (this.diving ? 1.3 : 1) : this.mood === 'thrash' ? .3 : .12 + .25 * this.stamina;
     const drag = this.pull / this.top, tight = clamp(this.tension / 3), pull = this.pull * go;
     this.side = this.mood === 'run' ? Math.sin(wrap(this.want - Math.atan2(uz, ux))) : 0;    // + it is going right, as you see it
     const against = Math.max(0, -this.lean * this.side) * tight;
-    this.want += this.lean * tight * dt * .9 * Math.cos(wrap(this.want - Math.atan2(uz, ux)));
+    if (this.mood !== 'run' || !this.straight) this.want += this.lean * tight * dt * .9 * Math.cos(wrap(this.want - Math.atan2(uz, ux)));
     const across = this.lean * tight * (1.6 + pull * .35);
     const ax = (Math.cos(this.want) * pull - ux * this.tension - uz * across) / drag + current(f.x, f.z, this.tide) * .5,
       az = (Math.sin(this.want) * pull - uz * this.tension + ux * across) / drag;
@@ -156,7 +159,8 @@ export class Fight {
     if (wind < .15 && this.mood === 'rest' && this.tension < 3 && !this.gentle) this.stamina = Math.min(.9, this.stamina + R.back * dt);
     const leading = this.mood === 'run' && Math.abs(this.side) > .2 ? clamp(-this.lean * Math.sign(this.side) * 1.3) : 0;
     this.press = clamp((this.press || 0) + dt * (this.mood === 'run' && wind > .3 ? wind * (1 - 1.4 * leading) : -2));        // wound against a run, the green is squeezed the longer you go on
-    this.safe += (R.safe[this.mood] - R.squeeze * this.press + R.lead * leading - this.safe) * Math.min(1, dt * 7); this.safe = Math.max(HALF, this.safe); this.over = clamp((this.tension / R.limit - (this.mood === 'thrash' ? R.toss : this.safe)) / R.hot);        // toss: what it stands while it shakes its head, less than the green shows
+    this.heed = heeding(this.heed, this.mood === 'run' && !this.straight && Math.abs(this.side) > .35 ? -Math.sign(this.side) : 0, this.lean, this.since, dt);
+    this.safe += (R.safe[this.mood] - (this.gentle ? 0 : R.ignored * Math.max(0, -this.heed)) - R.squeeze * this.press + R.lead * leading - this.safe) * Math.min(1, dt * 7); this.safe = Math.max(HALF, this.safe); this.over = clamp((this.tension / R.limit - (this.mood === 'thrash' ? R.toss : this.safe)) / R.hot);        // toss: what it stands while it shakes its head, less than the green shows
     this.lose(dt, wind);
   }
   lose(dt, wind) {
@@ -170,7 +174,7 @@ export class Fight {
     this.fray = Math.min(1, this.fray + rough * dt * .15);
     const risk = (this.stuck > R.react ? R.scrape * rough * 2 + (load > .5 ? .05 * this.fray : 0) : 0) + (warned ? .07 * clamp((load - R.risky) / (1 - R.risky)) + (this.mood !== 'rest' && wind > 1.4 && load > .6 ? .06 : 0) : 0);
     // a hook held at one angle works a hole and comes out: hardly at all with a small fish, soon with a big one
-    const big = smooth(4, 14, f.w), loose = this.mood === 'run' && this.since > R.react && this.tension > 1 ? big * Math.max(0, .55 - this.led) * (wind < .3 ? .06 : .15) : 0;        // let it run and it pulls far less at the hook
+    const big = smooth(4, 14, f.w), loose = this.mood === 'run' && !this.straight && this.since > R.react && this.tension > 1 ? big * Math.max(0, .55 - this.led) * (wind < .3 ? .06 : .15) : 0;        // let it run and it pulls far less at the hook
     if (loose && !this.gentle && r() < loose * dt / this.grip) return this.end('pulled');
     if (risk && r() < risk * (1 + big * (.5 - this.led)) * dt * (this.gentle ? 0 : 1 - .5 * Math.min(1, this.ease))) return this.end(this.fray > .12 || rough ? 'frayed' : 'snapped');
     // wound against while it runs or thrashes, the hook tears out of a soft mouth: how likely is what the yellow and red show
