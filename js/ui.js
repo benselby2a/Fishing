@@ -21,13 +21,13 @@ const arc = (id, parts) => `<svg class="arc" viewBox="0 0 240 62" aria-hidden="t
   <g id="${id}"><path d="M120 1V28" class="needleback"/><path d="M120 2V27" class="needle"/></g></svg>`;
 const point = (el, v) => el.setAttribute('transform', `rotate(${(-HALF + 2 * HALF * clamp01(v)).toFixed(2)} 120 180.8)`);
 
-// a hook for Strike, and what is engraved on the cast pad
+// a hook for Strike (there only while a fish has the lure), and what is engraved on the cast pad
 const HOOK = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="15" cy="4.2" r="1.9"/><path d="M15 6.2V15a4.7 4.7 0 0 1-9.4 0v-3.6L9 14.6"/></svg>';
 const DIAL = '<svg class="dial" viewBox="0 0 168 168" aria-hidden="true"><circle class="knurl" cx="84" cy="84" r="77"/><rect class="groove" x="57" y="10" width="54" height="148" rx="27"/></svg>';
 
 const SHOW = {      // which parts are out in which mode
   hud: 'aim cast retrieve strike fight land steer', bag: 'aim retrieve', arrows: 'aim steer', pad: 'aim', ring: 'aim steer',      // steer: a boat (places/falmouthplay.js)
-  reel: 'retrieve strike fight', twitch: 'retrieve', strike: 'retrieve strike', cue: 'strike',
+  reel: 'retrieve strike fight', twitch: 'retrieve', strike: 'strike', cue: 'strike',
   interest: 'retrieve strike', tension: 'fight land', lean: 'retrieve fight', power: 'aim',
 };
 

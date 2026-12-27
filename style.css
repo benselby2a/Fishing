@@ -137,8 +137,8 @@ kbd { display: none; font: 600 12.5px/1 ui-monospace, Menlo, monospace; opacity:
 @keyframes castphone { 0%, 12% { transform: none; } 45%, 55% { transform: rotate(-38deg); } 68%, 100% { transform: rotate(34deg); } }
 @keyframes jerk { 0%, 40% { transform: rotate(18deg); } 58%, 80% { transform: translateY(-9px) rotate(-16deg); } }
 [data-teach]:not([data-teach=depth]) .interest, [data-teach=depth] .interest .head, [data-teach] :is(.message, .cue b, .lurechip, .hud [data-part=bag]) { display: none !important; }
-[data-teach=aim] .pad, [data-teach=cast] .arrows, [data-teach=wind] :is(.strike, .twitch), [data-teach=twitch] :is(.strike, .reel), [data-teach=strike] .reel, [data-teach=fight][data-fight=stop] .reel { opacity: .22 !important; }
-[data-teach=aim] .pad, [data-teach=wind] :is(.strike, .twitch), [data-teach=twitch] .strike { pointer-events: none !important; }
+[data-teach=aim] .pad, [data-teach=cast] .arrows, [data-teach=wind] .twitch, [data-teach=twitch] .reel, [data-teach=strike] .reel, [data-teach=fight][data-fight=stop] .reel { opacity: .22 !important; }
+[data-teach=aim] .pad, [data-teach=wind] .twitch { pointer-events: none !important; }
 [data-teach=aim][data-way=left] .go-left, [data-teach=aim][data-way=right] .go-right, [data-teach=aim][data-way=up] .go-up, [data-teach=aim][data-way=down] .go-down, [data-teach=cast] .pad, [data-teach=wind] .reel, [data-teach=twitch]:not([data-next=done]) .twitch, [data-teach=fight][data-fight=wind] .reel, [data-teach=depth][data-depth=deep] .reel { --halo: 1.3s; }
 /* a ghostly thumb shows the movement */
 [data-teach=cast]:not([data-casting]):not(.tilting) .pad::after, [data-teach=wind] .reel:not(.held)::after { content: ''; position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px; border-radius: 50%; background: rgba(255,255,255,.5); box-shadow: 0 0 0 2px #fff; pointer-events: none; z-index: 2; }
@@ -316,7 +316,7 @@ kbd { display: none; font: 600 12.5px/1 ui-monospace, Menlo, monospace; opacity:
 .lean svg { width: 34px; height: 34px; margin: 0 -8px; fill: none; stroke: currentColor; stroke-width: 3.6; animation: leanrun .9s infinite; } .lean .to-right svg:nth-child(2), .lean .to-left svg:nth-child(2) { animation-delay: .15s; } .lean .to-right svg:nth-child(3), .lean .to-left svg:nth-child(1) { animation-delay: .3s; }
 @keyframes leanrun { 0%, 100% { opacity: .3; } 35% { opacity: 1; } } .leaning .lean { color: #9fe0a8; box-shadow: 0 0 0 2.5px #7fcf8b, 0 0 20px rgba(127,207,139,.4); } .leaning .lean svg { animation: none; } @media (prefers-reduced-motion: reduce) { .lean svg { animation: none; } }
 @media (max-height: 430px) { .lean { min-height: 36px; padding-block: 2px; } .lean svg { width: 26px; height: 26px; } .lean b { font-size: 17px; } }
-[data-teach=depth] :is(.strike, .twitch) { opacity: .22 !important; pointer-events: none !important; } [data-teach=depth] .interest { box-shadow: 0 0 0 2.5px var(--warm), 0 0 18px rgba(242,179,94,.5); }
+[data-teach=depth] .twitch { opacity: .22 !important; pointer-events: none !important; } [data-teach=depth] .interest { box-shadow: 0 0 0 2.5px var(--warm), 0 0 18px rgba(242,179,94,.5); }
 /* nothing pops up over a pause, or behind any other panel */
 [data-modal]:not([data-modal='']) :is(.teach, .here, .message, .lean) { visibility: hidden; }
 .icon.cog { background: var(--deep); } .cog { position: absolute; top: var(--t); left: var(--l); } .cog svg { width: 24px; height: 24px; } [data-modal] .cog { visibility: hidden; } .pause [data-forget] { width: 100%; margin: 0; }
