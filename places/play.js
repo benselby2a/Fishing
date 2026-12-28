@@ -1,5 +1,6 @@
 // Fishing away from the Menai Strait, reached from the main menu: ?daily for the day's challenge, ?practice for a try at tomorrow's, ?place=reef|broads|falmouth&time=dawn|midday|evening&sky= to go fishing.
 // By hand: &day=2026-12-28 for another day's (which doesn't count), &again to start the day's again, &q=0..2, &look to look about with no game
+import { keepCopy } from '../js/offline.js';
 import { revive } from '../js/revive.js';
 import * as THREE from '../lib/three.module.min.js';
 import { createTackle } from '../js/tackle.js'; import { createEntry } from '../js/entry.js'; import { heightAt } from '../js/drape.js';
@@ -101,4 +102,4 @@ else {
       for (let i = 0, n = Math.round(secs / .04); i < n; i++) { each?.(game.rules, panel, i); tick(.04, i > n - 3); } return on; } });
 }
 addEventListener('pageshow', e => { if (e.persisted) location.reload(); });       // back by the browser's own button: start afresh
-window.ready = true; window.loading?.done();
+window.ready = true; window.loading?.done(); keepCopy();

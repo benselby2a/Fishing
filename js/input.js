@@ -37,7 +37,7 @@ export function createInput({ canvas, root }) {
 
   // ---- strike ----
   function strike() {
-    const now = performance.now(); if (!STRIKING.includes(mode) || now - strikeAt < 600) return;
+    const now = performance.now(); if (mode !== 'strike' || now - strikeAt < 600) return;      // nothing until a fish has the lure
     strikeAt = now; mark('strike', true); setTimeout(() => mark('strike', false), 160); emit('strike');
   }
   // way: -1 left, 1 right, nothing for a flick of the phone, which could be either
@@ -163,7 +163,7 @@ export function createInput({ canvas, root }) {
       if (cast.back && (down > 10 || !phone.pitch() || !phone.live)) tiltTo = clamp(Math.max(cast.pull, phone.live && phone.pitch() ? cast.rel || 0 : 0), 0, 60);
       ctl('pad')?.style.setProperty('--pull', clamp(down / 60, -1, 1).toFixed(3));
     }
-    if ((f.ctl === 'scene' || f.ctl === 'reel' && mode === 'strike') && STRIKING.includes(mode) && !f.struck) {      // a swipe up
+    if ((f.ctl === 'scene' || f.ctl === 'reel') && mode === 'strike' && !f.struck) {      // a swipe up
       f.path.push({ x, y, t }); while (f.path.length > 1 && t - f.path[0].t > 240) f.path.shift();
       const up = f.path[0].y - y, side = Math.abs(x - f.path[0].x);
       const off = f.ctl === 'scene' || y < ctl('reel').getBoundingClientRect().top - 10;                             // from the reel: right off the top of it

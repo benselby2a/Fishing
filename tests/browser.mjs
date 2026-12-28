@@ -8,9 +8,9 @@ export async function browser() {
   const s = await serve(), b = await chromium.launch({ args: ARGS }), root = `http://localhost:${s.address().port}/`;
   return {
     b, root, close: async () => { await b.close(); s.close(); },
-    async page({ width = 240, height = 420, draw = false, touch = false } = {}) {
-      const c = await b.newContext({ viewport: { width, height }, hasTouch: touch, isMobile: touch }), p = await c.newPage(), bad = [];
-      p.on('pageerror', e => bad.push(e.message)); p.on('console', m => { if (m.type() === 'error' || m.type() === 'warning' && !/GPU stall|GL Driver/i.test(m.text())) bad.push(m.text().slice(0, 300)); });
+    async page({ width = 240, height = 420, draw = false, touch = false, workers = 'block' } = {}) {       // workers: 'allow' for the copy kept for playing with no signal, which would otherwise get between a test and p.route()
+      const c = await b.newContext({ serviceWorkers: workers, viewport: { width, height }, hasTouch: touch, isMobile: touch }), p = await c.newPage(), bad = [];
+      p.on('pageerror', e => bad.push(e.message)); p.on('console', m => { if (m.type() === 'error' || m.type() === 'warning' && !/GPU stall|GL Driver|registration blocked by Playwright/i.test(m.text())) bad.push(m.text().slice(0, 300)); });
       await p.addInitScript(still, !draw); return { p, bad };
     },
   };

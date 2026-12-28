@@ -1,4 +1,5 @@
 // Start-up, the loop, and how much detail this device can manage.
+import { keepCopy } from './offline.js';
 import { revive } from './revive.js';
 import { keepAbove, tall } from './screen.js';
 import * as THREE from '../lib/three.module.min.js';
@@ -74,6 +75,7 @@ function frame(now) {
 await step('fish'); view.warm(renderer);
 await step('light');
 going = true; requestAnimationFrame(t => { last = t; frame(t); window.loading?.done(); });
+keepCopy();
 revive({ renderer, scenery, drawn() { redraw = 3; } });
 addEventListener('pageshow', e => { if (e.persisted) location.reload(); });       // back from one of the other places by the browser's own button
 // a new version starts at once from the main menu. Between casts it is offered, and starts by itself if nobody answers for a while. Never out of sight, when a phone may refuse to paint, in the lesson,

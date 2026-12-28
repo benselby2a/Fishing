@@ -44,7 +44,7 @@ try {
   await go('retrieve'); await p.keyboard.down('KeyR'); await settle(700); const w1 = await inp(p, 'wind'); await p.keyboard.down('ShiftLeft'); await settle(600); const w2 = await inp(p, 'wind'); await p.keyboard.up('ShiftLeft'); await p.keyboard.up('KeyR'); await settle(900);
   assert(Math.abs(w1 - 1.3) < .1 && Math.abs(w2 - 2.6) < .2 && await inp(p, 'wind') === 0, `steady winding ${w1} ${w2}`);
   await p.mouse.move(600, 300); const c0 = await inp(p, 'crank'); for (let i = 0; i < 5; i++) await p.mouse.wheel(0, 100); await settle(400); const c1 = await inp(p, 'crank'); assert(c1 - c0 > 5, 'wheel ' + (c1 - c0));
-  await p.keyboard.press('ArrowRight'); assert.deepEqual(await p.evaluate(() => seen.at(-1)), ['twitch', 1]); await go('retrieve'); await p.keyboard.press('KeyT'); assert.equal(await names(p), 'twitch'); await p.keyboard.press('Enter'); assert.equal(await names(p), 'twitch strike', 'an early strike counts');
+  await p.keyboard.press('ArrowRight'); assert.deepEqual(await p.evaluate(() => seen.at(-1)), ['twitch', 1]); await go('retrieve'); await p.keyboard.press('KeyT'); assert.equal(await names(p), 'twitch'); await p.keyboard.press('Enter'); assert.equal(await names(p), 'twitch', 'no strike until a fish has the lure');
   await p.keyboard.down('Space'); await settle(80); await go('strike'); await settle(50); assert.equal(await names(p), ''); await p.keyboard.up('Space'); await p.keyboard.press('Space'); await p.keyboard.press('Space'); assert.equal(await names(p), 'strike', 'once');
   await go('fight'); await p.keyboard.down('KeyD'); await settle(500); assert(await inp(p, 'lean') > .95); await p.evaluate(() => dispatchEvent(new Event('blur'))); await settle(900); assert.equal(await inp(p, 'lean'), 0, 'blur lets go');
   await p.keyboard.up('KeyD'); await go('aim'); await p.keyboard.press('KeyL'); assert.equal(await names(p), 'button');
@@ -83,7 +83,7 @@ try {
   await q.evaluate(async () => { go('strike'); await move([[150, 32], [150, 32]]); }); assert.equal(await names(q), '', 'not down');
   await q.evaluate(async () => { go('retrieve'); await move([[600, 60], [100, 78], [200, 78]]); }); assert.equal(await names(q), 'twitch', 'small flick');
   for (const [swing, way] of [[1, -1], [-1, 1]]) { await q.evaluate(async w => { go('retrieve'); swing = w; await move([[600, 60], [100, 78], [200, 78]]); swing = 0; }, swing); assert.deepEqual(await q.evaluate(() => seen.find(s => s[0] === 'twitch')), ['twitch', way], 'flicked to a side'); }
-  await q.evaluate(async () => { go('retrieve'); await move([[600, 60], [120, 115], [200, 115]]); }); assert.equal(await names(q), 'strike', 'too soon');
+  await q.evaluate(async () => { go('retrieve'); await move([[600, 60], [120, 115], [200, 115]]); }); assert.equal(await names(q), '', 'nor by a jerk');
   await q.evaluate(async () => { go('fight'); gx = -5.5; await move([[600, 60]]); }); assert(await inp(q, 'lean') > .7, 'tilt right'); await q.evaluate(() => { gx = 0; });
   await q.evaluate(() => move([[500, 60]]));
   // on its side only the speed of the turn counts

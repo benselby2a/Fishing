@@ -13,9 +13,11 @@ function needs() {
 export function stamp() {
   const list = ['index.html', 'style.css', 'manifest.webmanifest', ...['js', 'lib', 'places', 'sounds'].flatMap(d => fs.readdirSync(path.join(root, d), { recursive: true }).map(f => `${d}/${f}`))].filter(f => f !== 'js/version.js' && !f.endsWith('.md') && fs.statSync(path.join(root, f)).isFile()).sort();
   const files = Object.fromEntries(list.map(f => [f, createHash('sha256').update(fs.readFileSync(path.join(root, f))).digest('hex').slice(0, 16)]));
+  // kept for playing with no signal (sw.js), but a change to one of these alone brings up no update message
+  const print = f => createHash('sha256').update(fs.readFileSync(path.join(root, f))).digest('hex').slice(0, 16), extras = Object.fromEntries(['apple-touch-icon.png', 'favicon.svg', 'icon-512.png', ...fs.readdirSync(path.join(root, 'pics')).filter(f => f.endsWith('.webp')).sort().map(f => 'pics/' + f)].map(f => [f, print(f)]));
   const build = createHash('sha256').update(JSON.stringify(files)).digest('hex').slice(0, 12);
   const sizes = Object.fromEntries(list.map(f => [f, fs.statSync(path.join(root, f)).size]));
-  return `// Written by tools/stamp.mjs. Don't edit by hand.\nexport const BUILD = '${build}';\nexport const FILES = ${JSON.stringify(files, null, 1)};\nexport const SIZES = ${JSON.stringify(sizes)};      // bytes, for the loading screen\nexport const NEEDS = ${JSON.stringify(needs())};\n`;
+  return `// Written by tools/stamp.mjs. Don't edit by hand.\nexport const BUILD = '${build}';\nexport const FILES = ${JSON.stringify(files, null, 1)};\nexport const EXTRAS = ${JSON.stringify(extras)};\nexport const SIZES = ${JSON.stringify(sizes)};      // bytes, for the loading screen\nexport const NEEDS = ${JSON.stringify(needs())};\n`;
 }
 // the number of the commit about to be made, and the time: shown on the menu. Left out when asking whether the stamp is up to date
 const label = () => `export const COMMIT = ${+execSync('git rev-list --count HEAD', { cwd: root }) + 1}, TIME = '${new Date().toISOString()}';\n`, plain = s => s.replace(/^export const COMMIT.*\n/m, '');

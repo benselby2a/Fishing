@@ -1,4 +1,5 @@
 // The interface: title, readouts, control faces, cards and panels. It draws; js/input.js listens to the controls.
+import { isSaved } from './offline.js';
 import { swimName } from './swims.js'; import { T } from './text.js';
 import { CASTS } from './daily.js'; import { both } from './dates.js'; import { hangPics, fetchPics, museumPage } from './museum.js'; import { MUSEUM } from './museumtext.js';
 import { ICONS, LURE_PICS, REEL } from './icons.js';
@@ -243,7 +244,7 @@ export function createUI(root) {
     showPause(now, fish, main) {
       const P = T.pause;
       open('pause', main ? P.settings : P.title, `${['hand', 'graphics'].map(k => `<h3 id="set-${k}">${P[k].name}</h3><div class="tabs" role="radiogroup" aria-labelledby="set-${k}">${now.CHOICES[k].map(v => `<button role="radio" aria-checked="${v === now[k]}" data-set="${k}" value="${v}">${P[k][v]}</button>`).join('')}</div><p class="note" data-about="${k}">${P[k].about[now[k]]}</p>`).join('')}
-        ${main?.name ? `<h3>${P.scores}</h3>${main.gone ? `<p class="note" role="status">${P.forgotten}</p>` : `<button class="how" data-forget>${P.forget}</button>`}` : ''}
+        ${main?.name ? `<h3>${P.scores}</h3>${main.gone ? `<p class="note" role="status">${P.forgotten}</p>` : `<button class="how" data-forget>${P.forget}</button>`}` : ''}${main ? `<h3>${P.offline}</h3><p class="note">${isSaved() ? P.offlineYes : P.offlineNo}</p>` : ''}
         <div class="acts"><button class="main" data-close>${main ? P.done : P.on}</button>${main ? '' : `<button class="how" data-leave>${P.leave}</button>`}</div>${fish ? `<p class="note">${fish === true ? P.fish : fish}</p>` : ''}`);
       layer.querySelectorAll('[data-set]').forEach(b => { b.onclick = () => {
         const k = b.dataset.set; emit('set', k, b.value); layer.querySelectorAll(`[data-set=${k}]`).forEach(o => o.setAttribute('aria-checked', o === b)); layer.querySelector(`[data-about=${k}]`).textContent = P[k].about[b.value]; }; });
