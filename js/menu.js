@@ -64,13 +64,20 @@ export function createMenu({ root, layer, emit, open, close, esc, lbText, setMod
         const go = b.dataset.go;       // these run inside the tap, so sound and motion can be asked for in them
         past = true; if (go === 'menu') return menu.show(board);
         if (go === 'away' || go === 'daily' && awayToday()) return off('daily'); if (go === 'practice') return next === HOME ? menu.trip(o, HOME) : off('practice');
-        if (go === 'free') menu.trip(o); else if (go === 'scores') emit('scores'); else if (go === 'log') emit('log'); else if (go === 'settings') emit('settings'); else if (go === 'dayout') emit('dayout'); else emit('start', { mode: go });
+        if (go === 'free') menu.trip(o); else if (go === 'scores') emit('scores'); else if (go === 'log') emit('log'); else if (go === 'settings') emit('settings'); else if (go === 'dayout') emit('dayout'); else if (go === 'teach') menu.whichHand(() => emit('start', { mode: go })); else emit('start', { mode: go });
       }; });
       toast();
     },
     hide() { clearInterval(turning); $('.title')?.remove(); },
     // the board has answered
     fresh(tables, name) { if (board) { board.tables = tables; board.name = name; } if ($('.title')) toast(); },
+    // before the lesson, on a phone: the winder goes in the corner under the thumb of the hand that holds it. then: what comes next, run inside the tap
+    whichHand(then) {
+      if (byKeys()) return then();
+      const phone = side => `<svg viewBox="0 0 48 72" aria-hidden="true"><rect x="7" y="3" width="34" height="66" rx="7" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="${side === 'left' ? 18 : 30}" cy="57" r="7" fill="currentColor"/></svg>`;
+      open('whichhand', M.whichHand, `<p>${M.whichWhy}</p><div class="hands">${['left', 'right'].map(h => `<button data-hand="${h}">${phone(h)}<span>${M.hands[h]}</span></button>`).join('')}</div>`);
+      layer.querySelectorAll('[data-hand]').forEach(b => { b.onclick = () => { emit('set', 'hand', b.dataset.hand); close(); then(); }; });
+    },
     // before going fishing: the place, then the swim there, when, and which lure. Only the Menai Strait has lures to choose from here. Last time's choices are already made
     trip(o, loc = chosen.loc) {
       const now = { loc, time: chosen.time, sky: chosen.sky, place: o.spot, lure: o.lure }, ats = { [HOME]: o.spot }, one = (kind, id, inner, label = '') => `<button data-${kind}="${id}" aria-pressed="${now[kind] === id}"${label && ` aria-label="${esc(label)}"`}>${inner}</button>`;

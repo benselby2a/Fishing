@@ -125,7 +125,7 @@ export function createUI(root) {
     if (e.target.closest('[data-help]') && !ui.advice?.()) showHelp();      // while fishing, the tips come first, with a way on to the rest
     if (e.target.closest('[data-full-help]')) showHelp();
     if (e.target.closest('[data-skip]')) emit('skip');
-    if (e.target.closest('[data-teach-me]')) emit('teach');
+    if (e.target.closest('[data-teach-me]')) ui.menu.whichHand(() => emit('teach'));
   });
 
   // a bar from this rank to the next. r: { name, next, at, part }

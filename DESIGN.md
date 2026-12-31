@@ -128,7 +128,7 @@ Nothing in `js/` knows about it, and it only imports from `js/`, so work here ne
 - Scores go up by themselves: a new best as soon as it is landed, the day's best once its eight casts are done (`daily.top`). Nothing is sent without a name; it waits in `js/board.js` and goes up when one is given. The name is asked for once, after the first fish, and after that only from the logbook.
 - The green on the depth chart is `goodDepth` in `js/bass.js`, from the same rule (`lying`) that says how deep the fish hold: light, weather, depth of water and what the lure can reach.
 - Following the tip shown while winding (`advice` in `js/bass.js`) raises the interest: `pleased`.
-- The pause menu (`showPause`) opens from the Menu button and by itself when the app is hidden; nothing is drawn meanwhile (`frame` in `js/main.js`). Its choices are in `js/settings.js`. Left-handed is the same rig drawn mirrored.
+- The pause menu (`showPause`) opens from the Menu button and by itself when the app is hidden; nothing is drawn meanwhile (`frame` in `js/main.js`). Its choices are in `js/settings.js`. Left-handed is the same rig drawn mirrored. Learn to fish asks a phone player which hand holds the phone (`whichHand` in `js/menu.js`): the cast pad and winder go in that bottom corner and stay there in every mode.
 - `listen` in `js/sound.js` notices when the sound has died though its clock runs, and builds it again.
 - In Go fishing one famous fish always comes to within a cast of where you stand (`invite` in `js/bass.js`), and the tips introduce it.
 - Once the eight casts are used the day can be started again (`again` in `js/game.js`): that day's score is dropped here and on the board, and the all-time ones stay.

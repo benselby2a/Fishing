@@ -11,7 +11,9 @@ try {
   await p.evaluate(`hold = true; T = 100; draw = () => { if (${STILL}) return; scenery.update(.016, T); renderer.render(scene, camera); }; run = n => { for (let i = 0; i < n; i++) game.update(1/30, T += 1/30); };`);
   const ways = () => p.locator('.title button:visible').count(); if (await ways() !== 2) throw Error(`a new player sees ${await ways()} buttons, not 2`);       // the lesson, and the way past it
   await p.locator('.past').click(); if (await p.locator('.title .play').count() !== 3 || await p.locator('.past').count()) throw Error('no main menu');
-  await p.getByRole('button', { name: /learn to fish/i }).click(); await p.waitForTimeout(900); await p.evaluate('run(20)');
+  await p.getByRole('button', { name: /learn to fish/i }).click(); if (mobile) await p.locator('[data-hand=left]').click(); await p.waitForTimeout(900); await p.evaluate('run(20)');
+  // a phone is asked which hand holds it, and the winder keeps to that corner
+  if (mobile) { const at = await p.evaluate(`[JSON.parse(localStorage['menai-settings']).hand, document.querySelector('.pad').getBoundingClientRect().left]`); if (at[0] !== 'left' || !(at[1] < 40)) throw Error('held in the left hand, but the winder is not there: ' + at); }
   const mid = async q => { const r = await p.locator(q).boundingBox(); if (!r) throw Error(`no ${q} on the screen in ${seen.at(-1)}, ${await p.evaluate('game.lesson.step + " " + game.mode')}`); return [r.x + r.width / 2, r.y + r.height / 2]; }, step = () => p.evaluate('game.lesson.step');
   for (let i = 0; i < 400; i++) {
     const st = await step(); if (!st) break;
