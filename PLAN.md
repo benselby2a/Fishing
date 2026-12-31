@@ -1,6 +1,20 @@
 # Plan: more locations
 
-Built so far: Menai Strait (bass), St Martin's Point, Guernsey (pollack), Norfolk Broads (pike), Off Falmouth (bluefin tuna). None of what follows has been started.
+Built so far: Menai Strait (bass), St Martin's Point, Guernsey (pollack), Norfolk Broads (pike), Off Falmouth (bluefin tuna, unfinished and hidden).
+
+## Next, in this order (the user, 31 December 2026)
+1. **Lymington harbour: mullet.** Agreed.
+2. **Off Falmouth: bluefin tuna.** Part-built and hidden. Waiting for the user's answers: may steering, Lift, the brake and the fastest time go, for casting, winding, leaning and three casts by weight, as on the Menai; and is the legends' theme *Poldark* or *Doc Martin*.
+3. **Chesil Beach.** Only the scenery is started. Suggested, not agreed: cod, timed ashore on a wave, with *Dad's Army* for the legends.
+
+### Lymington harbour, Hampshire
+- **Playing:** grey mullet, 2 to 8 lb, among the moored yachts. You see the shoal, and it scares easily: cast softly past it and wind through without a splash. Too hard a cast scatters it, so the force of the cast matters here for the first time. Hooked, they run for the mooring ropes, which work as the Menai's rocks do. All else is as on the Menai.
+- **The ferry** comes past now and then. Its wash rocks the boats and scatters the shoal, which settles again: time your cast round it.
+- **Novice:** a small one from a settled shoal. **Skilled:** soft, exact casts to the big ones at the edge, and none wasted on the wash.
+- **Scenery:** Town Quay with Christmas lights in the rigging, masts, saltmarsh, the Isle of Wight beyond.
+- **Reuses:** the casting force, line, fight, mat and boats' shapes. **New:** the harbour, yachts and ropes, the ferry and its wash, the mullet and how a shoal scares.
+- **Still to ask:** where exactly you stand; the legends' theme (*Howards' Way*, or famous sailors and pirates); three lures (small spinners, tipped with worm, are the nearest true method); when it joins the daily challenge; a photo.
+- **To check first:** the fish, their season (mainly summer) and any local fishing rules. All of this is from memory so far.
 
 ## What earns a place
 - You do something the other locations don't ask of you, all the time the line is out.
@@ -20,7 +34,7 @@ Built so far: Menai Strait (bass), St Martin's Point, Guernsey (pollack), Norfol
 | 7 | The Lizard, Cornwall | Ballan wrasse | Hop a lure through rock, pull at once | Three casts, heaviest total | No: a warmer-water fish | Small |
 | 8 | River Tay, Perthshire | Salmon | Swing a fly across, then follow it down the bank | One fish, same for all, fastest | No: closed at Christmas, and the opening date needs checking | Large |
 
-## The order I would build them
+## The order I would build the rest
 1. **Frozen lake.** The most Christmassy, the least scenery to draw, and a new way to fish.
 2. **Oban skate.** Uses Falmouth's boat, swell and long fight.
 3. **River Test.** The first running water, which the Tay needs as well.
