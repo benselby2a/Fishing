@@ -98,7 +98,7 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
   const card = photo && createPostcard(photo);
   function snap(lunker, best) {
     if (!card) return; const f = caught, oz = Math.round(f.w * 16); card.forget();
-    setTimeout(async () => { if (mode === 'catch' && caught === f && await card.make({ lb: Math.floor(oz / 16), oz: oz % 16, kg: (f.w * .45359).toFixed(2), cm: Math.round(f.len * 100), name: f.name, lure: T.lureNames[lureId], spot: spot.name, tide: GAME.tide[water.time], best, lunker, daily: !!daily })) ui.canPost(); }, lunker ? 3400 : 1500);
+    setTimeout(async () => { if (mode === 'catch' && caught === f && await card.make({ lb: Math.floor(oz / 16), oz: oz % 16, kg: (f.w * .45359).toFixed(2), cm: Math.round(f.len * 100), name: f.name, title: GAME.title(f.w), lure: T.lureNames[lureId], spot: spot.name, tide: GAME.tide[water.time], best, lunker, daily: !!daily })) ui.canPost(); }, lunker ? 3400 : 1500);
   }
   ui.on('post', b => card.post().then(r => { if (r === 'saved') b.lastElementChild.textContent = T.post.saved; }));
   function putBack() {

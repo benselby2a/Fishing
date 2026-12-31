@@ -38,7 +38,7 @@ export function createHaul({ stage, scene, camera, renderer, panel, tackle, soun
       const { model, f, hat } = now; stage.place.ride?.(t); now.t += dt;
       if (!now.gone) {
         now.pose = Math.min(1, now.pose + dt / .9); const flap = Math.max(0, Math.sin(now.t * 1.3 - 1)) ** 12 * .5; model.update(dt, { speed: 0, turn: flap * Math.sin(now.t * 30), limp: 1 - flap }); hat.move(); overMat(camera, seen(), camera.aspect, smooth(0, 1, now.pose));
-        if (!now.taken && now.t > (now.c.lunker ? 3.4 : 1.6)) { now.taken = true; const one = now, oz = Math.round(f.w * 16); card.make({ lb: Math.floor(oz / 16), oz: oz % 16, kg: (f.w * .45359).toFixed(2), cm: Math.round(f.len * 100), name: f.name, lure: one.c.lure, spot: one.c.spot, tide: one.c.tide, best: one.c.best, lunker: one.c.lunker, daily, kind: one.c.species }).then(ok => { if (ok && now === one && !one.gone) ui.canPost(); }); }
+        if (!now.taken && now.t > (now.c.lunker ? 3.4 : 1.6)) { now.taken = true; const one = now, oz = Math.round(f.w * 16); card.make({ lb: Math.floor(oz / 16), oz: oz % 16, kg: (f.w * .45359).toFixed(2), cm: Math.round(f.len * 100), name: f.name, title: one.c.title, lure: one.c.lure, spot: one.c.spot, tide: one.c.tide, best: one.c.best, lunker: one.c.lunker, daily, kind: one.c.species }).then(ok => { if (ok && now === one && !one.gone) ui.canPost(); }); }
         return;
       }
       // into the water in front of you, and away, still in its hat

@@ -62,7 +62,7 @@ export const T = {
   lureNames: { shad: 'Paddletail shad', surface: 'Surface walker', minnow: 'Shallow minnow', metal: 'Metal spoon', soft: 'Soft sandeel' }, lureNamesAt: { broads: { surface: 'Glide bait' } }, spotNames: { church: 'Church Island', swellies: 'The Swellies', bridge: 'Under the Bridge' },
   post: { day: 'Three cast daily challenge', rules: kind => `Three casts. Biggest ${kind} wins`, fancy: 'Fancy your chances?', top: 'Best so far today', share: 'Share', shareLong: 'Share today\u2019s challenge',
     dayWords: (place, kind) => `Today’s three cast challenge: ${place}. Biggest ${kind} wins.`,
-    button: 'Post my fish', saved: 'Picture saved', play: 'Fish for yours', dare: 'Three cast daily challenge. Beat that', words: c => `${c.name ? `${c.name}: ` : ''}${c.lb} lb ${c.oz} oz ${(c.kind || 'bass').toLowerCase()}${c.spot ? `, ${c.spot}` : ''}.${c.daily ? ' My three cast daily challenge.' : ''} Beat that.` },
+    button: 'Post my fish', legend: (type, name) => `Legendary ${type} - ${name}`, saved: 'Picture saved', play: 'Fish for yours', dare: 'Three cast daily challenge. Beat that', words: c => `${c.name ? `${c.name}: ` : ''}${c.lb} lb ${c.oz} oz ${(c.kind || 'bass').toLowerCase()}${c.spot ? `, ${c.spot}` : ''}.${c.daily ? ' My three cast daily challenge.' : ''} Beat that.` },
   loading: {
     update: 'Updating to the newest version', start: 'Starting',
     getting: 'Packing the car', making: 'Nearly at the water',
