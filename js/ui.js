@@ -28,7 +28,7 @@ const DIAL = '<svg class="dial" viewBox="0 0 168 168" aria-hidden="true"><circle
 
 const SHOW = {      // which parts are out in which mode
   hud: 'aim cast retrieve strike fight land steer', bag: 'aim retrieve', arrows: 'aim steer', pad: 'aim', ring: 'aim steer',      // steer: a boat (places/falmouthplay.js)
-  reel: 'retrieve strike fight', twitch: 'retrieve', strike: 'strike', cue: 'strike',
+  reel: 'retrieve strike fight', twitch: 'retrieve', strike: 'strike', cue: 'strike', leans: 'fight',
   interest: 'retrieve strike', tension: 'fight land', lean: 'retrieve fight', power: 'aim',
 };
 
@@ -61,6 +61,7 @@ export function createUI(root) {
       ${['up', 'left', 'right', 'down'].map(d => `<button data-ctl="${d}" class="go-${d}" aria-label="${L[d]}">${ICONS[d]}</button>`).join('')}</div>
     <button class="round strike" data-part="strike" data-ctl="strike">${HOOK}<span>${T.strike}</span><kbd>${K.strike}</kbd></button>
     <div class="twitches" data-part="twitch" role="group" aria-label="${T.twitch}">${['left', 'right'].map(d => `<button class="round twitch to-${d}" data-ctl="twitch-${d}" aria-label="${T.twitchTo[d]}">${ICONS[d]}<span>${T.twitch}</span></button>`).join('')}</div>
+    <div class="leans" data-part="leans">${['left', 'right'].map(d => `<button class="round leanto lean-${d}" data-ctl="lean-${d}" aria-label="${T.leanTo[d]}"><i>${ICONS[d].repeat(3)}</i><span>${T.leanTo[d]}</span><kbd>${K.lean[d]}</kbd></button>`).join('')}</div>
   </div>
   <div class="right">
     <button class="pad" data-part="pad" data-ctl="pad" aria-label="${T.padName}">${DIAL}<i class="up">${ICONS.up}</i>
@@ -83,8 +84,11 @@ export function createUI(root) {
   const under = [$('.upper'), $('.hud'), $('.left'), $('.right'), $('.middle')];
 
   // the one piece of advice at a time, in the yellow pill: arrows if there is a way to lean or twitch, and the words of whatever matters most
-  let coachTimer = 0, asked = '', told = '', leanTo = ['', false, null];
-  const tellNow = () => { const [to, held, words] = leanTo, way = to || (told ? 'none' : ''); if (root.dataset.lean !== way) root.dataset.lean = way; root.classList.toggle('leaning', held && !!to && !told); const s = told || to && (held ? words.held || words[to] : words[to]); if (s) text($('.lean b'), s); };
+  let coachTimer = 0, asked = '', told = '', leanTo = ['', false, null, false];
+  // in a fight a lean that is wanted goes before anything else, and is said on the button to hold for it
+  const tellNow = () => { const [to, held, words, late] = leanTo, way = to || (told ? 'none' : ''), first = !!to && root.dataset.mode === 'fight', quiet = told && !first; if (root.dataset.lean !== way) root.dataset.lean = way; root.classList.toggle('leaning', held && !!to && !quiet); root.classList.toggle('ignored', !!late && !held && !!to && !quiet);
+    if (first) for (const d of ['left', 'right']) text($(`.lean-${d} span`), held && words.held && to === d ? words.held : T.leanTo[d]);
+    const s = !first && told || to && (held ? words.held || words[to] : late && words.late?.[to] || words[to]); if (s) text($('.lean b'), s); };
   const byKeys = () => matchMedia('(hover: hover) and (pointer: fine)').matches;
   const words = h => byKeys() ? h.keys : (root.dataset.motion && h.motion) || h.touch;
 
@@ -211,10 +215,10 @@ export function createUI(root) {
     },
     // feet: what is left to wind; or words, where that isn't what matters
     far(left, words) { set('left', words ?? left, n => text($('.far'), words ?? T.toGo(n))); },
-    // the arrows over the gauge. way: -1 lean left, 1 right, 'both' either will do, 0 no need; held: you are doing it
-    lean(way, held, words = T.leanTo) {
-      const to = way === 'both' ? way : way ? (way < 0 ? 'left' : 'right') : ''; if (leanTo[0] === to && leanTo[1] === !!held && leanTo[2] === words) return;
-      leanTo = [to, !!held, words]; tellNow();
+    // the arrows over the gauge. way: -1 lean left, 1 right, 'both' either will do, 0 no need; held: you are doing it; late: you have let it go too long, and the fish is getting its strength back
+    lean(way, held, words = T.leanTo, late = false) {
+      const to = way === 'both' ? way : way ? (way < 0 ? 'left' : 'right') : ''; if (leanTo[0] === to && leanTo[1] === !!held && leanTo[2] === words && leanTo[3] === late) return;
+      leanTo = [to, !!held, words, late]; tellNow();
     },
     fishOut(left, words) { set('out', words ?? left, n => text($('.tension .out'), words ?? T.fishOut(n))); },
     // which way to twitch to get off a snag: -1 left, 1 right, 'both' either will do, 0 not snagged. It lights the buttons, and says so with the same arrows as a lean unless it is only a hint

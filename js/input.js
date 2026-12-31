@@ -146,6 +146,7 @@ export function createInput({ canvas, root }) {
     if (c in dirs) press(c);
     else if (c === 'strike') strike();
     else if (c.startsWith('twitch')) twitch(wayOf(c));
+    else if (c.startsWith('lean')) mark(c, true);
     else if (c === 'pad') { beginCast('pad', e.pointerId); if (cast) { cast.y0 = cast.low = y; cast.path.push({ y, t: e.timeStamp }); } }
     else if (c === 'reel') {
       const b = ctl('reel').getBoundingClientRect(), r = Math.hypot(x - b.x - b.width / 2, y - b.y - b.height / 2);
@@ -173,7 +174,7 @@ export function createInput({ canvas, root }) {
   function lift(e, cancelled) {
     const f = fingers.get(e.pointerId); if (!f) return; fingers.delete(e.pointerId);
     if (f.ctl in dirs) release(f.ctl);
-    if (f.ctl === 'reel') mark('reel', false);
+    if (f.ctl === 'reel' || f.ctl.startsWith('lean')) mark(f.ctl, false);
     if (f.ctl === 'pad' && cast?.id === e.pointerId) cancelled ? endCast() : letGo(e.timeStamp);
   }
   addEventListener('pointerup', e => lift(e, false));
@@ -268,7 +269,7 @@ export function createInput({ canvas, root }) {
     // leaning: drag, keys or tipping the phone sideways
     let to = 0;
     if (WINDING.includes(mode)) {
-      for (const f of fingers.values()) if (f.ctl === 'scene' && f.lx !== undefined) to += (f.lx - f.x0) / TUNE.leanPx;
+      for (const f of fingers.values()) if (f.ctl === 'scene' && f.lx !== undefined) to += (f.lx - f.x0) / TUNE.leanPx; else if (f.ctl.startsWith('lean')) to += f.ctl === 'lean-left' ? -1 : 1;
       to += (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0);
       if (mode === 'fight' && phone.live) to += Math.sign(roll) * clamp((Math.abs(roll) - .14) / .42, 0, 1);
     }

@@ -1,11 +1,11 @@
 // A hooked pollack, from the boat. It dives for the rocks it came from: get it up off them, then stop winding and lean each time it goes down.
 // Now and then it runs across instead. No three.js.
-import { clamp, wrap } from '../js/strait.js'; import { climb, heeding, holds, sideways, spent, squeeze, wears, widened } from '../js/reel.js';
+import { clamp, smooth, wrap } from '../js/strait.js'; import { climb, heeding, holds, sideways, spent, squeeze, swayed, throwing, wears, widened } from '../js/reel.js';
 import { clearOf } from './martins.js'; import { TIP } from './reef.js';
 
-export const LINE = { limit: 24, clutch: 8, slip: .42, stiff: 9, net: 3.1, tired: .2, rocks: 2.4, warn: .8, near: .55 };       // lb, metres and seconds
+export const LINE = { limit: 24, clutch: 8, slip: .42, stiff: 9, net: 3.1, tired: .2, rocks: 4, warn: .8, near: .55 };       // lb, metres and seconds
 const FRONT = .8;        // of the line that is out, how much at the least is outwards
-const KIND = { pull: 11.4, dives: .84, tire: .62, run: [1.5, 1.3], rest: [1.4, 1.2] };
+const KIND = { pull: 11.4, dives: .84, tire: .24, run: [1.5, 1.3], rest: [1.4, 1.2] };
 export class ReefFight {
   constructor(fish, reef) {
     const r = this.rand = reef.rand; Object.assign(this, { fish, reef, kind: KIND, t: 0, since: 0, tension: 5, stamina: 1, lean: 0, mood: 'rest', left: 1.8 + r() * .5, warn: 0, side: 0, heed: 0, led: 0, result: null, events: [], giving: false, strain: 0, slack: 0, wrong: 0, low: 0, vx: 0, vy: 0, vz: 0, want: 0 });
@@ -20,7 +20,7 @@ export class ReefFight {
   get used() { return Math.max(this.wrong / this.patience, this.strain / .9); }
   get gauge() { return climb(this.tension / LINE.limit, this.used); }
   get safe() { return widened(squeeze(this.used), this.heed); }
-  get patience() { return clamp(2.5 - this.fish.w * .08, 1.3, 2.2) * (this.grip || 1); }       // seconds of it that the line will stand
+  get patience() { return clamp(2.2 - this.fish.w * .07, 1.15, 1.95) * (this.grip || 1); }       // seconds of it that the line will stand
   say(type, o = {}) { const f = this.fish; this.events.push({ type, kind: f.kind, w: f.w, x: f.x, z: f.z, ...o }); }
   pick() {
     const f = this.fish, r = this.rand, K = this.kind, p = this.from; this.since = 0;
@@ -36,11 +36,11 @@ export class ReefFight {
     if (this.straight && this.mood === 'run') this.want = Math.atan2(uz, ux);
     // leaning away from where it is going turns it, slows the dive and tires it
     const off = this.warn > 0, busy = this.mood !== 'rest' && !off; this.led = busy && this.side ? clamp(-this.lean * Math.sign(this.right) * clamp(this.tension / 5), -1, 1) : 0;
-    this.heed = heeding(this.heed, busy && this.side ? -Math.sign(this.right) : 0, this.lean, this.since - P.warn, dt);
+    this.heed = heeding(this.heed, busy && this.side ? -Math.sign(this.right) : 0, this.lean, this.since - P.warn, dt); this.stamina = swayed(this.stamina, this.heed, dt); { const k = throwing(this.heed, smooth(3, 22, f.w), dt); if (k && r() < k / (this.grip || 1)) return this.finish('threw'); }
     const go = (busy ? (.35 + .7 * this.stamina) * (1 - .42 * Math.max(0, this.led)) : .1 + .12 * this.stamina) * this.pull, dive = this.mood === 'dive' && busy, down = dive ? .92 : busy ? .1 : .25, flat = Math.sqrt(1 - down * down), drag = 5.5 + f.w * .16;
     const across = this.lean * clamp(this.tension / 5) * 3, ax = (Math.cos(this.want) * go * flat - ux * this.tension + -uz * across) / drag, az = (Math.sin(this.want) * go * flat - uz * this.tension + ux * across) / drag, ay = (go * down - uy * this.tension) / drag;
     const cap = Math.min(1, 3 / (Math.hypot(ax, ay, az) || 1)), k = Math.min(1, dt * 5); this.vx += (ax * cap - this.vx) * k; this.vy += (ay * cap - this.vy) * k; this.vz += (az * cap - this.vz) * k; [f.x, f.z] = clearOf(f.x + this.vx * dt, f.z + this.vz * dt, .3, p, Math.hypot(this.vx, this.vz) * dt); f.y = clamp(f.y + this.vy * dt, .15, Math.max(.3, this.reef.depth(f.x, f.z) - .25));
-    { const most = holds(d, wind, this.stamina, dt, P.net * .8), dy = f.y - p.y, h = Math.hypot(f.x - p.x, f.z - p.z); if (Math.hypot(h, dy) > most) { if (dy > most) f.y = p.y + most; const k = Math.sqrt(Math.max(0, most * most - (f.y - p.y) ** 2)) / (h || 1); if (k < 1) [f.x, f.z] = clearOf(p.x + (f.x - p.x) * k, p.z + (f.z - p.z) * k, .3, p, .02); } f.z = Math.min(f.z, p.z + TIP - 1.35); }        // wound, it only ever comes in
+    { const most = holds(d, wind, this.stamina, dt, P.net * .8, this.heed), dy = f.y - p.y, h = Math.hypot(f.x - p.x, f.z - p.z); if (Math.hypot(h, dy) > most) { if (dy > most) f.y = p.y + most; const k = Math.sqrt(Math.max(0, most * most - (f.y - p.y) ** 2)) / (h || 1); if (k < 1) [f.x, f.z] = clearOf(p.x + (f.x - p.x) * k, p.z + (f.z - p.z) * k, .3, p, .02); } f.z = Math.min(f.z, p.z + TIP - 1.35); }        // wound, it only ever comes in
     // and it stays out in front, however hard it dives: never in under the boat on a long line, where the feet you are told would all be downwards
     { const D = this.dist, dx = f.x - p.x, dz = f.z - p.z, h = Math.hypot(dx, dz), least = D * FRONT; if (D > P.net && h < least) { const [x, z] = h > .5 ? [dx / h, dz / h] : [0, -1]; [f.x, f.z] = clearOf(p.x + x * least, p.z + z * least, .3, p, .05); f.y = Math.min(f.y, p.y + Math.sqrt(D * D - least * least)); } }
     f.speed = Math.hypot(this.vx, this.vz, this.vy); const face = this.mood === 'rest' ? Math.atan2(-uz, -ux) : this.want; f.turn = wrap(face - f.h); f.h = wrap(f.h + clamp(f.turn, -4 * dt, 4 * dt));

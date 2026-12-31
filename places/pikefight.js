@@ -1,11 +1,11 @@
 // A hooked pike, on a short line: it bolts for the reeds, and thrashes at the top. No three.js.
-import { clamp, smooth, wrap } from '../js/strait.js'; import { WIND, climb, heeding, sideways, spent, squeeze, wears, widened } from '../js/reel.js';
+import { clamp, smooth, wrap } from '../js/strait.js'; import { WIND, climb, heeding, sideways, spent, squeeze, swayed, throwing, wears, widened } from '../js/reel.js';
 import { TIP, YOU, depth, push, shore } from './broads.js';
 
-export const PIKE = { limit: 24, clutch: 13, slip: .4, stiff: 9, react: .6, net: 2.6, tired: .16, reeds: 2.4 };       // lb, metres and seconds
+export const PIKE = { limit: 24, clutch: 13, slip: .4, stiff: 9, react: .6, net: 2.6, tired: .16, reeds: 4 };       // lb, metres and seconds
 // how it holds off you. lasts: about how long the fight in it does, in seconds: a base, more for each lb, and the most. from: it wants at least this much water between you while it is fresh, and more for each lb.
 // slow, quick: how fast it can come in, m/s, for each metre it is outside the distance its strength keeps, and at the least while you wind. bolt: one hooked closer than that tears off first, for this long at the most
-export const HOLD = { lasts: [15, 2.5, 82], from: [7, .1, 10], bend: .45, slow: .05, quick: .8, bolt: 3.5 };
+export const HOLD = { lasts: [21, 3.65, 122], from: [7, .1, 10], bend: .45, slow: .05, quick: .8, bolt: 3.5 };
 export class PikeFight {
   constructor(fish, rand) {
     Object.assign(this, { fish, rand, t: 0, tension: 4, stamina: 1, lean: 0, mood: '', left: 0, result: null, events: [], giving: false, strain: 0, slack: 0, inReeds: 0, side: 0, heed: 0, vx: 0, vz: 0, wrong: 0 });
@@ -21,7 +21,7 @@ export class PikeFight {
   get used() { return Math.max(this.wrong / this.patience, this.strain / .9); }
   get gauge() { return climb(this.tension / PIKE.limit, this.used); }
   get safe() { return widened(squeeze(this.used), this.heed); }
-  get patience() { return clamp(1.9 - this.fish.w * .025, 1.1, 2.6) * (this.grip || 1) * (this.mood === 'thrash' ? .75 : 1); }
+  get patience() { return clamp(1.68 - this.fish.w * .022, 1, 2.3) * (this.grip || 1) * (this.mood === 'thrash' ? .75 : 1); }
   say(type, o = {}) { this.events.push({ type, w: this.fish.w, x: this.fish.x, z: this.fish.z, ...o }); }
   pick(mood) {
     const f = this.fish, r = this.rand, away = Math.atan2(f.z - this.from.z, f.x - this.from.x); this.mood = mood; this.since = 0; this.way = 0;
@@ -49,7 +49,7 @@ export class PikeFight {
     [f.x, f.z] = push(f.x, f.z, -1.2); f.z = Math.max(f.z, YOU.z - 1.2);
     f.speed = Math.hypot(this.vx, this.vz); const face = this.stamina < .15 ? Math.atan2(-uz, -ux) : this.want; f.turn = wrap(face - f.h); f.h = wrap(f.h + clamp(f.turn, -4 * dt, 4 * dt)); f.y += ((this.mood === 'thrash' ? .02 : clamp(.35 + this.stamina * .9, .1, Math.max(.15, depth(f.x, f.z) - .1))) - f.y) * Math.min(1, dt * 3);
     // leaning the way it is not going turns it, and tires it
-    const against = this.mood === 'run' ? clamp(this.turned() * tight) : 0; this.led = against; this.heed = heeding(this.heed, this.mood === 'run' && !this.straight && Math.abs(this.right) > .3 ? -Math.sign(this.right) : 0, this.lean, this.since, dt); this.want -= Math.sign(this.side || 1) * against * dt * 1.5;
+    const against = this.mood === 'run' ? clamp(this.turned() * tight) : 0; this.led = against; this.heed = heeding(this.heed, this.mood === 'run' && !this.straight && Math.abs(this.right) > .3 ? -Math.sign(this.right) : 0, this.lean, this.since, dt); this.stamina = swayed(this.stamina, this.heed, dt); { const k = throwing(this.heed, smooth(6, 34, f.w), dt); if (k && r() < k / (this.grip || 1)) return this.finish('threw'); } this.want -= Math.sign(this.side || 1) * against * dt * 1.5;
     this.stamina = Math.max(0, this.stamina - dt * (1 - P.tired) / this.lasts * (.1 + .67 * Math.min(1.3, this.tension / 10)) * (1 + .5 * against));
     if (this.t > this.lasts * .7) this.stamina = spent(this.stamina, d, P.net, wind, dt);       // but not one that took at your feet and has only just begun
     const warned = this.since > P.react; this.strain = this.tension > P.limit * .82 ? this.strain + dt : Math.max(0, this.strain - dt); if (this.strain > .9) return this.finish('snapped');
