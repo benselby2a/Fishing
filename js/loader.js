@@ -1,7 +1,7 @@
 // The loading screen, for the game and for the places away from the Strait (places/index.html): downloads everything needed, then starts it. The bar is what is really done; the jobs ticked off beside it are only there to amuse.
 import { BUILD, FILES, NEEDS, SIZES } from './version.js';
 import { T } from './text.js';
-const L = T.loading, el = document.getElementById('loading'), $ = q => el.querySelector(q), OPEN = .06, DOWN = .5;      // how far along the bar this file and what it needs bring it (counted in by the page itself, index.html), and all the downloading
+const L = T.loading, el = document.getElementById('loading'), $ = q => el.querySelector(q), OPEN = .06, DOWN = .35;      // how far along the bar this file and what it needs bring it (counted in by the page itself, index.html), and all the downloading
 const away = location.pathname.includes('/places/') ? (await import('../places/which.js')).which().name : '';
 const groupOf = f => f.startsWith('lib/') ? 'engine' : /js\/(bass|hand|sleeve|lure|line|tackle|model)|places\/(fish|poll|pike[^l]|haul)/.test(f) ? 'fish'
   : /js\/(scenery|sky|air|water|wave|tide|mirror|shallow|murk|spray|shaft|snow|frost|rain|weather|tree|plant|grass|island|bridge|terrain|prop|ledge|rock|lying)|places\/(\w+view|martinsland|stage|sea|cornwall|birds|boat)\./.test(f) ? 'scenery' : 'game';
@@ -33,7 +33,7 @@ async function get(f) {
 const retry = async f => { for (let k = 0; ; k++) try { return await get(f); } catch (e) { if (k > 1) throw e; await new Promise(r => setTimeout(r, 700 * (k + 1))); } };
 function fail(words) { clearTimeout(slow); $('.now span').textContent = words; const b = $('button'); b.textContent = L.again; b.hidden = false; b.onclick = () => location.reload(); }
 
-const STEPS = { scenery: .55, tackle: .74, fish: .84, light: .92 };       // how far along the bar each begins
+const STEPS = { scenery: .36, tackle: .5, fish: .54, light: .9 };       // how far along the bar each begins
 window.loading = {
   // says what is about to be made, and waits until that has been drawn. part: how much of this step is behind us, 0..1
   async step(name, part = 0) { const at = Object.keys(STEPS).indexOf(name), next = Object.values(STEPS)[at + 1] || 1; bar(STEPS[name] + (next - STEPS[name]) * part, L.making);

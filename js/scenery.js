@@ -57,6 +57,6 @@ export async function buildScenery({ renderer, scene, camera, quality = 1, tick 
     ripple: water.ripple, splash(x, z, k = .5, way) { water.ripple(x, z, .5 + k * .5); if (k > .35) water.ripple(x + .1, z, k * .6); spray.splash(x, z, k, way); }, drip: spray.drip,
     update(dt, t) { shared.uTime.value = t; api.drift(dt); for (const p of parts) p.update?.(dt, t, camera); spray.update(); water.update(camera); },
   };
-  api.setQuality(q); api.setTime('dawn');
+  api.setQuality(q);       // setTime comes next, from whoever knows what time it is: painting a sky is slow, so none is painted here only to be painted over
   return api;
 }

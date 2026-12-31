@@ -2,7 +2,7 @@
 import * as THREE from '../lib/three.module.min.js';
 import { LEDGE_Y, EYE, TIP, clamp, lerp, smooth, wrap } from './strait.js';
 import { LEAP } from './fight.js';
-import { createBass } from './bassmodel.js';
+import { createBass, prepareBass } from './bassmodel.js';
 import { createCues } from './cues.js'; import { createMarks } from './marks.js'; import { createEntry } from './entry.js'; import { wear } from './hat.js'; import { lineTo } from './lip.js'; import { overMat, photograph } from './matcam.js';
 import { createLure } from './lures.js';
 import { createLedge } from './ledge.js';
@@ -166,9 +166,10 @@ export function createView({ scene, camera }) {
   // where a place in the world is on the screen, in pixels
   function screen(x, y, z) { tmp.set(x, y, z).project(camera); return [(tmp.x + 1) / 2 * innerWidth, (1 - tmp.y) / 2 * tall()]; }
   // the first bass takes a second to make, and its shaders longer: do it while the title is up, not when one swims by
-  function warm(renderer) {
+  async function warm(work, tick) {
+    await prepareBass(tick);
     const b = createBass(3); b.update(.016, { speed: 0, turn: 0, mouth: 0, limp: 1, flap: 0 }); b.group.position.set(me.x, -40, me.z); scene.add(b.group); const hat = wear(b);
-    renderer.compile(scene, camera); hat.off(); b.group.removeFromParent(); b.dispose();
+    await work(); hat.off(); b.group.removeFromParent(); b.dispose();
   }
   return { surface, warm, photograph: photo, shade, screen, tackle, me, cam, setLure, resize, stand, from, putOnMat, clearMat, update, kick: v => { cam.kick = v; },
     set hand(h) { tackle.hand = h; }, get tip() { return tackle.tip; }, get rod() { return tackle.middle; }, get settled() { return pose < .05; }, forget() { unhat(); for (const b of bass.values()) { scene.remove(b.group); b.dispose(); } bass.clear(); rolls.clear(); } };

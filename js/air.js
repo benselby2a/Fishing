@@ -35,6 +35,15 @@ vec3 cells(vec2 p, float n) { vec2 i = floor(p), f = fract(p); vec3 r = vec3(9.,
   for (int y = -1; y < 2; y++) for (int x = -1; x < 2; x++) { vec2 o = vec2(x, y), h = h22(mod(i + o, n)); float d = length(o + h - f);
     if (d < r.x) r = vec3(d, r.x, h.x); else if (d < r.y) r.y = d; } return r; }`;
 
+// the same noise for anything seen from near and far: each part of it fades to its middle value as it gets too fine for a pixel, or it would glitter as you turn.
+// dress() puts it in wherever a surface asks for NOISE. Only for fragment shaders
+export const SOFT = `${NOISE}
+float softTn(vec2 p, float n) { vec2 a = abs(dFdx(p)) + abs(dFdy(p)); float w = max(a.x, a.y); return w > 1. ? .5 : mix(tn(p, n), .5, smoothstep(.35, .95, w)); }
+float softFbm(vec2 p, float n) { vec2 d = abs(dFdx(p)) + abs(dFdy(p)); float a = .5, s = 0., w = max(d.x, d.y); for (int i = 0; i < 6; i++) { s += a * (w > 1. ? .5 : mix(tn(p, n), .5, smoothstep(.35, .95, w))); p *= 2.; n *= 2.; a *= .5; w *= 2.; } return s; }
+#define tn softTn
+#define tfbm softFbm
+`;
+
 // draws a fragment shader once into a texture. `v` runs 0..1 over it. A phone may throw such pictures away while it does something else, so those
 // made once and for all are remembered, and bakeAgain() paints them afresh; whoever gives a `target` looks after its own
 const made = [];
@@ -64,7 +73,7 @@ export function dress(mat, o = {}) {
   const first = mat.onBeforeCompile;
   mat.onBeforeCompile = (s, r) => {
     first(s, r);
-    let f = s.fragmentShader.replace('#include <common>', `#include <common>\n${AIR}\n${o.fragHead || ''}`);
+    let f = s.fragmentShader.replace('#include <common>', `#include <common>\n${AIR}\n${(o.fragHead || '').replace(NOISE, () => SOFT)}`);
     if (o.surf) f = f.replace('#include <color_fragment>', `#include <color_fragment>\nvec3 wn = inverseTransformDirection(normalize(vNormal), viewMatrix);\n${o.surf}`);
     if (o.rough) f = f.replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${o.rough}`);
     if (o.soft) f = f.replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal), nonPerturbedNormal = normal; float faceDirection = 1.;');
@@ -78,6 +87,14 @@ export function dress(mat, o = {}) {
   const key = mat.customProgramCacheKey;
   mat.customProgramCacheKey = () => key() + [o.surf, o.rough, o.bump, o.alpha, o.last, o.soft, o.fragHead].join('|');
   return mat;
+}
+
+// for leaves, twigs and reeds cut out of a picture w by h. Far off, a twig is thinner than a dot of the screen: it fades by how much of the dot it covers. Cut to a hard edge it would
+// flick in and out as you turn, and again in the water. Call it last, on anything with alphaToCoverage that is seen from afar
+export function feathered(m, w, h) {
+  const was = m.onBeforeCompile, key = m.customProgramCacheKey;
+  m.onBeforeCompile = (s, r) => { was.call(m, s, r); s.fragmentShader = s.fragmentShader.replace('#include <alphatest_fragment>', `{ vec2 fx = dFdx(vMapUv) * vec2(${w}., ${h}.), fy = dFdy(vMapUv) * vec2(${w}., ${h}.); float fade = smoothstep(-.2, 1.1, .5 * log2(max(dot(fx, fx), dot(fy, fy)) + 1e-6)), lo = mix(.4, .06, fade), hi = max(lo + fwidth(diffuseColor.a), mix(.4, .85, fade)); diffuseColor.a = smoothstep(lo, hi, diffuseColor.a); if (diffuseColor.a <= 0.) discard; }`); };
+  m.customProgramCacheKey = () => key.call(m) + 'feathered'; return m;
 }
 
 // collects shapes into one mesh

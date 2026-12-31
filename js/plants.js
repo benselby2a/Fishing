@@ -1,6 +1,6 @@
 // Everything that grows low: grass and bracken above the rocks, wrack hung on them, and the weed beds that stream on the tide.
 import * as THREE from '../lib/three.module.min.js';
-import { Shape, dress, fbm } from './air.js';
+import { Shape, dress, fbm, feathered } from './air.js';
 import { frosted } from './frost.js';
 import { ISLAND, ROCKS, SPOTS, WEED, bankZ, clamp, islandDist, mulberry } from './strait.js';
 import { land } from './terrain.js';
@@ -42,7 +42,7 @@ export function createPlants(renderer, scene) {
   const put = (geo, mat, list, layer, cast) => { for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
     const m = new THREE.InstancedMesh(geo, mat, list.length); list.forEach((t, i) => { m.setMatrixAt(i, t.m); m.setColorAt(i, t.c); }); m.userData.full = list.length; m.receiveShadow = true; m.castShadow = !!cast; m.computeBoundingSphere(); m.boundingSphere.radius += 2; m.layers.set(layer); scene.add(m); all.push(m); };
   const at = (x, y, z, rot, s, c) => ({ m: new THREE.Matrix4().compose(P.set(x, y, z), rot, typeof s === 'number' ? Z.setScalar(s) : Z.set(...s)), c: new THREE.Color(...c) }), spin = (x, y, z) => Q.setFromEuler(E.set(x, y, z)).clone();
-  const leaf = frosted(dress(new THREE.MeshLambertMaterial({ map, vertexColors: true, side: THREE.DoubleSide, alphaTest: .4, alphaToCoverage: true }), { glow: .5, sway: .09, soft: true, alpha: KEEP }), { snow: .16, frost: .24, above: .8, edge: .95, scale: .5 });
+  const leaf = feathered(frosted(dress(new THREE.MeshLambertMaterial({ map, vertexColors: true, side: THREE.DoubleSide, alphaTest: .4, alphaToCoverage: true }), { glow: .5, sway: .09, soft: true, alpha: KEEP }), { snow: .16, frost: .24, above: .8, edge: .95, scale: .5 }), S, S);
 
   const tuft = new Shape(); for (let i = 0; i < 3; i++) { const a = i * 1.047, c = Math.cos(a) * .42, s = Math.sin(a) * .42, d = .55, n = [0, 1, 0]; tuft.quad([-c, -.05, -s], [c, -.05, s], [c * 1.1 + s * .2, .62, s * 1.1 - c * .2], [-c * 1.1 + s * .2, .62, -s * 1.1 - c * .2], [1, 1, 1], [.002, .498, .498, .01], n); for (let k = 0; k < 2; k++) for (let q = 0; q < 3; q++) tuft.c[(tuft.count - 4 + k) * 3 + q] = d; }
   const fern = new Shape(); for (let i = 0; i < 7; i++) { const a = i * .898 + (i % 2) * .3, L = .95 + .25 * (i % 3), c = Math.cos(a), s = Math.sin(a), b = fern.count; for (let k = 0; k <= 4; k++) { const t = k / 4, out = L * (.12 + .95 * t ** 1.25), y = L * (1.05 * t - .62 * t * t) * 1.15, w = .36 * L; for (const e of [-1, 1]) fern.v(c * out - s * e * w, y - .05 * Math.abs(e), s * out + c * e * w, c * .35, .9, s * .35, e < 0 ? .504 : .996, .496 - .488 * t, [.45 + .6 * t, .45 + .6 * t, .45 + .6 * t]); } for (let k = 0; k < 4; k++) { const p = b + k * 2; fern.i.push(p, p + 1, p + 2, p + 1, p + 3, p + 2); } }

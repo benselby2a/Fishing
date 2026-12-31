@@ -121,6 +121,7 @@ Then one still picture for approval before the rest is built.
 | Good places to cast shown as circles, some beside things you can see | `places/aim.js`, `js/cues.js` |
 | Interest bar, depth chart, distance; every tip changes the fish's mind | `js/depthchart.js`, `places/heed.js` |
 | Advice only in the one yellow pill, never repeated in white | `js/ui.js` |
+| Nothing shimmers as you pan: list the place in `PLACES`, and look at its pictures before showing anyone | `tools/shimmer.mjs`, `tests/shimmer.test.mjs`, the rule in `DESIGN.md` |
 | Line lies over anything solid, and a ripple where it meets the water | `js/drape.js`, `js/entry.js` |
 | A named fish is only "a big one" until it is landed | `reefplay.js`, `bankplay.js` |
 | Fish on the mat in its hat, details, shared picture, let go | `places/haul.js`, `js/postcard.js` |

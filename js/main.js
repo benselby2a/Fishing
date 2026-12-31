@@ -4,7 +4,7 @@ import { revive } from './revive.js';
 import { keepAbove, tall } from './screen.js';
 import * as THREE from '../lib/three.module.min.js';
 import { buildScenery } from './scenery.js';
-import { createView } from './view.js';
+import { createView } from './view.js'; import { settled, warmUp } from './warmup.js';
 import { createInput } from './input.js';
 import { createUI } from './ui.js';
 import { createDepthChart } from './depthchart.js';
@@ -24,13 +24,13 @@ const settings = createSettings(), FULL = { quality: query.has('q') ? +query.get
 let { quality, ratio } = settings.graphics === 'low' ? LEAST : FULL;
 
 // the loading screen says what is being made; each step lets it be drawn first
-const step = window.loading?.step || (async () => {});
+const step = async (name, part) => { await settled(renderer.getContext(), 9000); await window.loading?.step(name, part); };
 await step('scenery');
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(60, 1, .05, 1500);
 camera.layers.enable(1); scene.add(camera);
 const scenery = await buildScenery({ renderer, scene, camera, quality, tick: part => step('scenery', part) });
 await step('tackle');
-const view = createView({ scene, camera }), input = createInput({ canvas, root }), sound = createSound();
+const view = createView({ scene, camera }); await step('tackle', .4); const input = createInput({ canvas, root }), sound = createSound();
 const game = createGame({ view, input, ui, sound, scenery, camera, depths: createDepthChart(root.querySelector('.interest > div'), T.depth), board: createBoard(), photo: (w, h) => view.photograph(renderer, w, h), settings, flipSound: soundButton(settings, sound, ui) });
 
 function resize() {
@@ -72,8 +72,8 @@ function frame(now) {
   scenery.update(dt, time); renderer.render(scene, camera);
   window.ready = true;
 }
-await step('fish'); view.warm(renderer);
-await step('light');
+await step('fish'); await view.warm(() => warmUp({ renderer, scene, camera, tick: part => step('fish', .15 + .85 * part) }), part => step('fish', .15 * part));
+await step('light'); game.update(0, 0); scenery.update(0, 0); await step('light', .5); renderer.render(scene, camera); await step('light', .9);
 going = true; requestAnimationFrame(t => { last = t; frame(t); window.loading?.done(); });
 keepCopy();
 revive({ renderer, scenery, drawn() { redraw = 3; } });

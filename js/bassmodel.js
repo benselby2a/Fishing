@@ -93,8 +93,10 @@ function buildFins(fine) {
   return join(list);
 }
 
-let kit = null;
-function shareKit() { return kit ||= { skins: paintSkin(), fins: paintFins(), near: [buildBody(NEAR, 46, true), buildFins(true)], far: [buildBody(FAR, 15, false), buildFins(false)] }; }
+const kit = {}, KIT = { skins: paintSkin, fins: paintFins, near: () => [buildBody(NEAR, 46, true), buildFins(true)], far: () => [buildBody(FAR, 15, false), buildFins(false)] };
+function shareKit() { for (const k in KIT) kit[k] ||= KIT[k](); return kit; }
+// what every bass shares, made a piece at a time behind the loading screen. tick: called between them, and waited for
+export async function prepareBass(tick) { for (const [i, k] of Object.keys(KIT).entries()) { kit[k] ||= KIT[k](); await tick((i + 1) / Object.keys(KIT).length); } }
 export const lengthOf = lb => .35 * Math.cbrt(lb);
 export function createBass(lb, { id = 0, name = '' } = {}) {
   const { skins, fins, near, far } = shareKit(), length = lengthOf(lb), group = new THREE.Group(), look = lookOf(lb, id, name), uniforms = uniformsOf(look, lb), swim = uniforms.uSwim.value, lie = uniforms.uLie.value, rand = mulberry(Math.round(lb * 977) + 3);

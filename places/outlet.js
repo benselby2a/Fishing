@@ -4,9 +4,10 @@ import * as THREE from '../lib/three.module.min.js';
 import { NOISE, Shape, dress } from '../js/air.js';
 import { frosted } from '../js/frost.js';
 import { lerp, mulberry } from '../js/strait.js';
-import { BANK, HOMES, MOUTHS, local, onMap, rise, shore, turned } from './lymington.js';
-import { face, frame, slab, window1 } from './houses.js';
+import { BANK, MOUTHS, local, onMap, rise, shore, turned } from './lymington.js';
+import { frame, slab } from './houses.js';
 import { wallAt } from './shipinn.js';
+import { basinHouses, roadHouses, shoresFlats, shoresHouses } from './outlethouses.js';
 
 // the edge of the causeway, on the map, from the corner by Almansa Way to where Undershore Road turns off
 export const CAUSEWAY = [[-104.4, 439.1], [-54.2, 475.9], [39.7, 558.8]];
@@ -65,26 +66,11 @@ function weed(scene) {
 }
 function buoys(scene, solid, put) { const s = new Shape(), [x, z] = [-7, 27.2], Y = [.80, .50, .03]; s.tube([[x, -.25, z, .16], [x, .04, z, .34], [x, .22, z, .34], [x, .36, z, .22], [x, .40, z, .07], [x, .50, z, .05]], 16, Y); put(scene, s, solid({ roughness: .45 }, { snow: .5, frost: .05, above: .3, edge: .7, scale: .4 })); }
 
-// Lymington Shores. A block of sand-coloured brick: [middle east, north, half its length, half its breadth, which way it runs, storeys]
-const SAND = [.42, .305, .18], SHADE = [.35, .25, .145], FRAME = [.72, .72, .70];
-const BLOCKS = [[-122.5, 396.5, 13.5, 6.5, 2.28, 4], [-99.4, 364, 16.7, 7.5, 2.26, 4], [-78.5, 338, 16.7, 7.5, 2.25, 4], [-58.2, 311.5, 16.7, 7.5, 2.2, 4], [-60.5, 367.5, 14.5, 5.7, 2.3, 4], [-37, 344.2, 15.8, 5.7, 2.3, 4], [-15.5, 318.4, 16.5, 5.7, 2.3, 4]];
+// Lymington Shores: the flats and houses are in outlethouses.js; here is what lies between them and the water
+const SAND = [.42, .305, .18], SHADE = [.35, .25, .145];
 export const shoresHome = (e, n) => e > -136 && e < 46 && n > 292 && !(e < -100 && n < 372);
 export function shores(M) {
-  const r = mulberry(77), lights = (F, a, b, h, d) => { for (let q = a; q <= b; q += .34) { const y = h - .05 * Math.abs(Math.sin(q * 3)); slab(M.lit, F, q - .055, q + .055, y - .055, y + .055, d, d + .08, [2.6, 1.25, .38]); } };
-  for (const [e, n, L, W, a, floors] of BLOCKS) {
-    const c = Math.cos(a), s = Math.sin(a), [x, z] = local(e, n), y0 = Math.max(1.35, rise(x, z)), F = wallAt(e, n, c, s, s, -c, y0), top = floors * 2.95 + .9; slab(M.plain, F, -L, L, -2, top, -W, W, SAND); slab(M.plain, F, -L - .06, L + .06, top, top + .10, -W - .06, W + .06, [.40, .38, .34]);
-    // the glazed top floor, set back behind its terrace, under a thin flat roof
-    slab(M.plain, F, -L + 3, L - 2.6, top, top + 2.35, -W + 2, W - 2.2, [.10, .13, .155]); slab(M.plain, F, -L + 2.4, L - 2, top + 2.35, top + 2.55, -W + 1.4, W - 1.6, [.50, .52, .52]);
-    for (const [o, t, m, len, ends] of [[F.at(-L, 0, W), F.t, F.m, 2 * L, 0], [F.at(L, 0, -W), F.t.map(v => -v), F.m.map(v => -v), 2 * L, 0], [F.at(L, 0, W), F.m.map(v => -v), F.t, 2 * W, 1], [F.at(-L, 0, -W), F.m, F.t.map(v => -v), 2 * W, 1]]) {
-      const f = frame(o, t, m), [mx, , mz] = f.at(len / 2, 0, 1); if (mx * m[0] + mz * m[1] > 0) continue;                   // the sides nobody sees
-      if (!ends) for (let q = 3.4; q < len - 3; q += 1.35) slab(M.plain, f, q - .035, q + .035, top + .02, top + 2.35, -2.24, -2.12, FRAME); for (const h of [.55, 1.02]) slab(M.plain, f, .1, len - .1, top + h, top + h + .05, -.18, -.12, [.42, .44, .45]);
-      const bays = Math.max(1, Math.round(len / 5.6)), w = len / bays; for (let i = 0; i < bays; i++) { const mid = w * (i + .5), glass = !ends && i % 4 === 2; if (!ends && i % 2) slab(M.plain, f, mid - w / 2, mid + w / 2, -2, top, 0, .75, SHADE);
-        const d = !ends && i % 2 ? .75 : 0; slab(M.plain, f, mid - w / 2, mid + w / 2, .1, .42, d, d + .03, [.10, .10, .11]); for (let k = 0; k < floors; k++) { const h = .55 + k * 2.95, on = r() < .30 ? .30 + .30 * r() : 0; if (glass) { slab(M.plain, f, mid - 1.7, mid + 1.7, h - .15, h + 2.5, d, d + .85, [.09, .12, .145]); for (let q = -1.7; q <= 1.71; q += .85) slab(M.plain, f, mid + q - .05, mid + q + .05, h - .15, h + 2.5, d + .85, d + .92, FRAME); for (const u of [-.15, 1.2, 2.42]) slab(M.plain, f, mid - 1.75, mid + 1.75, h + u, h + u + .10, d + .85, d + .94, FRAME); if (on) face(M.lit, f, [[mid - 1.6, h, d + .88], [mid - .1, h, d + .88], [mid - .1, h + 2.3, d + .88], [mid - 1.6, h + 2.3, d + .88]], [on, on * .6, on * .27], [0, 0, 1]); continue; }
-          window1(M, f, mid + (ends ? 0 : -.7), h, ends ? 1.5 : 2.3, 2.1, on, { frame: FRAME, n: ends ? 2 : 3, rows: 1, sill: false, d }); if (!ends) window1(M, f, mid + 1.75, h + .8, .85, 1.15, r() < .2 ? .45 : 0, { frame: FRAME, n: 1, rows: 1, sill: false, d });
-          if (!ends && k) { const b0 = mid - 2.1, b1 = mid + .7; slab(M.plain, f, b0, b1, h - .22, h - .06, d, d + 1.15, [.40, .39, .37]); slab(M.plain, f, b0, b1, h + .95, h + 1.02, d + 1.08, d + 1.14, [.30, .32, .34]); slab(M.plain, f, b0, b1, h + .02, h + .86, d + 1.10, d + 1.125, [.25, .31, .34]); if ((i * 3 + k * 5 + Math.round(e)) % 4 === 0) lights(f, b0, b1, h + 1.05, d + 1.15); } } } } }
-  // the houses by the water: tall, narrow and pale, one after another, each with a glazed front and a dark roof
-  for (const [e, n, l, w, a] of HOMES) { if (e < -34 || !shoresHome(e, n) || l > 9) continue; const c = Math.cos(a), s = Math.sin(a), [x, z] = local(e, n), F = wallAt(e, n, c, s, -s, c, Math.max(1.35, rise(x, z))), PALE = [.70, .68, .62]; slab(M.plain, F, -l, l, -2, 6.1, -w, w, PALE); slab(M.plain, F, -l + 1.8, l - .6, 6.1, 8.8, -w + .1, w - .1, [.22, .23, .24]); slab(M.plain, F, -l + 1.4, l - .2, 8.8, 9.0, -w - .2, w + .2, [.30, .31, .32]); slab(M.plain, F, -l - .5, -l + .4, 5.95, 6.15, -w, w, [.50, .50, .48]);
-    for (const [o, t, m, len, front] of [[F.at(l, 0, w), F.m.map(v => -v), F.t, 2 * w, 1], [F.at(-l, 0, -w), F.m, F.t.map(v => -v), 2 * w, 1], [F.at(-l, 0, w), F.t, F.m, 2 * l, 0], [F.at(l, 0, -w), F.t.map(v => -v), F.m.map(v => -v), 2 * l, 0]]) { const f = frame(o, t, m), [mx, , mz] = f.at(len / 2, 0, 1); if (mx * m[0] + mz * m[1] > 0) continue; for (const h of [.5, 3.5]) { if (front) window1(M, f, len / 2, h, len * .72, 2.2, r() < .45 ? .5 : 0, { frame: FRAME, n: 4, rows: 1, sill: false }); else for (let q = 2.2; q < len - 1.4; q += 3.6) window1(M, f, q, h + .7, 1.1, 1.4, r() < .25 ? .45 : 0, { frame: FRAME, n: 2, rows: 1, sill: false }); } if (front) { window1(M, f, len / 2, 6.6, len * .7, 1.9, r() < .4 ? .45 : 0, { frame: [.12, .12, .13], n: 4, rows: 1, sill: false, d: .02 }); slab(M.plain, f, .1, len - .1, 3.2, 3.3, 0, 1.0, [.45, .45, .43]); slab(M.plain, f, .1, len - .1, 3.3, 4.25, .95, .98, [.25, .31, .34]); if (r() < .5) lights(f, .2, len - .2, 4.3, 1.0); } } }
+  shoresFlats(M); shoresHouses(M, shoresHome); basinHouses(M); roadHouses(M);
   // a low wall between their gardens and the bank
   for (const [a, b] of [[[-84, 397], [-24, 387]], [[-24, 387], [12, 381]], [[-100, 396], [-84, 397]]]) { const l = Math.hypot(b[0] - a[0], b[1] - a[1]), F = wallAt(a[0], a[1], b[0] - a[0], b[1] - a[1], -(b[1] - a[1]), b[0] - a[0], 1.35); for (let q = 0; q < l; q += 4) { slab(M.brick, F, q, Math.min(l, q + 4), -1, 1.25, -.14, .14, SHADE); slab(M.plain, F, q - .2, q + .2, -1, 1.5, -.2, .2, SAND); } }
 }
@@ -92,7 +78,7 @@ export function shores(M) {
 export const SHORE_TREES = [[-101, 401, 11, 0, 1], [-98.5, 397.5, 9.8, 2, 1], [-93, 395, 11.7, 0], [-89.6, 393.1, 7.4, 3], [-87, 400, 10.4, 3], [-83.6, 399.2, 6.6, 0], [-79, 399, 12.3, 1], [-75.6, 397.8, 11.3, 0], [-71, 396.5, 10.4, 0], [-67.6, 394.5, 8.2, 2], [-64, 397, 13.0, 2], [-60.6, 397.5, 11.6, 2], [-57, 394.5, 10.4, 3], [-53.6, 392.5, 9.6, 2], [-50, 394, 12.3, 1], [-46.6, 394.6, 8.2, 2], [-43, 391.5, 11.1, 0], [-39.6, 389.8, 10.0, 2], [-36, 392, 12.3, 3], [-32.6, 389.4, 10.0, 3], [-29, 389.5, 10.4, 2], [-25.6, 388.8, 6.9, 3], [-20, 388, 11.7, 0], [-16.6, 386.3, 10.9, 2], [-9, 387, 10.4, 1], [-5.6, 384.0, 7.3, 2], [3, 385, 11.7, 3], [6.4, 385.8, 9.1, 3], [14, 380.5, 10.4, 0], [17.4, 379.4, 7.3, 3], [24, 372, 11.7, 2], [27.4, 369.7, 8.3, 0]];
 // the evergreens: a heap of dark leaves
 export function evergreens(scene) {
-  const s = new Shape(), r = mulberry(8), lump = new THREE.IcosahedronGeometry(1, 3), P = lump.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), k = 1 + .11 * Math.sin(x * 7 + z * 5) * Math.sin(y * 8 + 1) + .07 * Math.sin(z * 13 + x * 11); P.setXYZ(i, x * k, y * k, z * k); } lump.computeVertexNormals();
+  const s = new Shape(), r = mulberry(8), lump = new THREE.IcosahedronGeometry(1, 3), P = lump.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), k = 1 + .11 * Math.sin(x * 7 + z * 5) * Math.sin(y * 8 + 1) + .07 * Math.sin(z * 13 + x * 11); P.setXYZ(i, x * k, y * k, z * k); }       // it keeps the ball's own normals: faceted, it looked like cut glass
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), A = new THREE.Vector3(), B = new THREE.Vector3(); for (const [e, n, h, , green] of SHORE_TREES) { if (!green) continue; const [x, z] = local(e, n), y = rise(x, z); for (let i = 0; i < 9; i++) { const a = i * 2.4, k = i ? 1 : 0, w = h * (.24 + .10 * r()); s.add(lump, M.compose(A.set(x + Math.cos(a) * h * .27 * k, y + h * (i ? .16 + .50 * r() : .66), z + Math.sin(a) * h * .27 * k), Q.setFromEuler(E.set(r() * 6, r() * 6, 0)), B.set(w, w * .9, w)), [1, 1, 1]); } }
   const m = new THREE.Mesh(s.build(), frosted(dress(new THREE.MeshStandardMaterial({ roughness: .9 }), { fragHead: NOISE, surf: '{ vec3 P = vMurkPos; float a = tfbm(P.xz * 1.1 + P.y * 1.7, 512.), b = tn(vec2(P.x + P.z, P.y) * 5.5, 4096.), c = tn(vec2(P.x - P.z, P.y) * 11., 4096.); diffuseColor.rgb = mix(vec3(.016, .026, .011), vec3(.085, .100, .036), a * .5 + b * .3 + c * .2) * (.35 + 1.1 * b * (.5 + c)); }' }), { snow: .25, frost: .1, above: 1, edge: .7, scale: .6 })); m.castShadow = true; m.frustumCulled = false; scene.add(m);
 }

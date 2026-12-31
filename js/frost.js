@@ -17,7 +17,7 @@ export function frosted(mat, { snow = .8, frost = .15, above = 1.3, edge = .5, s
     s.fragmentShader = s.fragmentShader.replace('void main() {', `${FROST}\nvoid main() {`)
       .replace('#include <alphatest_fragment>', `float frLie = 0., frGlint = 0.; {
         vec3 fp = vMurkPos, fn = normalize(normalize(vNormal) * mat3(viewMatrix)); float fd = distance(fp, cameraPosition), fine = 1. - smoothstep(12., 70., fd);
-        vec2 fq = (fp.xz + fp.y * vec2(.37, .61)) * ${n(1.9 / scale)}; float fz = frN(fq) * .55 + frN(fq * 3.1 + 7.) * .30 + mix(.5, frN(fq * 9.7 + 3.), fine) * .15;
+        vec2 fq = (fp.xz + fp.y * vec2(.37, .61)) * ${n(1.9 / scale)}; vec2 fw2 = abs(dFdx(fq)) + abs(dFdy(fq)); float fw = max(fw2.x, fw2.y), fz = mix(frN(fq), .5, smoothstep(.35, .95, fw)) * .55 + mix(frN(fq * 3.1 + 7.), .5, smoothstep(.35, .95, fw * 3.1)) * .30 + mix(.5, frN(fq * 9.7 + 3.), fine * (1. - smoothstep(.35, .95, fw * 9.7))) * .15;
         float high = smoothstep(${n(above)}, ${n(above + .9)}, fp.y + (fz - .5) * 1.1), up = fn.y + (fz - .5) * .75;
         frLie = smoothstep(${n(edge)}, ${n(edge + .22)}, up) * ${n(snow)} * high * uSnow * (${by});
         float rime = ${n(frost)} * uSnow * high * (.45 + .75 * smoothstep(.35, .7, fz)) * (.55 + .45 * max(fn.y, 0.));

@@ -1,7 +1,7 @@
 // The Lymington branch: the low bridge over the river on its posts, and the train, which goes over it every minute or so and comes back.
 import * as THREE from '../lib/three.module.min.js';
 import { Shape, dress } from '../js/air.js';
-import { frame, slab } from './houses.js';
+import { PX, frame, off, slab } from './houses.js';
 import { RAILWAY, SPAN } from './lymington.js';
 
 const DECKS = 2.75, IRON = [.10, .105, .11], LONG = 19.6, GAP = .7, SPEED = 10, EVERY = 80, FIRST = 14;
@@ -11,7 +11,7 @@ export function createRailway(scene, mat) {
   const from = run[SPAN[0]] - 4, to = run[SPAN[1]] + 4, n = Math.round((to - from) / 4.4), step = (to - from) / n;
   for (let i = 0; i < n; i++) { const [F, l] = bit(from + i * step, from + (i + 1) * step); slab(s, F, -.02, l + .02, DECKS - .55, DECKS - .12, -2.3, -1.9, IRON); slab(s, F, -.02, l + .02, DECKS - .55, DECKS - .12, 1.9, 2.3, IRON); slab(s, F, 0, l, DECKS - .2, DECKS, -2.5, 2.5, [.20, .185, .165]); for (const q of [-.72, .72]) slab(s, F, 0, l, DECKS, DECKS + .15, q - .04, q + .04, [.24, .17, .13]);
     for (const q of [-1.75, 1.75]) { s.tube([[...F.at(0, -4, q * 1.12), .19], [...F.at(0, DECKS - .5, q), .19]], 9, [.16, .15, .135]); s.tube([[...F.at(0, .5, q * 1.05), .07], [...F.at(0, DECKS - .6, -q), .07]], 5, IRON); } slab(s, F, -.2, .2, DECKS - .75, DECKS - .5, -2.3, 2.3, IRON);
-    for (const q of [-2.45, 2.45]) { for (const h of [.4, .75, 1.1]) slab(s, F, 0, l, DECKS + h - .025, DECKS + h + .025, q - .02, q + .02, IRON); for (let j = 0; j < 3; j++) slab(s, F, j * l / 3 - .03, j * l / 3 + .03, DECKS - .1, DECKS + 1.1, q - .03, q + .03, IRON); } }
+    for (const q of [-2.45, 2.45]) { const w = Math.max(.05, PX * off(F)) / 2; for (const h of w > .06 ? [.55, 1.1] : [.4, .75, 1.1]) slab(s, F, 0, l, DECKS + h - w, DECKS + h + w, q - .02, q + .02, IRON); for (let j = 0; j < 3; j++) slab(s, F, j * l / 3 - w, j * l / 3 + w, DECKS - .1, DECKS + 1.1, q - .03, q + .03, IRON); } }
   for (let d = 0; d < all - 6; d += 6) if (d < from || d > to) { const [F, l] = bit(d, d + 6); for (const q of [-.72, .72]) slab(s, F, 0, l, DECKS, DECKS + .15, q - .04, q + .04, [.24, .17, .13]); }
   const bridge = new THREE.Mesh(s.build(), mat); bridge.castShadow = bridge.receiveShadow = bridge.userData.rock = true; bridge.frustumCulled = false; scene.add(bridge);
   // three coaches: blue with a red end, a black band of windows with lights on inside
