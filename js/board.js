@@ -12,7 +12,7 @@ export function createBoard(api = API) {
   if ('all' in me.sent) { me.sent[HOME] = Math.max(me.sent[HOME] || 0, me.sent.all); delete me.sent.all; }      // from before there were places
   if (!me.device) me.device = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
   const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(me)); } catch { /* private browsing */ } };
-  let tables = null, sending = false;
+  let tables = null, last = Promise.resolve();
   async function call(path, body) {
     const stop = new AbortController(), t = setTimeout(() => stop.abort(), 7000);
     try { const r = await fetch(api + path, { signal: stop.signal, ...(body && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }) }); return { status: r.status, data: await r.json() }; }
@@ -51,31 +51,31 @@ export function createBoard(api = API) {
     },
     // that day's table, if it is today's and there is getting through
     rows: day => (day === dayOf() && tables?.day) || [],
-    // sends what is waiting. { ok, rank: { day, all } }, or { taken: a free name } or null
-    async send() {
-      if (sending || !me.name) return null;
-      sending = true; const rank = {}; let ok = false;
-      try {
-        if (me.drop) {           // before anything new goes up, or the old score would still be the best
-          const day = me.drop, r = await call('/scores', { drop: day, name: me.name, device: me.device });
-          if (!r || r.status === 429 || r.status >= 500) return null;
-          if (me.drop === day) me.drop = null; keep(); await board.load();
-        }
-        for (const e of [...me.waiting]) {
-          if (me.drop && e.day === me.drop) continue;
-          if (e.day && e.day < dayOf(Date.now() - 864e5)) { me.waiting = me.waiting.filter(x => x !== e); continue; }
-          const r = await call('/scores', { ...e, name: me.name, device: me.device });
-          if (r?.status === 409) { const taken = r.data.suggestion || ''; me.name = ''; keep(); return { taken }; }
-          if (!r || r.status === 429 || r.status >= 500) break;
-          me.waiting = me.waiting.filter(x => x !== e);
-          if (r.status !== 200) continue;
-          const most = (e.scenario || HOME) === HOME ? me.sent[HOME] || 0 : Infinity; ok = true; if (!e.day || me.drop !== e.day) { me.sent[slot(e)] = e.oz; if (!e.day && e.fish) me.sent[legends(e.scenario)] = Math.max(me.sent[legends(e.scenario)] || 0, e.oz); }
-          if (e.day) rank.day = r.data.rank; else if (e.oz > most) rank.all = r.data.rank;       // only bass have an all-time table; the other places keep their one best
-        }
-        for (const d in me.sent) if (isDay(d) && d < dayOf(Date.now() - 1728e5)) delete me.sent[d];
-        for (const d in me.gone) if (isDay(d) && d < dayOf(Date.now() - 1728e5)) delete me.gone[d];
-        keep(); if (ok) await board.load(); return ok ? { ok, rank } : null;
-      } finally { sending = false; }
+    // sends what is waiting. { ok, rank: { day, all, place: { scenario, rank } } }, place being away from the Menai Strait, or { taken: a free name } or null
+    // one at a time: asked again meanwhile, it goes once more when that is done, for what has come in since
+    send() { const run = last.then(() => board.sendNow()); last = run.catch(() => {}); return run; },
+    async sendNow() {
+      if (!me.name) return null;
+      const rank = {}; let ok = false;
+      if (me.drop) {           // before anything new goes up, or the old score would still be the best
+        const day = me.drop, r = await call('/scores', { drop: day, name: me.name, device: me.device });
+        if (!r || r.status === 429 || r.status >= 500) return null;
+        if (me.drop === day) me.drop = null; keep(); await board.load();
+      }
+      for (const e of [...me.waiting]) {
+        if (me.drop && e.day === me.drop) continue;
+        if (e.day && e.day < dayOf(Date.now() - 864e5)) { me.waiting = me.waiting.filter(x => x !== e); continue; }
+        const r = await call('/scores', { ...e, name: me.name, device: me.device });
+        if (r?.status === 409) { const taken = r.data.suggestion || ''; me.name = ''; keep(); return { taken }; }
+        if (!r || r.status === 429 || r.status >= 500) break;
+        me.waiting = me.waiting.filter(x => x !== e);
+        if (r.status !== 200) continue;
+        const most = (e.scenario || HOME) === HOME ? me.sent[HOME] || 0 : e.only ? Infinity : me.sent[slot(e)] || 0; ok = true; if (!e.day || me.drop !== e.day) { me.sent[slot(e)] = e.oz; if (!e.day && e.fish) me.sent[legends(e.scenario)] = Math.max(me.sent[legends(e.scenario)] || 0, e.oz); }
+        if (e.day) rank.day = r.data.rank; else if (e.oz > most) { if ((e.scenario || HOME) === HOME) rank.all = r.data.rank; else rank.place = { scenario: e.scenario, rank: r.data.rank }; }
+      }
+      for (const d in me.sent) if (isDay(d) && d < dayOf(Date.now() - 1728e5)) delete me.sent[d];
+      for (const d in me.gone) if (isDay(d) && d < dayOf(Date.now() - 1728e5)) delete me.gone[d];
+      keep(); if (ok) await board.load(); return ok ? { ok, rank } : null;
     },
     // whether to ask for a name now. Only ever once, whatever they answer: it is kept on this device, and the logbook has a button for it. Until there is a name nothing is sent; it all waits here
     askNow() { if (me.name || me.asked) return false; me.asked = true; keep(); return true; },

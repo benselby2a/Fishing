@@ -1,6 +1,6 @@
 // The Norfolk Broads: pike, on a big lure from a staging among the reeds. The rules only, no three.js. Metres; the water is y = 0, +x east, +z ahead.
 // The game: put it along the reeds, work it left and right, and see what comes behind it. Some of the big ones take out in the water; the rest only at your feet, on the turn of a figure of eight. Three of those have names (pikelegends.js).
-import { powerOf } from './ratings.js'; import { come, did, easeOf, showing, warm } from './heed.js';
+import { powerOf, suits } from './ratings.js'; import { come, did, easeOf, showing, warm } from './heed.js';
 import { AVERAGE, owed } from '../js/daily.js';
 import { clamp, lerp, mulberry, smooth, wrap } from '../js/strait.js';
 import { PikeFight } from './pikefight.js';
@@ -51,8 +51,8 @@ export function goodSpots(g) {
 }
 
 export class Broads {
-  constructor(seed = 1, { time = 'dawn', casts = CASTS, near = null, day = null, lure = null, made = [], ease = 0 } = {}) {
-    this.ease = day ? 0 : ease; this.topIn = 5; this.most = casts; this.fixed = near; this.use(lure || 'surface'); this.day = day; this.made = made.map(c => ({ ...c })); this.sure = false;       // near: from how far off a pike will come to a lure
+  constructor(seed = 1, { time = 'dawn', sky = null, casts = CASTS, near = null, day = null, lure = null, made = [], ease = 0 } = {}) {
+    this.ease = day ? 0 : ease; this.topIn = 5; this.most = casts; this.fixed = near; this.time = time; this.sky = sky; this.use(lure || 'surface'); this.day = day; this.made = made.map(c => ({ ...c })); this.sure = false;       // near: from how far off a pike will come to a lure
     const r = this.rand = mulberry(seed); Object.assign(this, { time, t: 0, casts: made.length, events: [], caught: [], named: [], landed: [], lure: null, eight: null, bite: null, fight: null, over: false });
     this.fish = [24 + r() * 9, 17 + r() * 5, 13 + r() * 3, 11 + r() * 2, 9, 7.5, 6.5, 5.5, 4.5, 3.8, 3.2].map((w, id) => ({ id, w: w * (.94 + r() * .12), state: 'hold', name: '', keen: 0, wary: 0, h: r() * 6.28, speed: 0, turn: 0, y: .8 }));
     const free = [...LIES]; for (const f of this.fish) { const i = Math.floor(r() * free.length), l = free.splice(i, 1)[0]; Object.assign(f, { x: l.x, z: l.z, lie: l }); }
@@ -70,7 +70,7 @@ export class Broads {
   show(dt) { if ((this.topIn -= dt) > 0) return; const r = this.rand; this.topIn = showing(r, this.time !== 'midday'); const all = this.fish.filter(f => f.state === 'hold' && !f.wary && within(f)), f = all[Math.floor(r() * all.length)]; if (f) this.say('top', { x: f.x, z: f.z, fish: f }); }
   // how the last cast went, as in js/daily.js
   mark(end, f) { const c = this.made.at(-1); if (c) { c.end = end; if (f) { c.oz = Math.round(f.w * 16); c.name = f.name || ''; } } }
-  use(id) { this.k = { ...LURE, ...LURES[id] }; this.power = powerOf('broads', id); this.near = this.fixed ?? this.k.notice * this.power.draw * (WATER.near || 1); }
+  use(id) { this.k = { ...LURE, ...LURES[id] }; this.power = powerOf('broads', id); this.near = this.fixed ?? this.k.notice * this.power.draw * suits('broads', id, this.time, this.sky) * (WATER.near || 1); }
   say(type, o = {}) { this.events.push({ type, ...o }); }
   get follower() { return this.fish.filter(f => f.state === 'follow').sort((a, b) => b.keen - a.keen)[0]; }
   get ready() { return !this.over && !this.lure && !this.fight && !this.bite; }

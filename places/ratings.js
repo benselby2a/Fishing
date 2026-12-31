@@ -7,3 +7,13 @@ export const RATINGS = {
 };
 // notice: metres further off; slip: how much oftener a strike doesn't go home; window: how much longer there is to strike; grip: how much longer it stands bad handling
 export const powerOf = (place, id) => { const { draw, set, keep } = RATINGS[place][id] || { draw: 3, set: 3, keep: 3 }; return { draw: 1 + .18 * (draw - 3), window: 1 + .15 * (set - 3), slip: [0, .2, .1, 0, -.06, -.1][set], grip: [0, .5, .7, 1, 1.4, 1.8][keep] }; };
+// What the light and the weather do for each lure on a free trip, as WORK and SKY do on the Menai Strait: from how far off fish come to it. Anything not here makes no difference.
+// A challenge has one lure for everybody, so there none of this counts (the rules are given no sky)
+const SUITS = {
+  reef: { soft: { still: 1.2, snow: 1.2 }, shad: { grey: 1.65, rain: 1.65, mist: 1.65 }, metal: { midday: 1.2, dawn: .8, evening: .8, windy: 1.3, still: .75, grey: .7, rain: .7, mist: .8, snow: .7 } },      // natural in clear quiet water, a thumping tail in dull light, a flash in the sun or a chop
+  broads: { surface: { dawn: 1.15, evening: 1.15, midday: .8, still: 1.2, mist: 1.15, grey: 1.05, rain: .65, windy: .7, snow: .7 }, shad: { midday: .9, rain: 1.5, snow: 1.5 }, metal: { midday: 1.15, dawn: .9, evening: .9, windy: 1.25, still: .75, mist: .85, rain: .75, snow: .75 } },
+  lymington: { spinner: { fair: 1.15, midday: 1.05, still: .75, snow: .85, windy: .85 }, gold: { midday: .85, fair: .85, still: .75, snow: .9, grey: 1.25, rain: 1.25, mist: 1.25, windy: 1.25 }, jig: { still: 1.65, snow: 1.6 } },
+};
+export const suits = (place, id, time, sky) => { const s = sky && SUITS[place]?.[id] || {}; return (s[time] ?? 1) * (s[sky] ?? 1); };
+// the one that does best just now
+export const hotLure = (place, time, sky) => { const worth = id => powerOf(place, id).draw * suits(place, id, time, sky); return Object.keys(RATINGS[place]).reduce((a, b) => (worth(b) > worth(a) ? b : a)); };

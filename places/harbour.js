@@ -3,7 +3,7 @@
 import { GOOD } from '../js/gametext.js';
 import { AVERAGE, owed } from '../js/daily.js';
 import { clamp, lerp, mulberry, smooth, wrap } from '../js/strait.js';
-import { come, did, easeOf, showing, warm } from './heed.js'; import { powerOf } from './ratings.js';
+import { come, did, easeOf, showing, warm } from './heed.js'; import { powerOf, suits } from './ratings.js';
 import { BOATS, MOUTHS, PONTOONS, SWIM, TIP, YOU, depth as deep, local, onMap, shore as bank, turned } from './lymington.js';
 import { WAYS, mulletLegendsOf } from './mulletlegends.js';
 import { PikeFight } from './pikefight.js';
@@ -43,8 +43,8 @@ export const lies = () => Object.entries(SWIMS[SWIM].lies).flatMap(([at, l]) => 
 export const hasHaunt = h => ['head', 'tail', 'sergeant'].includes(h) || !!SWIMS[SWIM].lies[h];
 
 export class Harbour {
-  constructor(seed = 1, { time = 'dawn', casts = CASTS, near = null, day = null, lure = null, made = [], ease = 0 } = {}) {
-    this.ease = day ? 0 : ease; this.topIn = 4; this.most = casts; this.fixed = near; this.use(lure || 'spinner'); this.day = day; this.made = made.map(c => ({ ...c })); this.sure = false;
+  constructor(seed = 1, { time = 'dawn', sky = null, casts = CASTS, near = null, day = null, lure = null, made = [], ease = 0 } = {}) {
+    this.ease = day ? 0 : ease; this.topIn = 4; this.most = casts; this.fixed = near; this.time = time; this.sky = sky; this.use(lure || 'spinner'); this.day = day; this.made = made.map(c => ({ ...c })); this.sure = false;
     const r = this.rand = mulberry(seed); Object.assign(this, { time, t: 0, casts: made.length, events: [], caught: [], named: [], landed: [], lure: null, bite: null, fight: null, over: false });
     this.shoals = SWIMS[SWIM].stops.map((stops, id) => { const n = Math.floor(r() * stops.length), [x, z] = stops[n]; return { id, stops, n, x, z, h: r() * 6.28, wait: r() * 6 }; });
     const add = (w, shoal, slot, o = {}) => this.fish.push({ id: this.fish.length, w, heft: w * HEFT, shoal, slot, state: 'hold', name: '', keen: 0, wary: 0, h: r() * 6.28, speed: 0, turn: 0, y: .5, x: shoal?.x ?? o.lie.x, z: shoal?.z ?? o.lie.z, ...o }); this.fish = [];
@@ -70,7 +70,7 @@ export class Harbour {
   }
   track(spots) { for (const o of spots) { const s = o.shoal; if (!s) continue; const d = out(s) || 1, far = Math.min(LONG - 1, d + 2.6), k = far / d; [o.x, o.z] = push(YOU.x + (s.x - YOU.x) * k, YOU.z + (s.z - YOU.z) * k, .8); o.r = 1.25 + d * .042; } }
   mark(end, f) { const c = this.made.at(-1); if (c) { c.end = end; if (f) { c.oz = Math.round(f.w * 16); c.name = f.name || ''; } } }
-  use(id) { this.lureId = id; this.k = { ...LURE, ...LURES[id] }; this.power = powerOf('lymington', id); this.near = this.fixed ?? this.k.notice * this.power.draw; }
+  use(id) { this.lureId = id; this.k = { ...LURE, ...LURES[id] }; this.power = powerOf('lymington', id); this.near = this.fixed ?? this.k.notice * this.power.draw * suits('lymington', id, this.time, this.sky); }
   say(type, o = {}) { this.events.push({ type, ...o }); }
   get follower() { return this.fish.filter(f => f.state === 'follow').sort((a, b) => b.keen - a.keen)[0]; }
   get ready() { return !this.over && !this.lure && !this.fight && !this.bite; }
@@ -144,7 +144,7 @@ export class Harbour {
   }
   take(f) { const slow = this.sure ? .3 : 0; this.sure = false; if (this.made.length) this.made.at(-1).bit = true; f.state = 'bite'; f.speed = 2; const l = this.lure; this.bite = { fish: f, t: 0, window: (1.2 + slow - f.w * .025) * this.power.window + .8 * easeOf(this.ease, f.w) }; f.x = l.x; f.z = l.z; f.y = .25; this.say('hit', { w: f.w, x: l.x, z: l.z }); }
   strike() {
-    if (this.bite) { const f = this.bite.fish; this.bite = null; if (this.power.slip > 0 && this.rand() < this.power.slip * (1 - easeOf(this.ease, f.w))) { this.lose(f); return 'slipped'; } this.lure = null; f.state = 'hooked'; for (const s of this.shoals) if (Math.hypot(s.x - f.x, s.z - f.z) < 6) this.scatter(s, f.x, f.z, 9); this.fight = new PikeFight(f, this.rand, { YOU, TIP, depth, push, shore, inside: INSIDE }); this.fight.grip = 1.05 * this.power.grip * (1 + .6 * easeOf(this.ease, f.w)); this.say('hooked', { w: f.w, name: f.name }); return 'hooked'; }
+    if (this.bite) { const f = this.bite.fish; this.bite = null; if (this.power.slip > 0 && this.rand() < this.power.slip * (1 - easeOf(this.ease, f.w))) { this.lose(f); return 'slipped'; } this.lure = null; f.state = 'hooked'; for (const s of this.shoals) if (Math.hypot(s.x - f.x, s.z - f.z) < 6) this.scatter(s, f.x, f.z, 9); this.fight = new PikeFight(f, this.rand, { YOU, TIP, depth, push, shore, inside: INSIDE }); this.fight.grip = 1.05 * this.power.grip ** .1 * /* mullet have soft mouths already: the full difference would lose nearly every one */ (1 + .6 * easeOf(this.ease, f.w)); this.say('hooked', { w: f.w, name: f.name }); return 'hooked'; }
     if (this.lure && this.follower) { const f = this.follower; f.keen -= .25; if (f.keen < .1) this.flee(f, 30); return 'early'; } return 'nothing';
   }
   finish() { const F = this.fight; if (!F?.result) return null; this.fight = null; const f = F.fish, got = F.result === 'netted'; this.mark(got ? 'caught' : F.result === 'snapped' ? 'snapped' : 'lost', got ? f : null); if (got) { this.landed.push({ kind: 'mullet', w: f.w, name: f.name || '', fish: f, t: F.t, from: F.hookedAt }); this.caught.push(f.w); if (f.name) this.named.push(f.name); } this.flee(f, 200, YOU.x, YOU.z); this.end(); return { result: F.result, w: f.w, name: f.name }; }

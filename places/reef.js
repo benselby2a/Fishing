@@ -2,7 +2,7 @@
 // Metres; the water is y = 0, +x east, +z south, out to sea. You face the lighthouse, so -z is ahead and +x to your right.
 // The game: cast just past a reef, let the sandeel sink, then wind it up over the rocks. What follows has its own idea of a good time: pollack want one steady
 // pace and turn away if it changes, bass want a twitch now and then.
-import { powerOf } from './ratings.js'; import { come, did, easeOf, showing, warm } from './heed.js';
+import { powerOf, suits } from './ratings.js'; import { come, did, easeOf, showing, warm } from './heed.js';
 import { AVERAGE, owed } from '../js/daily.js';
 import { clamp, mulberry, smooth, wrap } from '../js/strait.js';
 import { BED, MID, OFF, ROCKS, clearOf, rockOff, shore } from './martins.js';
@@ -24,8 +24,8 @@ export const weightText = w => { const oz = Math.round(w * 16); return `${Math.f
 export const lengthOf = f => .345 * Math.cbrt(f.w);
 
 export class Reef {
-  constructor(seed = 1, { time = 'dawn', casts = CASTS, near = null, day = null, lure = null, made = [], ease = 0 } = {}) {
-    this.fixed = near; this.ease = day ? 0 : ease; this.topIn = 5; this.use(lure || 'soft'); const r = this.rand = mulberry(seed); Object.assign(this, { time, most: casts, day, sure: false, made: made.map(c => ({ ...c })), t: 0, casts: made.length, events: [], caught: [], named: [], landed: [], lure: null, bite: null, fight: null, over: false }); const along = r() - .5, B = BED, of = ([a, b]) => a + r() * b; this.boat = { x: MID, z: OFF };
+  constructor(seed = 1, { time = 'dawn', sky = null, casts = CASTS, near = null, day = null, lure = null, made = [], ease = 0 } = {}) {
+    this.fixed = near; this.ease = day ? 0 : ease; this.topIn = 5; this.time = time; this.sky = sky; this.use(lure || 'soft'); const r = this.rand = mulberry(seed); Object.assign(this, { time, most: casts, day, sure: false, made: made.map(c => ({ ...c })), t: 0, casts: made.length, events: [], caught: [], named: [], landed: [], lure: null, bite: null, fight: null, over: false }); const along = r() - .5, B = BED, of = ([a, b]) => a + r() * b; this.boat = { x: MID, z: OFF };
     // reefs all along in front of you, each with fish of its own: pollack low down beside it, bass over the top of the shallow ones
     this.reefs = []; this.fish = []; for (let i = -3; i <= 3; i++) this.reefs.push({ x: i ? MID + (i + along * .4 + (r() - .5) * .45) * B.along : MID + 3.5 + along * 4, z: OFF - 11.5 - 11 * ((i & 1) ? .1 + .35 * r() : .55 + .45 * r()), r: of(B.r), up: of(B.up), flat: of(B.flat), spur: { a: r() * 6.28, d: of(B.spur), r: 1.6 + r() * 2.4, up: r() * 4.5 } }); this.bed = [r() * 6.28, r() * 6.28, .7 + r() * 1.3]; 
     // and one at the foot of each rock that shows, on whichever side of it today: always a good place
@@ -52,7 +52,7 @@ export class Reef {
   }
   // how the last cast went, as in js/daily.js
   mark(end, f) { const c = this.made.at(-1); if (c) { c.end = end; if (f) { c.oz = Math.round(f.w * 16); c.name = f.name || ''; } } }
-  use(id) { this.k = { ...LURE, ...LURES[id] }; this.power = powerOf('reef', id); this.near = this.fixed ?? this.k.notice * this.power.draw; }
+  use(id) { this.k = { ...LURE, ...LURES[id] }; this.power = powerOf('reef', id); this.near = this.fixed ?? this.k.notice * this.power.draw * suits('reef', id, this.time, this.sky); }
   say(type, o = {}) { this.events.push({ type, ...o }); }
   get you() { return { x: this.boat.x + STAND.x, z: this.boat.z + STAND.z }; }
   // metres of water: a floor of thirteen or so that rolls, and the reefs standing up from it, pinnacles and tables, each with a spur of its own

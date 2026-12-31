@@ -62,8 +62,9 @@ const store = { 'menai-board': JSON.stringify({ device: A, name: 'Sian', sent: {
 globalThis.fetch = async (u, o) => { if (o.body) sent.push(JSON.parse(o.body)); return { status: 200, json: async () => o.body ? { ok: true, rank: 3 } : { day: [], all: [], places: {} } }; };
 const mine = createBoard('https://x'), fish = { w: 5, lure: 'soft', spot: 'bridge' };
 assert.equal(mine.add(fish), false, 'less than the old best'); mine.add({ ...fish, scenario: 'reef' }); mine.add({ ...fish, w: 4, scenario: 'reef' }); assert.equal(mine.waiting, 1);
-assert.deepEqual((await mine.send()).rank, {}, 'a best for the place, not of all time'); assert.deepEqual([sent[0].scenario, sent[0].oz], ['reef', 80]);
+assert.deepEqual((await mine.send()).rank, { place: { scenario: 'reef', rank: 3 } }, 'where it stands there, not among the bass'); assert.deepEqual([sent[0].scenario, sent[0].oz], ['reef', 80]);
 mine.add({ ...fish, w: 9, day: dayOf() }); assert.equal(mine.waiting, 2); assert.deepEqual((await mine.send()).rank, { day: 3, all: 3 }); assert(sent.slice(1).every(e => e.scenario === 'menai')); assert.equal(mine.waiting, 0);
+mine.add({ ...fish, w: 10 }); { const one = mine.send(); mine.add({ ...fish, w: 9.5, day: dayOf() }); await Promise.all([one, mine.send()]); assert.equal(mine.waiting, 0, 'what comes in while another is going up follows it'); }
 // starting the day again: the old score comes off before the new one goes up; the all-time one stays
 sent.length = 0; mine.restart(dayOf()); assert.equal(mine.waiting, 1); mine.add({ ...fish, w: 3, day: dayOf() }); await mine.send(); assert.equal(sent[0].drop, dayOf()); assert.deepEqual(sent.slice(1).map(e => [e.day, e.oz]), [[dayOf(), 48]]); assert.equal(mine.waiting, 0);
 { const f = open(new DatabaseSync(':memory:')), e = { ...env, BOARD: { idFromName: () => 0, get: () => f } }, go = async b => (await worker.fetch(new Request('https://x/scores', { method: 'POST', body: JSON.stringify(b), headers: { Origin: env.ORIGINS } }), e)).status;
