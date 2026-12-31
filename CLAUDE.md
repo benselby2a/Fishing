@@ -19,7 +19,7 @@ It must look and behave as the Menai Strait does. Ask the user for what is neede
 ## Checking
 - `node tests/run.mjs`: only what your changes touch (it follows the imports). `all` for everything, `quick` for no browser, or names.
 - Don't run two lots at once, or edit files while they run. For one long run, start it in the background.
-- Browser tests use `tests/browser.mjs`, which runs the game without drawing it. Only `page`, `placespage` and `placessky` draw.
+- Browser tests use `tests/browser.mjs`, which runs the game without drawing it. Only `page`, `placespage`, `placessky-*`, `shimmer-*` and `loading` draw.
 - How hard it is: `node tools/compare.mjs 200 average Guernsey`. Pictures: `node tools/shot.mjs page out.png w h 'js'`, only when the look has changed.
 - `node tools/stamp.mjs` just before testing and committing.
 
