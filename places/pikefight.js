@@ -1,5 +1,5 @@
 // A hooked pike, on a short line: it bolts for the reeds, and thrashes at the top. No three.js.
-import { clamp, smooth, wrap } from '../js/strait.js'; import { WIND, climb, heeding, sideways, spent, squeeze, swayed, throwing, wears, widened } from '../js/reel.js';
+import { clamp, smooth, wrap } from '../js/strait.js'; import { WIND, STEADY, effort, heeding, loosen, needle, pushing, sideways, slips, spent, squeeze, swayed, throwing, wears, widened } from '../js/reel.js';
 import { TIP, YOU, depth, push, shore } from './broads.js';
 
 export const PIKE = { limit: 24, clutch: 13, slip: .4, stiff: 9, react: .6, net: 2.6, tired: .16, reeds: 4 };       // lb, metres and seconds
@@ -8,7 +8,7 @@ export const PIKE = { limit: 24, clutch: 13, slip: .4, stiff: 9, react: .6, net:
 export const HOLD = { lasts: [21, 3.65, 122], from: [7, .1, 10], bend: .45, slow: .05, quick: .8, bolt: 3.5 };
 export class PikeFight {
   constructor(fish, rand) {
-    Object.assign(this, { fish, rand, t: 0, tension: 4, stamina: 1, lean: 0, mood: '', left: 0, result: null, events: [], giving: false, strain: 0, slack: 0, inReeds: 0, side: 0, heed: 0, vx: 0, vz: 0, wrong: 0 });
+    Object.assign(this, { fish, rand, t: 0, tension: 4, stamina: 1, lean: 0, mood: '', left: 0, result: null, events: [], giving: false, strain: 0, slack: 0, inReeds: 0, side: 0, heed: 0, effort: .55, push: 0, loose: 0, vx: 0, vz: 0, wrong: 0 });
     this.pull = 4.4 * fish.w ** .5; this.hookedAt = this.line = this.dist; this.far = Math.max(this.dist, Math.min(HOLD.from[2], HOLD.from[0] + fish.w * HOLD.from[1])); this.lasts = Math.min(HOLD.lasts[2], HOLD.lasts[0] + fish.w * HOLD.lasts[1]); this.pick('run');
     if (this.dist < this.far - 1.5) { this.bolt = HOLD.bolt; this.left = HOLD.bolt; this.straight = true; this.leant = -7; this.want = Math.atan2(fish.z - this.from.z, fish.x - this.from.x) + (rand() - .5) * .5; }
   }
@@ -19,7 +19,7 @@ export class PikeFight {
   get keeps() { return PIKE.net * .9 + (this.far - PIKE.net * .9) * clamp((this.stamina - PIKE.tired) / (1 - PIKE.tired)) ** HOLD.bend; }
   // 0..1 for the needle, and where its green ends, as in reeffight.js: winding while it runs or thrashes squeezes it at once
   get used() { return Math.max(this.wrong / this.patience, this.strain / .9); }
-  get gauge() { return climb(this.tension / PIKE.limit, this.used); }
+  get gauge() { return needle(this.tension / PIKE.limit, this.loose, this.used); }
   get safe() { return widened(squeeze(this.used), this.heed); }
   get patience() { return clamp(1.68 - this.fish.w * .022, 1, 2.3) * (this.grip || 1) * (this.mood === 'thrash' ? .75 : 1); }
   say(type, o = {}) { this.events.push({ type, w: this.fish.w, x: this.fish.x, z: this.fish.z, ...o }); }
@@ -34,7 +34,7 @@ export class PikeFight {
   open() { const f = this.fish; let best = 0, most = -99; for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, s = shore(f.x + Math.cos(a) * 3, f.z + Math.sin(a) * 3); if (s > most) { most = s; best = a; } } return best; }
   update(dt, wind = 0) { for (let n = Math.ceil(dt / .02), i = 0; i < n && !this.result; i++) this.step(dt / n, clamp(wind, 0, 1.5)); }
   step(dt, wind) {
-    const f = this.fish, r = this.rand, P = PIKE, p = this.from; this.t += dt; this.since += dt;
+    const f = this.fish, r = this.rand, P = PIKE, p = this.from; this.t += dt; this.since += dt; this.effort = effort(this.effort, wind, STEADY.pike, dt); this.push = pushing(this.effort); this.loose = loosen(this.loose, this.effort, dt);
     if ((this.left -= dt) < 0) this.pick(this.mood !== 'sulk' ? 'sulk' : this.stamina < .1 ? 'sulk' : r() < .27 ? 'thrash' : 'run');
     let ux = f.x - p.x, uz = f.z - p.z; const d = Math.hypot(ux, uz) || .01; ux /= d; uz /= d; const load = Math.max(0, (d - this.line) * P.stiff), bolt = this.bolt > 0 && d < this.far - .5, clutch = bolt ? 5 : P.clutch; this.bolt = bolt ? this.bolt - dt : 0;
     this.tension += (load - this.tension) * Math.min(1, dt * 14); this.giving = load > clutch; if (this.giving) this.line += (load - clutch) * P.slip * dt; this.line = clamp(this.line - wind * dt, .5, d + .5);
@@ -53,8 +53,8 @@ export class PikeFight {
     this.stamina = Math.max(0, this.stamina - dt * (1 - P.tired) / this.lasts * (.1 + .67 * Math.min(1.3, this.tension / 10)) * (1 + .5 * against));
     if (this.t > this.lasts * .7) this.stamina = spent(this.stamina, d, P.net, wind, dt);       // but not one that took at your feet and has only just begun
     const warned = this.since > P.react; this.strain = this.tension > P.limit * .82 ? this.strain + dt : Math.max(0, this.strain - dt); if (this.strain > .9) return this.finish('snapped');
-    this.wrong = wind > .4 && (this.mood === 'thrash' || this.mood === 'run' && this.tension > P.clutch * .8) && warned ? this.wrong + dt * wears(this.heed) : Math.max(0, this.wrong - dt * 2); if (this.wrong > this.patience) return this.finish('threw');
-    this.slack = this.tension < .8 ? this.slack + dt : 0; if (this.slack > 2.6 * (this.grip || 1) && r() < .4 * dt) return this.finish('slack');
+    this.wrong = this.push && (this.mood === 'thrash' || this.mood === 'run' && this.tension > P.clutch * .8) && warned ? this.wrong + dt * this.push * wears(this.heed) : Math.max(0, this.wrong - dt * 2); if (this.wrong > this.patience) return this.finish('threw');
+    if (slips(this, dt, this.grip || 1)) return this.finish('slack');
     const deep = shore(f.x, f.z) < .05; if (deep && !this.inReeds) this.say('reeds'); this.inReeds = deep ? this.inReeds + dt * (against > .3 ? .5 : 1) : Math.max(0, this.inReeds - dt); if (this.inReeds > P.reeds) return this.finish('reeds');
   }
   // how well you are leaning against its run: 1 full against, -1 with it. Right on the screen is -x

@@ -283,7 +283,9 @@ export function createInput({ canvas, root }) {
   const api = {
     on(n, fn) { (ears[n] ||= []).push(fn); return api; },
     get aim() { return mode === 'aim' && !cast && !modal() ? { x: push('right') - push('left'), y: push('up') - push('down') } : { x: 0, y: 0 }; },
-    get wind() { return wind; }, get crank() { return crank; }, get lean() { return lean; }, get tilt() { return tilt; },
+    get wind() { return wind; }, get crank() { return crank; }, get lean() { return lean; },
+    // where a level's ball would lie, -1..1: how far the phone is really tipped, or how far the rod is leant by button, drag or key. Enough of a lean, either way, is ENOUGH
+    get level() { const l = Math.sign(lean) * Math.min(Math.abs(lean) * 1.6, .25 + .75 * Math.abs(lean)), r = phone.live ? clamp(roll / .56, -1, 1) : 0; return Math.abs(r) > Math.abs(l) ? r : l; }, get tilt() { return tilt; },
     get power() { return power; }, get casting() { return !!cast; },
     get motion() { return phone.live; },
     setMode(m) {

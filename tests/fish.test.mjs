@@ -67,7 +67,7 @@ for (const w of [2, 5, 8, 11, 14, 18]) for (const skill of ['good', 'mad']) {
 }
 { // time to stop: winding hard, nothing is lost until it has been wrong to wind for RIG.react seconds. Somebody who takes a second to act keeps nearly all; somebody who never stops does not
   const { RIG } = await import('../js/fight.js'), play = (w, lag, seed) => { const s = SPOTS[seed % 3], from = tipOf(s), F = new Fight({ w, x: from.x - Math.sin(s.yaw) * 12, z: from.z - Math.cos(s.yaw) * 12, y: 1, h: 0 }, from, mulberry(seed * 7 + 1), .3), past = []; let t = 0, wrong = 0;
-      while (!F.result && !F.canLand && t < 200) { const bad = F.mood === 'thrash' || F.over > 0; past.push([bad, F.mood === 'run' ? -Math.sign(F.side) * .8 : 0]); wrong = bad ? wrong + .05 : Math.max(0, wrong - .1); const k = past[Math.max(0, past.length - 1 - Math.round((lag ?? 0) / .05))]; if (lag != null) F.lean = k[1]; F.update(.05, lag != null && k[0] ? 0 : 1.3); t += .05; }
+      while (!F.result && !F.canLand && t < 200) { const bad = F.mood === 'thrash' || F.over > 0; past.push([bad, F.mood === 'run' ? -Math.sign(F.side) * .8 : 0]); wrong = bad ? wrong + .05 : Math.max(0, wrong - .1); const k = past[Math.max(0, past.length - 1 - Math.round((lag ?? 0) / .05))]; if (lag != null) F.lean = k[1]; F.update(.05, lag != null && k[0] ? .4 : 1.3); t += .05; }
       return { end: F.result || 'landed', wrong }; };
   for (const w of [2, 5, 9, 14]) { const slow = [], never = []; for (let i = 0; i < 60; i++) { slow.push(play(w, 1, i)); never.push(play(w, null, i)); }
     for (const b of never) if (['tore', 'snapped'].includes(b.end)) assert(b.wrong > RIG.react - .15, `${w} lb ${b.end} after only ${b.wrong.toFixed(2)} s`);

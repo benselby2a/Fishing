@@ -74,7 +74,7 @@ kbd { display: none; font: 600 12.5px/1 ui-monospace, Menlo, monospace; opacity:
 .arc .good { stroke: var(--good); } .arc .warn { stroke: var(--warm); } .arc .bad { stroke: var(--bad); }
 .arc .needle { stroke: #fff; stroke-width: 5; stroke-linecap: round; } .arc .needleback { stroke: rgba(4,14,20,.75); stroke-width: 10; stroke-linecap: round; }
 .tension { width: min(330px, calc(100vw - 40px)); padding-top: 11px; } .tension .arc path.good, .tension .arc path.warn, .tension .arc path.bad, .tension .arc .bed { stroke-width: 13; }
-.tension em { font-size: 20px; margin-top: -29px; } .tension[data-zone=high] em { color: var(--warm); } .tension[data-zone=over] em { color: #ff8b75; } .tension[data-zone=over] { background: rgba(70,18,12,.72); }
+.tension em { font-size: 20px; line-height: 23px; margin-top: -19px; } .tension[data-zone=high] em { color: var(--warm); } .tension[data-zone=over] em { color: #ff8b75; } .tension[data-zone=over] { background: rgba(70,18,12,.72); }
 .stamina span { white-space: nowrap; } .stamina { display: grid; grid-template-columns: 98px 1fr 74px; align-items: center; gap: 9px; margin-top: 9px; font-size: 14.5px; font-weight: 600; }
 
 /* cards and panels */
@@ -137,7 +137,7 @@ kbd { display: none; font: 600 12.5px/1 ui-monospace, Menlo, monospace; opacity:
 @keyframes castphone { 0%, 12% { transform: none; } 45%, 55% { transform: rotate(-38deg); } 68%, 100% { transform: rotate(34deg); } }
 @keyframes jerk { 0%, 40% { transform: rotate(18deg); } 58%, 80% { transform: translateY(-9px) rotate(-16deg); } }
 [data-teach]:not([data-teach=depth]) .interest, [data-teach=depth] .interest .head, [data-teach] :is(.message, .cue b, .lurechip, .hud [data-part=bag]) { display: none !important; }
-[data-teach=aim] .pad, [data-teach=cast] .arrows, [data-teach=wind] .twitch, [data-teach=twitch] .reel, [data-teach=strike] .reel, [data-teach=fight][data-fight=stop] .reel { opacity: .22 !important; }
+[data-teach=aim] .pad, [data-teach=cast] .arrows, [data-teach=wind] .twitch, [data-teach=twitch] .reel, [data-teach=strike] .reel { opacity: .22 !important; }
 [data-teach=aim] .pad, [data-teach=wind] .twitch { pointer-events: none !important; }
 [data-teach=aim][data-way=left] .go-left, [data-teach=aim][data-way=right] .go-right, [data-teach=aim][data-way=up] .go-up, [data-teach=aim][data-way=down] .go-down, [data-teach=cast] .pad, [data-teach=wind] .reel, [data-teach=twitch]:not([data-next=done]) .twitch, [data-teach=fight][data-fight=wind] .reel, [data-teach=depth][data-depth=deep] .reel { --halo: 1.3s; }
 /* a ghostly thumb shows the movement */
@@ -373,20 +373,25 @@ kbd { display: none; font: 600 12.5px/1 ui-monospace, Menlo, monospace; opacity:
 .scores .order { justify-content: center; flex-wrap: nowrap; gap: 3px; margin: 8px 0 !important; } .scores .order + .order { margin-top: 0 !important; } .scores .order button { flex: 0 1 auto; padding: 0 clamp(7px, 3.2vw, 16px); font-size: min(16px, 4vw); white-space: nowrap; }
 .trips { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; } .trips li { display: flex; gap: 12px; padding: 9px 13px; border-radius: 12px; background: rgba(245,241,232,.07); } .trips b { flex: 1; }
 @media (max-width: 340px) { .interest .head { gap: 6px; grid-template-columns: 110px 1fr 72px; } .interest p { font-size: 15px; } .interest .far { font-size: 14.5px; } }
-/* while a fish is on, what to do is said beside the reel, where nothing else is, and not over the water where the fish and lure are. Beside the gauge where the screen is wide */
-[data-mode=fight] .lean { position: absolute; left: var(--l); bottom: -104px; transform: translateY(50%); width: calc(100vw - var(--l) - var(--r) - 194px); flex-direction: column; gap: 0; padding: 9px 10px; border-radius: 20px; } [data-mode=fight] .lean b { font-size: 18px; }
-[data-mode=fight].lefty .lean { left: auto; right: var(--r); }
-@media (max-width: 340px) { [data-mode=fight] .lean { padding: 8px 5px; } [data-mode=fight] .lean b { font-size: 16px; } }
-@media (min-width: 700px) { [data-mode=fight] .lean { left: auto; right: calc(100% + 12px); bottom: 92px; width: 180px; } [data-mode=fight].lefty .lean { right: auto; left: calc(100% + 12px); } }
+/* while a fish is on, what to do about the winding is said under the bar, and the leaning is on its own button */
+[data-mode=fight] .lean { display: none !important; } .tension.telling em { font-size: 17.5px; line-height: 23px; color: var(--warm); white-space: nowrap; } .leaning .tension.telling em { color: #9fe0a8; } @media (max-width: 340px) { .tension.telling em { font-size: 15.5px; } }
 /* the call to strike stands clear of the bar for interest, which stays, full, until you do */
 .cue b { top: max(26%, calc(var(--t) + 172px)); } @media (orientation: landscape) and (max-height: 560px) { .cue b { top: 44%; } }
 /* a lean that is wanted: a big button by the thumb that is not winding, lit up as Strike is, to be held. Green while you do, red once you have let it go too long */
-.leans { width: 156px; height: 158px; pointer-events: none; } .leanto { display: none; position: absolute; left: 0; bottom: 6px; width: 152px; height: 152px; padding: 0 12px; pointer-events: auto; line-height: 1.08; gap: 2px; font-size: 25px !important; font-weight: 750 !important; }
+.leans { width: 156px; height: 158px; pointer-events: none; } .leanto { display: none; position: absolute; left: 0; bottom: 6px; width: 152px; height: 152px; padding: 0 12px; pointer-events: auto; line-height: 1.05; gap: 1px; font-size: 23px !important; font-weight: 750 !important; }
 .ui[data-lean=left] .lean-left, .ui[data-lean=right] .lean-right, .ui[data-lean=both] .leanto { display: grid; --metal: var(--warm); --rim: 3px; --halo: .7s; color: var(--on-brass); text-shadow: 0 1px 0 rgba(255,236,204,.5); background: radial-gradient(closest-side, transparent 84%, rgba(120,66,10,.32) 85%, rgba(255,232,192,.6) 88%, transparent 91%), var(--turned), var(--brass); box-shadow: inset 0 0 0 1px #ffe0ac, 0 0 26px 4px rgba(242,179,94,.6); }
-.leanto::before { animation: halo var(--halo) ease-out infinite; } .leanto i { display: flex; justify-content: center; } .leanto svg { width: 40px; height: 40px; margin: 0 -10px; stroke-width: 3.4; animation: leanrun .8s infinite; } .lean-right svg:nth-child(2), .lean-left svg:nth-child(2) { animation-delay: .13s; } .lean-right svg:nth-child(3), .lean-left svg:nth-child(1) { animation-delay: .26s; }
-.ui[data-lean=both] .leanto { width: 74px; height: 74px; font-size: 14.5px !important; padding: 0 4px; } .ui[data-lean=both] .lean-right { left: 80px; } .ui[data-lean=both] .leanto :is(svg:nth-child(n+2), kbd) { display: none; }
+.leanto::before { animation: halo var(--halo) ease-out infinite; } .leanto i { display: flex; justify-content: center; } .leanto svg { width: 32px; height: 32px; margin: 0 -8px; stroke-width: 3.4; animation: leanrun .8s infinite; } .lean-right svg:nth-child(2), .lean-left svg:nth-child(2) { animation-delay: .13s; } .lean-right svg:nth-child(3), .lean-left svg:nth-child(1) { animation-delay: .26s; }
+.ui[data-lean=both] .leanto { width: 74px; height: 74px; font-size: 14.5px !important; padding: 0 4px; } .ui[data-lean=both] .lean-right { left: 80px; } .ui[data-lean=both] .leanto :is(svg:nth-child(n+2), kbd, .level) { display: none; }
 .ui.leaning .leanto { color: #0c2a14; background: var(--turned), linear-gradient(#b9f0c2, #6fc57e); box-shadow: inset 0 0 0 1px #d9ffe0, 0 0 26px 4px rgba(127,227,150,.6); --metal: #bff5c8; } .ui.leaning .leanto::before, .ui.leaning .leanto svg { animation: none; }
 .ui.ignored .leanto { color: #fff; text-shadow: none; background: var(--turned), linear-gradient(#e2543a, #a82513); box-shadow: inset 0 0 0 1px #ffb3a3, 0 0 30px 6px rgba(255,90,60,.75); --metal: #ff8b75; --halo: .45s; animation: shove .32s 3; }
-[data-mode=fight]:is([data-lean=left], [data-lean=right], [data-lean=both]) .lean { opacity: 0; }
 .whichhand .scroll { padding: 4px 20px 20px; } .whichhand p { font-size: 17px; line-height: 1.45; } .hands { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
 .hands button { display: grid; justify-items: center; gap: 10px; padding: 18px 8px 16px; border-radius: 18px; font-size: 18px; font-weight: 700; background: rgba(242,179,94,.14); box-shadow: inset 0 0 0 2.5px var(--warm); } .hands button:active { background: rgba(242,179,94,.32); } .hands svg { width: 56px; height: 84px; color: var(--warm); }
+/* the level in it: a ball in a tube, that rolls the way the phone is tipped. The end it has to reach is green */
+.leanto .level { position: relative; display: block; width: 112px; height: 22px; margin-top: 5px; border-radius: 11px; background: linear-gradient(rgba(4,14,20,.92), rgba(24,44,54,.9)); box-shadow: inset 0 2px 4px rgba(0,0,0,.6), 0 1px 0 rgba(255,255,255,.35); overflow: hidden; }
+.level::before { content: ""; position: absolute; top: 0; bottom: 0; width: 38px; background: #5fcf74; } .lean-left .level::before { left: 0; } .lean-right .level::before { right: 0; } .level::after { content: ""; position: absolute; left: 50%; top: 3px; bottom: 3px; width: 2px; margin-left: -1px; background: rgba(238,243,244,.4); }
+.level u { position: absolute; z-index: 1; left: 50%; top: 2px; width: 18px; height: 18px; margin-left: -9px; border-radius: 50%; transform: translateX(calc(var(--level, 0) * 45px)); background: radial-gradient(circle at 35% 30%, #fff, #cfd8da 45%, #7f8d92); box-shadow: 0 1px 3px rgba(0,0,0,.7); }
+/* how hard a cast was: the needle stays while it flies, and the words take its colour */
+.power .good { stroke: #7fcf9c; } .power[data-force=soft] em { color: var(--warm); } .power[data-force=hard] em { color: #ff8b75; } .power em { font-size: 20px; }
+/* too slack: the needle is in the grey, where the hook can slip out */
+.tension[data-zone=slack] { box-shadow: 0 0 0 2.5px #ff8b75, 0 0 22px rgba(255,90,60,.5); } .tension[data-zone=slack] em { color: #ff8b75; }
+.tension[data-zone=slack].telling em { color: #ff8b75; }

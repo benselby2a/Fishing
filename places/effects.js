@@ -11,7 +11,7 @@ export function createEffects({ stage, sound, panel, perTurn, swell = 0 }) {
     // F: the fight, if there is one
     step(dt, F) { if (!F || F.result) net = null; kick *= Math.exp(-dt * 7); golden = Math.max(0, golden - dt / 8); },
     // how the cast went. A perfect one gets the glow, and they do come sooner after it
-    cast(c, word) { golden = 0; if (c.neat <= .97) return panel.say(word, '', 1.2); golden = 1; sound.play('click', .5); buzz(20); panel.say(GAME.perfect, GAME.perfectMore, 2.6); },
+    cast(c, word) { golden = 0; if (c.off) return panel.say(...c.off, 3.4); if (c.neat <= .97) return panel.say(word, '', 1.2); golden = 1; sound.play('click', .5); buzz(20); panel.say(GAME.perfect, GAME.perfectMore, 2.6); },
     warm: v => Math.max(clamp(v), golden),
     // e: where one shows, and which. It rolls at the top, back out, and never leaves the water
     top(e) { roll = { f: e.fish, x: e.x, z: e.z, h: e.fish.h, t: 0, wet: false }; },

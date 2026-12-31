@@ -4,7 +4,7 @@ export const GAME = {
   perfect: 'Perfect cast', perfectMore: 'Not a splash. Fish close by take notice', parted: ['The line\u2019s parted', 'Never wind against a snag. Twitch it free.'], big: 'Something big is behind it', refused: 'A big one turned away',
   why: { slower: 'Too fast for it. Wind slower.', faster: 'Too slow. Keep it moving.', pause: 'It wanted a pause.', twitch: 'It wanted a twitch.', good: 'So close. Cast tight to cover and try again.', home: 'It ran out of water. Cast further, or work it slower.', snag: 'The lure caught up.' },
   away: (w, most) => `About ${Math.round(w)} lb${most ? ', the biggest you’ve hooked and lost' : ''}.`,
-  good: 'Good cast', short: 'Dropped short', long: 'Gone long',
+  good: 'Good cast', force: { soft: ft => ['Too soft', `It fell ${ft} short. Use a bit more force.`], hard: ft => ['Too hard', `It went ${ft} too far. Use a bit less force.`], wide: 'Use a bit less force, and it’ll go straighter.' },
   beside: { weed: 'Beside the weed', rock: 'Tight to a rock', pier: 'Tight to the pier' },
   on_: { rock: 'on the rock', pier: 'on the pier', bank: 'on dry land' }, margin: 'close to the bank', openWater: 'open water',
   blocked: { rock: 'Off the rock and in', pier: 'Off the pier and in', bank: 'Just short of the bank' },
@@ -17,11 +17,11 @@ export const GAME = {
     'Big Ben': 'The biggest on the Strait. Low light, a surface lure and a steady nerve.',
   },
   on: 'Fish on', onBig: 'This is a big one', famous: 'Easy does it', slipped: 'Didn’t take hold', slippedMore: 'Keep winding. It may come again.', early: 'Too soon', earlyMore: 'Wait for the thump',
-  miss: 'Missed it', missMore: 'Keep winding. It may come again.', jump: 'Stop winding!', run: 'It\u2019s running', dive: 'One more dive',
+  miss: 'Missed it', missMore: 'Keep winding. It may come again.', jump: 'Wind gently!', run: 'It\u2019s running', dive: 'One more dive',
   making: 'It\u2019s in the snags',
-  ease: 'Thrashing: stop winding', leanOut: 'Snagged: lean the rod to pull it clear', slackLine: 'Slack line: wind!', tooHard: 'Too tight: ease off',
-  leanLeft: 'Going right: lean left', leanRight: 'Going left: lean right', letRun: 'Let it run', stop: 'Running: stop winding', windNow: 'It\u2019s tiring: wind',
-  lost: { pulled: ['The hook pulled out', 'When it runs one way, lean the other. Big ones need it.'], frayed: ['The line\u2019s cut', 'Frayed on the rocks. Lean the fish away from them, and wind gently.'], snapped: ['The line\u2019s gone', 'Too much pressure on a running fish.'], tore: ['The hook tore out', 'You wound against it. When yellow and red slide left, stop winding.'], slack: ['It slipped the hook', 'The line went slack. Keep winding when the fish rests.'], threw: ['It threw the hook', 'Keep the line tight, and stop winding when it thrashes.'], snagged: ['Lost in the snags', 'Lean the rod early to turn it.'] },
+  ease: 'Thrashing: wind gently', leanOut: 'Snagged: lean the rod to pull it clear', slackLine: 'Too slack: keep winding', tooHard: 'Too tight: wind gently',
+  leanLeft: 'Going right: lean left', leanRight: 'Going left: lean right', letRun: 'Running: wind gently', stop: 'Running: wind gently', windNow: 'It\u2019s tiring: wind',
+  lost: { pulled: ['The hook pulled out', 'When it runs one way, lean the other. Big ones need it.'], frayed: ['The line\u2019s cut', 'Frayed on the rocks. Lean the fish away from them, and wind gently.'], snapped: ['The line\u2019s gone', 'Too much pressure on a running fish.'], tore: ['The hook tore out', 'You wound against it. When yellow and red slide left, wind gently.'], slack: ['It slipped the hook', 'You wound too slowly, and the line went slack. Keep the needle out of the grey.'], threw: ['It threw the hook', 'Lean when you’re told, and wind gently when it thrashes.'], snagged: ['Lost in the snags', 'Lean the rod early to turn it.'] },
   goodSpot: 'good spot',
   // where the biggest one within reach is lying
   lies: (kind, side, ft, deep) => `${{ rock: 'Tight to the rocks', pier: 'Beside the bridge pier', weed: 'Along the edge of the weed', shallow: 'In the shallows' }[kind] || 'Out'}, ${side < 0 ? 'to your left' : side > 0 ? 'to your right' : 'straight ahead'}, about ${ft} ft out. The water’s ${deep} ft deep there.`,
@@ -31,3 +31,7 @@ export const GAME = {
   back: 'Off it goes',
   title: w => w >= 10 ? 'Double-figure lunker' : w >= 8 ? 'Lunker' : w >= 5 ? 'A proper bass' : w >= 3 ? 'A decent bass' : w >= 1.9 ? 'Bass' : 'Schoolie',
 };
+// how a cast of this power, 0..1, went for force: '' about right, or 'soft' or 'hard'. GOOD: how far off the middle is still right, as the green on the gauge shows
+export const GOOD = .13, forceOf = power => Math.abs(power - .5) <= GOOD + .015 ? '' : power < .5 ? 'soft' : 'hard';
+// what to say of it. ft: how far it went past the ring, or short of it if less than 0
+export const forceSaid = (force, ft) => { if (!force) return null; const n = Math.round(Math.abs(ft)), w = GAME.force[force](`${n} ft`); return force === 'hard' && ft < 1 ? [w[0], GAME.force.wide] : n < 1 ? [w[0], w[1].replace(/^[^.]*\. /, '')] : w; };

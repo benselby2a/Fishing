@@ -4,7 +4,7 @@ import { swimName } from './swims.js'; import { T } from './text.js';
 import { CASTS } from './daily.js'; import { both } from './dates.js'; import { hangPics, fetchPics, museumPage } from './museum.js'; import { MUSEUM } from './museumtext.js';
 import { ICONS, LURE_PICS, REEL } from './icons.js';
 import { MIN_CM, LUNKER } from './angler.js';
-import { createMenu } from './menu.js';
+import { createMenu } from './menu.js'; import { forceOf } from './gametext.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const clamp01 = v => Math.min(1, Math.max(0, +v || 0));
@@ -29,7 +29,7 @@ const DIAL = '<svg class="dial" viewBox="0 0 168 168" aria-hidden="true"><circle
 const SHOW = {      // which parts are out in which mode
   hud: 'aim cast retrieve strike fight land steer', bag: 'aim retrieve', arrows: 'aim steer', pad: 'aim', ring: 'aim steer',      // steer: a boat (places/falmouthplay.js)
   reel: 'retrieve strike fight', twitch: 'retrieve', strike: 'strike', cue: 'strike', leans: 'fight',
-  interest: 'retrieve strike', tension: 'fight land', lean: 'retrieve fight', power: 'aim',
+  interest: 'retrieve strike', tension: 'fight land', lean: 'retrieve fight', power: 'aim cast',
 };
 
 export function createUI(root) {
@@ -50,7 +50,7 @@ export function createUI(root) {
   <div class="message" role="status"><b></b><span></span></div>
   <div class="cue" data-part="cue" role="alert"><b>${T.strikeNow}</b></div>
   <div class="middle">
-    <div class="slot power" data-part="power" role="img" aria-label="${T.power.name}" hidden>${arc('needle-power', [[38, 62, 'good']])}<em></em></div>
+    <div class="slot power" data-part="power" role="img" aria-label="${T.power.name}" hidden>${arc('needle-power', [[0, 36.2, 'warn'], [37, 63, 'good'], [63.8, 100, 'bad']])}<em></em></div>
     <div class="lean" data-part="lean" role="status">${['left', 'right'].map(d => `<i class="to-${d}" aria-hidden="true">${ICONS[d].repeat(3)}</i>`).join('<b></b>')}</div>
     <div class="slot tension" data-part="tension" role="meter" aria-label="${T.line}" aria-valuemin="0" aria-valuemax="100">
       ${arc('needle-tension', [[13, 68, 'good'], [68.8, 85, 'warn'], [85.8, 100, 'bad']])}<em></em>
@@ -61,7 +61,7 @@ export function createUI(root) {
       ${['up', 'left', 'right', 'down'].map(d => `<button data-ctl="${d}" class="go-${d}" aria-label="${L[d]}">${ICONS[d]}</button>`).join('')}</div>
     <button class="round strike" data-part="strike" data-ctl="strike">${HOOK}<span>${T.strike}</span><kbd>${K.strike}</kbd></button>
     <div class="twitches" data-part="twitch" role="group" aria-label="${T.twitch}">${['left', 'right'].map(d => `<button class="round twitch to-${d}" data-ctl="twitch-${d}" aria-label="${T.twitchTo[d]}">${ICONS[d]}<span>${T.twitch}</span></button>`).join('')}</div>
-    <div class="leans" data-part="leans">${['left', 'right'].map(d => `<button class="round leanto lean-${d}" data-ctl="lean-${d}" aria-label="${T.leanTo[d]}"><i>${ICONS[d].repeat(3)}</i><span>${T.leanTo[d]}</span><kbd>${K.lean[d]}</kbd></button>`).join('')}</div>
+    <div class="leans" data-part="leans">${['left', 'right'].map(d => `<button class="round leanto lean-${d}" data-ctl="lean-${d}" aria-label="${T.leanTo[d]}"><i>${ICONS[d].repeat(3)}</i><span>${T.leanTo[d]}</span><em class="level" aria-hidden="true"><u></u></em><kbd>${K.lean[d]}</kbd></button>`).join('')}</div>
   </div>
   <div class="right">
     <button class="pad" data-part="pad" data-ctl="pad" aria-label="${T.padName}">${DIAL}<i class="up">${ICONS.up}</i>
@@ -86,8 +86,8 @@ export function createUI(root) {
   // the one piece of advice at a time, in the yellow pill: arrows if there is a way to lean or twitch, and the words of whatever matters most
   let coachTimer = 0, asked = '', told = '', leanTo = ['', false, null, false];
   // in a fight a lean that is wanted goes before anything else, and is said on the button to hold for it
-  const tellNow = () => { const [to, held, words, late] = leanTo, way = to || (told ? 'none' : ''), first = !!to && root.dataset.mode === 'fight', quiet = told && !first; if (root.dataset.lean !== way) root.dataset.lean = way; root.classList.toggle('leaning', held && !!to && !quiet); root.classList.toggle('ignored', !!late && !held && !!to && !quiet);
-    if (first) for (const d of ['left', 'right']) text($(`.lean-${d} span`), held && words.held && to === d ? words.held : T.leanTo[d]);
+  const tellNow = () => { const [to, held, words, late] = leanTo, way = to || (told && root.dataset.mode !== 'fight' ? 'none' : ''), first = !!to && root.dataset.mode === 'fight', quiet = told && !first; if (root.dataset.lean !== way) root.dataset.lean = way; root.classList.toggle('leaning', held && !!to && !quiet); root.classList.toggle('ignored', !!late && !held && !!to && !quiet);
+    if (first) for (const d of ['left', 'right']) text($(`.lean-${d} span`), T.leanTo[d]);
     const s = !first && told || to && (held ? words.held || words[to] : late && words.late?.[to] || words[to]); if (s) text($('.lean b'), s); };
   const byKeys = () => matchMedia('(hover: hover) and (pointer: fine)').matches;
   const words = h => byKeys() ? h.keys : (root.dataset.motion && h.motion) || h.touch;
@@ -140,7 +140,7 @@ export function createUI(root) {
       if (m !== 'title') $('.title')?.remove();
       if (m !== 'catch') $('.card')?.remove();
       if (m !== 'fight') root.style.setProperty('--strain', 0);
-      if (m !== 'aim') ui.power(null);
+      if (m !== 'aim' && m !== 'cast') ui.power(null);
       if (m === was) return;
     },
     message(big, small = '', secs = 2.6) {
@@ -192,19 +192,22 @@ export function createUI(root) {
     power(v) {
       const none = v === null || v === undefined, el = $('.power'); el.hidden = none;
       if (none) return;
-      point(needles.power, v); text(el.querySelector('em'), v < .38 ? T.power.soft : v > .62 ? T.power.hard : T.power.good);
+      point(needles.power, v); text(el.querySelector('em'), T.power[forceOf(v) || 'good']); el.dataset.force = forceOf(v);
     },
     // safe: where yellow starts, which moves with what the fish is doing; red is the last of it
     tension(v, stamina = 1, safe = .68, hot = .17, winding = true) {
       v = clamp01(v); safe = Math.round(safe * 100) / 100; const red = Math.min(.97, safe + hot); point(needles.tension, v);
       const zone = v < .13 ? 'slack' : v < safe ? 'good' : v < red ? 'high' : 'over', el = $('.tension');
       const word = !winding && (zone === 'high' || zone === 'over') ? 'let' : zone;
-      set('zone', zone, () => { el.dataset.zone = zone; }); set('word', word, () => text(el.querySelector('em'), T.tension[word]));
+      set('zone', zone, () => { el.dataset.zone = zone; });       // what to do about the winding is said here, under the bar, in place of how it is
+      const say = told || (leanTo[0] && leanTo[1] ? T.leanTo.held : ''); set('word', say || T.tension[word], s => { text(el.querySelector('em'), s); el.classList.toggle('telling', !!say); });
       set('safe', safe, () => [['good', 13, safe * 100], ['warn', safe * 100 + .8, red * 100], ['bad', red * 100 + .8, 100]].forEach(([c, a, b]) => el.querySelector('.arc .' + c).setAttribute('stroke-dasharray', `0 ${a} ${Math.max(0, b - a)} 200`)));
       set('strain', Math.round(clamp01((v - .62) / .3) * 20) / 20, s => root.style.setProperty('--strain', s));
       set('tens', Math.round(v * 20) * 5, n => el.setAttribute('aria-valuenow', n));
       set('stam', Math.round(clamp01(stamina) * 100), n => { el.querySelector('.stamina i').style.transform = `scaleX(${n / 100})`; });
     },
+    // the ball in the lean button's level: -1..1, input.level
+    level(v) { set('level', Math.round(v * 40) / 40, n => root.style.setProperty('--level', n)); },
     // words: in place of the advice, for fish that want something else
     interest(v, advice, words) {
       if (root.dataset.mode === 'strike') { v = 1; advice = 'strike'; words = T.strikeNow; }       // it has the lure: a full bar, and the one thing to do

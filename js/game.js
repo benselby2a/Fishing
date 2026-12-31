@@ -12,13 +12,12 @@ import { cleanName, isRude } from './boardrules.js';
 import { HOME } from './scenarios.js';
 import { T } from './text.js';
 import { createPostcard } from './postcard.js';
-import { GAME } from './gametext.js';
+import { GAME, GOOD, forceOf, forceSaid } from './gametext.js';
 import { createTutorial, SPOT, LURE } from './tutorial.js';
 
 const NEAR = 6, REACH = { shad: 33, metal: 40, minnow: 34, surface: 32, soft: 30 };
 const PER_TURN = .62;                    // metres of line for one turn of the handle
 const TURN = .42, REEL_OUT = 9;          // aiming: radians a second, metres a second
-const GOOD = .13;                        // how far off .5 a flick can be and still land on the ring
 
 const PULL = .15;        // seconds between the rod's twitch and the lure's
 export function createGame({ view, input, ui, sound, scenery, board, photo, depths, settings, flipSound }) {
@@ -49,15 +48,15 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
     const want = clamp(aim.dist * (1 + miss * 1.3), 4, REACH[lureId] * 1.1), yaw = aim.yaw + (rand() - .5) * (.012 + wild * .5);
     const p = open(yaw, want), tip = view.tip;
     flight = { t: 0, for: .45 + p.d / 24, x: p.x, z: p.z, from: { x: tip.x, y: tip.y, z: tip.z }, high: 1.2 + p.d * .11 * (off > .2 ? 1.6 : 1), hit: want - p.d > .8 ? landing(...Object.values(point(yaw, p.d + .6))) : null,
-      word: miss < -.02 ? GAME.short : miss > .02 ? GAME.long : GAME.good };
-    back = 0; drawn = false; ui.power(null); go('cast'); sound.play('whoosh', .5 + power * .5); neat = clamp(1.15 - Math.abs(off) * 4);
+      force: forceOf(power), past: (want - aim.dist) * 3.281 };
+    back = 0; drawn = false; go('cast'); ui.power(power); sound.play('whoosh', .5 + power * .5); neat = clamp(1.15 - Math.abs(off) * 4);
   }
   function touchdown() {
     const f = flight; flight = null; const c = cover(f.x, f.z);
     if (c.d < 2.2) neat = Math.min(1, neat + .1); else neat *= .75;
     water.cast(f.x, f.z, lureId, neat); const at = view.from(); castAt = Math.hypot(f.x - at.x, f.z - at.z); ui.far(feet(castAt));
     scenery.splash(f.x, f.z, lureId === 'metal' ? .3 : .16); sound.play(lureId === 'metal' ? 'splash' : 'plop', .5, pan(f.x));
-    say(f.hit ? GAME.blocked[f.hit] || GAME.good : neat > .97 ? GAME.perfect : f.word, f.hit ? '' : neat > .97 ? GAME.perfectMore : c.d < 2.2 ? GAME.beside[c.kind] : '');
+    const off = forceSaid(f.force, f.past); if (off) say(...off, 3.4); else say(f.hit ? GAME.blocked[f.hit] || GAME.good : neat > .97 ? GAME.perfect : GAME.good, f.hit ? '' : neat > .97 ? GAME.perfectMore : c.d < 2.2 ? GAME.beside[c.kind] : '');
     if (!f.hit && neat > .97) { golden = 1; sound.play('click', .5); navigator.vibrate?.(20); }
     if (daily) { daily.left--; daily.casts.push({ ft: feet(castAt), oz: 0, name: '', end: 'none', neat: Math.round(neat * 100) / 100 }); water.sure = owed(daily.day, daily.casts, daily.left); log.daily = daily; store(log); ui.casts(daily); }
     go('retrieve');
@@ -291,13 +290,13 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
       else if (water.home) { ui.far(0); water.lift(); ready(); }
     } else if (mode === 'fight') {
       const f = water.fight; f.lean = input.lean; water.update(dt, { wind, twitch: false, from });
-      const fish = f.fish; s.follow = { x: fish.x, y: 0, z: fish.z }; s.zoom = f.mood === 'thrash' ? 1 : .7; s.lean = input.lean; s.lift = .1 + f.tension / f.limit * .12; s.slack = f.tension < .3 ? .4 : 0; s.bend = clamp(.1 + f.tension / f.limit * .9);
+      const fish = f.fish; s.follow = { x: fish.x, y: 0, z: fish.z }; s.zoom = f.mood === 'thrash' ? 1 : .7; s.lean = input.lean; s.lift = .1 + f.tension / f.limit * .12; s.slack = Math.max(f.tension < .3 ? .4 : 0, f.loose * .5); s.bend = clamp(.1 + f.tension / f.limit * .9);
       if (f.mood !== 'thrash') s.mark = { x: fish.x, z: fish.z, a: .55, warm: 0 };
-      ui.tension(f.gauge, f.stamina, f.green, RIG.hot, wind > .4); ui.fishOut(Math.max(1, feet(f.dist))); sound.drag(f.giving ? clamp((f.tension / f.limit - .55) * 2.2, .15, 1) : 0);
+      ui.level(input.level); ui.tension(f.gauge, f.stamina, f.green, RIG.hot, wind > .1); ui.fishOut(Math.max(1, feet(f.dist))); sound.drag(f.giving ? clamp((f.tension / f.limit - .55) * 2.2, .15, 1) : 0);
       if ((wake += dt * (.5 + fish.speed)) > .5) { wake = 0; if (fish.y < 1) scenery.ripple(fish.x, fish.z, clamp(.7 - fish.y * .6, .1, .7)); }
       // the arrows stay until the run has straightened out, so that they do not flicker
       needs = f.mood === 'run' && Math.abs(f.side) > (needs ? .2 : .4) ? -Math.sign(f.side) : 0; { const stuck = !needs && f.snagged; ui.lean(stuck ? 'both' : needs, stuck ? Math.abs(input.lean) > .3 : needs * input.lean > .3, undefined, !stuck && f.heed < -.6); }
-      if ((hud += dt) > .25) { hud = 0; const word = f.mood === 'thrash' ? GAME.ease : f.snagged ? GAME.leanOut : f.tension < .25 && f.dist > 3 ? GAME.slackLine : f.tension > f.limit * .8 ? GAME.tooHard : f.mood === 'run' && f.over > .15 && wind > .5 ? GAME.stop : lesson.on && Math.abs(f.side || 0) > .45 && f.mood === 'run' ? (f.side > 0 ? GAME.leanLeft : GAME.leanRight) : f.giving ? GAME.letRun : f.mood === 'rest' ? GAME.windNow : ''; if (!lesson.on) ui.coach(word === GAME.leanOut ? '' : word);
+      if ((hud += dt) > .25) { hud = 0; const word = f.loose > .6 ? GAME.slackLine : f.mood === 'thrash' ? GAME.ease : f.snagged ? GAME.leanOut : f.tension > f.limit * .8 ? GAME.tooHard : f.mood === 'run' && f.over > .15 && f.push ? GAME.stop : lesson.on && Math.abs(f.side || 0) > .45 && f.mood === 'run' ? (f.side > 0 ? GAME.leanLeft : GAME.leanRight) : f.giving ? GAME.letRun : f.mood === 'rest' ? GAME.windNow : ''; if (!lesson.on) ui.coach(word === GAME.leanOut ? '' : word);
         lesson.fight(f, input.lean, word === GAME.ease || word === GAME.tooHard || word === GAME.letRun || word === GAME.stop ? 'stop' : word === GAME.leanLeft ? 'left' : word === GAME.leanRight ? 'right' : word === GAME.leanOut ? 'snag' : ''); }
       if (lesson.on && f.result) lesson.fight(f, 0, '');
       if (f.result) lost(f.result); else if (f.canLand) { land(); s.lure = { x: fish.x, y: 0, z: fish.z, h: 0, speed: 0 }; }

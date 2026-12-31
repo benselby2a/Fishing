@@ -23,10 +23,10 @@ const inWater = (o, what) => assert(Number.isFinite(o.x + o.z + o.y) && clear(o.
 // one step of somebody who knows how to play a fish, a third of a second behind what happens
 function playing(F, mem, skill) {
   if (skill === 'mad') return 1.7;
-  mem.push({ T: F.tension, mood: F.mood, side: F.side, giving: F.giving }); const s = mem.length > 7 ? mem.shift() : mem[0];
+  mem.push({ T: F.tension, mood: F.mood, side: F.side, giving: F.giving, hot: F.gauge > F.green }); const s = mem.length > 7 ? mem.shift() : mem[0];
   F.lean = skill !== 'straight' && Math.abs(s.side) > .3 ? -Math.sign(s.side) : 0;
-  if (s.mood === 'thrash') return s.T < 1 ? .6 : 0;
-  return s.giving ? 0 : s.T < .6 ? 1.8 : s.T < 5.5 ? 1.2 : .4;
+  if (s.mood === 'thrash') return .4;        // gently, and never stopping, or it slips the hook
+  return s.giving || s.hot ? .4 : s.T < .6 ? 1.8 : s.T < 5.5 ? 1.2 : .4;
 }
 const STYLE = {        // speed, seconds of winding, seconds of pause, seconds between twitches
   shad: [.85, 3.5, .8, 6],  surface: [.6, 3, 1, 1], minnow: [.85, 3.5, .8, 9], metal: [1.35, 4, .8, 9], soft: [.5, 3, 1, 1.4], steady: [.8, 99, 0, 99],

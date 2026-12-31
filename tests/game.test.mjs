@@ -12,7 +12,7 @@ const view = { surface: (f, broke) => broke(f.x, f.z, true), me, tip: { x: 0, y:
   from: () => ({ x: me.x - Math.sin(me.yaw) * 2.4, z: me.z - Math.cos(me.yaw) * 2.4 }) };
 let shown, result; const input = { ...bag(), aim: { x: 0, y: 0 }, wind: 0, crank: 0, lean: 0, tilt: 0, power: null, setMode: noop, askMotion: noop };
 const ui = { ...bag(), menu: { show: o => { shown = o; }, hide() {}, result: o => { result = o; }, fresh() {}, place() {}, redraw() {}, askName() {}, scores() {} }, showCatch: c => calls.push(c) };
-for (const k of ['coach', 'teach', 'teachLine', 'teachTwitch', 'teachAim', 'lean', 'here', 'throwTo', 'message', 'setMode', 'tension', 'interest', 'power', 'ringLabel', 'setLure', 'showLures', 'showTips', 'showSpots', 'showLog', 'setSound', 'closePanel', 'casts', 'snag', 'far', 'fishOut', 'showPause']) ui[k] = noop;
+for (const k of ['coach', 'teach', 'teachLine', 'teachTwitch', 'teachAim', 'lean', 'here', 'throwTo', 'message', 'setMode', 'tension', 'interest', 'power', 'ringLabel', 'setLure', 'showLures', 'showTips', 'showSpots', 'showLog', 'setSound', 'closePanel', 'casts', 'snag', 'far', 'fishOut', 'showPause', 'level']) ui[k] = noop;
 let hushed = null; const sound = { start: noop, setTime: noop, play: noop, reel: noop, drag: noop, mute: noop, hush: h => { hushed = h; } }, scenery = { setTime: noop, ripple: noop, splash: noop };
 const g = createGame({ view, input, ui, sound, scenery, camera: {} });
 let t = 0; const step = () => { g.update(1 / 30, t += 1 / 30); while (later.length) later.shift()(); };
@@ -41,7 +41,7 @@ for (let i = 0; i < 30 * 60 * 40 && caught < 4; i++) {
     g.aim({ yaw: Math.atan2(-(l.x - me.x), -(l.z - me.z)), dist: Math.hypot(l.x - me.x, l.z - me.z) + 2 }); input.fire('flick', { power: .5 }); }
   if (m === 'retrieve') { input.wind = 1.3; if (w.lure?.caught) input.fire('twitch', w.lure.side); }
   if (m === 'strike' && w.bite.t > .4) input.fire('strike');
-  if (m === 'fight') { const f = w.fight; input.wind = f.mood === 'thrash' || f.tension > 6 ? 0 : 2; input.lean = f.snagged || f.side > .4 ? -1 : f.side < -.4 ? 1 : 0; }
+  if (m === 'fight') { const f = w.fight; input.wind = f.mood === 'thrash' || f.tension > 6 ? .6 : 2; input.lean = f.snagged || f.side > .4 ? -1 : f.side < -.4 ? 1 : 0; }
   if (m === 'catch') { caught++; ui.fire('release'); assert.equal(g.mode, 'release'); }
   if (m === 'lost') lost++;
   step();

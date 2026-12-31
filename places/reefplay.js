@@ -67,11 +67,11 @@ export function playReef({ stage, scene, camera, panel, sound, tackle, time, got
       if (l && !F) { const a = l.advice; panel.ui.interest(g.interest, a, W.tell[a]); panel.ui.snag(l.stuck ? 'both' : 0); chart.show({ from, x: l.x, z: l.z, y: l.y, cast: castAt, best: bed => g.band(bed) }, dt); { const in_ = HOME + TIP; panel.ui.far(near = aiming.feet(Math.max(0, far - in_) * castAt / Math.max(1, castAt - in_))); } } else chart.show(null);
       if (F && !F.result) {
         const need = F.side && F.mood !== 'rest' ? -Math.sign(F.right) : 0, dive = F.mood === 'dive', k = F.scale ??= Math.max(12, near) / Math.max(6, aiming.feet(F.hookedAt - LINE.net)), ft = fx.landing ? (fx.out && Math.max(1, aiming.feet(fx.out))) : Math.max(1, Math.round(aiming.feet(Math.max(0, F.dist - LINE.net)) * k));      // it starts from what the lure read, and only ever means how far out
-        panel.ui.lean(need, need * turn > .3, undefined, F.heed < -.6); if (!fx.landing) panel.ui.tension(F.gauge, F.stamina, F.safe, HOT, turns > .4);
+        panel.ui.lean(need, need * turn > .3, undefined, F.heed < -.6); if (!fx.landing) { panel.ui.level(panel.input.level); panel.ui.tension(F.gauge, F.stamina, F.safe, HOT, turns > .15); }
         panel.ui.fishOut(ft);
-        panel.ui.coach(F.warn > 0 ? dive ? W.about : W.off_ : dive ? F.off < .8 ? W.low : '' : F.mood === 'thrash' ? GAME.ease : F.mood === 'run' ? need ? '' : GAME.letRun : fx.landing ? '' : F.tension > LINE.limit * .8 ? GAME.tooHard : F.tension < .8 && F.t > 1 ? GAME.slackLine : GAME.windNow);
+        panel.ui.coach(F.loose > .6 && !fx.landing ? GAME.slackLine : F.warn > 0 ? dive ? W.about : W.off_ : dive ? F.off < .8 ? W.low : '' : F.mood === 'thrash' ? GAME.ease : F.mood === 'run' ? need ? '' : GAME.letRun : fx.landing ? '' : F.tension > LINE.limit * .8 ? GAME.tooHard : GAME.windNow);
       }
-      return { wet: !!at && !fly && !hung && !F?.result, pull: F && !F.result ? F.tension / LINE.limit : 0, kick: fx.kick, yaw: YOU.yaw - (g.ready ? aim : away), pitch, zoom: hung ? 0 : aiming.zoom(g.ready ? aiming.at.d : far) * .8, bend, crank, lift: hung ? 1.15 : 0, lean, swing, slack: l || F || g.bite ? 0 : .2, target, giving: !!F?.giving, shake: F?.mood === 'dive' && !F.warn ? .5 : 0 };
+      return { wet: !!at && !fly && !hung && !F?.result, pull: F && !F.result ? F.tension / LINE.limit : 0, kick: fx.kick, yaw: YOU.yaw - (g.ready ? aim : away), pitch, zoom: hung ? 0 : aiming.zoom(g.ready ? aiming.at.d : far) * .8, bend, crank, lift: hung ? 1.15 : 0, lean, swing, slack: F && !fx.landing ? F.loose * .5 : l || F || g.bite ? 0 : .2, target, giving: !!F?.giving, shake: F?.mood === 'dive' && !F.warn ? .5 : 0 };
     },
     score: () => g.caught.reduce((a, f) => a + f.w, 0), get over() { return g.over && !g.fight; },
   };
