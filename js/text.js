@@ -1,7 +1,7 @@
 // Every word the player reads in the interface. British, dry, brief. No emoji.
 export const T = {
   name: 'Christmas Fish Challenge',
-  strap: 'Bass, pollack and pike',
+  strap: 'Bass, pollack, pike and mullet',
   times: [
     { id: 'dawn', name: 'Dawn', tide: 'A good flood, running east' },
     { id: 'midday', name: 'Midday', tide: 'Nearly slack. Gentle, and a bit slow' },

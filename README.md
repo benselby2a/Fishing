@@ -1,6 +1,6 @@
 # Christmas Fish Challenge
 
-First-person bass fishing on the Menai Strait, in winter. For phones and computers, in the browser.
+First-person lure fishing in winter: bass on the Menai Strait, pollack off Guernsey, pike in Norfolk and mullet in Lymington harbour. For phones and computers, in the browser.
 
 - Play it: https://benselby2a.github.io/Fishing/ (`index.html`, served as it is; there is no build step)
 - How it works: `DESIGN.md`

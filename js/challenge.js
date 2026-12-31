@@ -5,14 +5,16 @@ import { CASTS, dayOf, hash, skyOn, swimOf } from './daily.js';
 import { OPEN, HOME } from './scenarios.js'; import { swimAt } from './swims.js'; import { RATINGS } from '../places/ratings.js';
 export { dayOf };
 // the first day it moved. Every day before was at the Menai Strait
-export const FROM = '2026-12-26', PLACES = OPEN.map(s => s.id), FIRST = ['reef', 'broads', 'menai'], ALL = FIRST.length;
-const number = day => Math.floor((Date.parse(day) - Date.parse(FROM)) / 864e5); export const dayAfter = (day, n = 1) => dayOf(Date.parse(day) + n * 864e5);
-// every so many days go round all the places. A place added to the list changes which place every day is at, days gone by too, so give it a day to start from.
-// They go in an order of their own; and never the same place two days running
-const order = block => { if (!block) return FIRST; const r = mulberry(hash('round ' + block)), l = [...FIRST]; for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; };
+export const FROM = '2026-12-26', PLACES = OPEN.map(s => s.id);
+const DAY = 864e5, number = (day, from) => Math.floor((Date.parse(day) - Date.parse(from)) / DAY); export const dayAfter = (day, n = 1) => dayOf(Date.parse(day) + n * DAY);
+// every so many days go round all the places. A place added would change which place every day is at, days gone by too: so it starts a new line here, from the day it joins, with the first round's order.
+// Start one as a round ends, and not with the place of the day before
+export const TOURS = [{ from: FROM, first: ['reef', 'broads', 'menai'] }, { from: '2027-01-01', first: ['lymington', 'reef', 'menai', 'broads'] }];
+// they go in an order of their own; and never the same place two days running
+const order = (t, block) => { if (!block) return t.first; const r = mulberry(hash((t === TOURS[0] ? 'round ' : `${t.from} round `) + block)), l = [...t.first]; for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; };
 // the last of a round is never moved, so each round can look back at the one before without going further
-const round = block => { const l = [...order(block)]; if (block && l[0] === order(block - 1)[ALL - 1]) [l[0], l[1]] = [l[1], l[0]]; return l; };
-export const placeOf = day => { const n = number(day); return n >= 0 ? round(Math.floor(n / ALL))[n % ALL] : HOME; };
+const round = (t, block) => { const l = [...order(t, block)]; if (block && l[0] === order(t, block - 1).at(-1)) [l[0], l[1]] = [l[1], l[0]]; return l; };
+export const placeOf = day => { const t = TOURS.findLast(t => number(day, t.from) >= 0); if (!t) return HOME; const n = number(day, t.from), all = t.first.length; return round(t, Math.floor(n / all))[n % all]; };
 export function challengeOf(day = dayOf()) {
   const place = placeOf(day); if (place === HOME) return { ...swimOf(day), place };
   const seed = hash(`${place} ${day}`), r = mulberry(seed), { time, weather } = skyOn(day, ['dawn', 'midday', 'evening'][Math.floor(r() * 3)], r);

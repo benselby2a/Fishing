@@ -35,7 +35,7 @@ async function fetchOne(src) {
   }
 }
 const pic = src => (got[src] ||= fetchOne(src).catch(() => { delete got[src]; return null; }));      // given up: the next look at the page starts afresh
-export function fetchPics() { for (const f of [...FAMOUS, ...PIKES, ...REEF_LEGENDS, ...(OPEN.some(s => s.id === 'lymington') ? MULLETS : [])]) pic(picOf(f.name)); }
+export function fetchPics() { for (const f of [...FAMOUS, ...PIKES, ...REEF_LEGENDS, ...MULLETS]) pic(picOf(f.name)); }
 // puts them in their cases on the page, each as it is ready
 export function hangPics(root) { for (const box of root.querySelectorAll('[data-pic]')) pic(box.dataset.pic).then(img => { if (img && box.isConnected) box.replaceChildren(img); else if (box.isConnected) box.textContent = M.noPic; }); }
 
