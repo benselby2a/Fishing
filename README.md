@@ -8,4 +8,4 @@ First-person bass fishing on the Menai Strait, in winter. For phones and compute
 - Before each commit: `node tools/stamp.mjs`, so that phones notice the new version
 - The high scores' server, and how to set it up: `server/README.md`
 
-St Martin’s Point is modelled on EU-DEM heights (produced using Copernicus data and information funded by the European Union) and map positions © OpenStreetMap contributors.
+St Martin’s Point is modelled on EU-DEM heights (produced using Copernicus data and information funded by the European Union) and map positions © OpenStreetMap contributors. Lymington harbour is built on the same two: map data © OpenStreetMap contributors, under the Open Database Licence.

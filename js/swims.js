@@ -13,6 +13,10 @@ export const SWIMS = {
     { id: 'dyke', name: 'Reedy Dyke', short: 'Dyke', about: 'A narrow channel with reeds down both sides. Mind your aim.' },
     { id: 'boathouse', name: 'Boathouse Bay', short: 'Boathouse', about: 'A small, sheltered bay full of old lilies.' },
   ],
+  lymington: [
+    { id: 'quay', soon: true, name: 'Town Quay', short: 'Town Quay', about: 'Off the pontoon, looking back at the Ship Inn. Mind the ropes.' },
+    { id: 'outlet', soon: true, name: 'The Outlet', short: 'Outlet', about: 'Where the river comes under the road. Let the current carry it.' },
+  ],
 };
 export const swimsAt = place => (SWIMS[place] || []).filter(s => !s.soon);
 export const swimAt = (place, id) => SWIMS[place]?.find(s => s.id === id) || SWIMS[place]?.[0];
