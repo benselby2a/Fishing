@@ -3,9 +3,10 @@
 Built so far: Menai Strait (bass), St Martin's Point, Guernsey (pollack), Norfolk Broads (pike), Off Falmouth (bluefin tuna, unfinished and hidden).
 
 ## Next, in this order (the user, 31 December 2026)
+Chesil Beach is dropped. Its scenery (`places/chesilview.js`) is spare.
+
 1. **Lymington harbour: mullet.** Agreed.
 2. **Off Falmouth: bluefin tuna.** Part-built and hidden. Waiting for the user's answers: may steering, Lift, the brake and the fastest time go, for casting, winding, leaning and three casts by weight, as on the Menai; and is the legends' theme *Poldark* or *Doc Martin*.
-3. **Chesil Beach.** Only the scenery is started. Suggested, not agreed: cod, timed ashore on a wave, with *Dad's Army* for the legends.
 
 ### Lymington harbour, Hampshire
 - **Playing:** grey mullet, 2 to 8 lb, among the moored yachts. You see the shoal, and it scares easily: cast softly past it and wind through without a splash. Too hard a cast scatters it, so the force of the cast matters here for the first time. Hooked, they run for the mooring ropes, which work as the Menai's rocks do. All else is as on the Menai.
@@ -13,7 +14,8 @@ Built so far: Menai Strait (bass), St Martin's Point, Guernsey (pollack), Norfol
 - **Novice:** a small one from a settled shoal. **Skilled:** soft, exact casts to the big ones at the edge, and none wasted on the wash.
 - **Scenery:** Town Quay with Christmas lights in the rigging, masts, saltmarsh, the Isle of Wight beyond.
 - **Reuses:** the casting force, line, fight, mat and boats' shapes. **New:** the harbour, yachts and ropes, the ferry and its wash, the mullet and how a shoal scares.
-- **Still to ask:** where exactly you stand; the legends' theme (*Howards' Way*, or famous sailors and pirates); three lures (small spinners, tipped with worm, are the nearest true method); when it joins the daily challenge; a photo.
+- **Legends:** *Dad's Army*. Suggested, for the user to approve: Captain Mainwaring, Sergeant Wilson, Corporal Jones, Private Frazer, Private Walker, Private Godfrey, Private Pike, Warden Hodges.
+- **Still to ask:** where exactly you stand; three lures (small spinners, tipped with worm, are the nearest true method); when it joins the daily challenge; a photo.
 - **To check first:** the fish, their season (mainly summer) and any local fishing rules. All of this is from memory so far.
 
 ## What earns a place
