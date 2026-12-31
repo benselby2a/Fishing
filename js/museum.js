@@ -1,6 +1,6 @@
-// The museum in the logbook: the famous bass, pike and pollack in their glass cases, each with a label. The pictures are made by tools/legends.mjs. No three.js here
+// The museum in the logbook: the famous bass, pike, pollack and mullet in their glass cases, each with a label. The pictures are made by tools/legends.mjs. No three.js here
 import { FAMOUS, lengthOf } from './bass.js';
-import { PIKES } from '../places/pikelegends.js'; import { REEF_LEGENDS } from '../places/reeflegends.js';
+import { PIKES } from '../places/pikelegends.js'; import { REEF_LEGENDS } from '../places/reeflegends.js'; import { MULLETS } from '../places/mulletlegends.js';
 import { MUSEUM as M } from './museumtext.js';
 import { T } from './text.js';
 import { HOME, OPEN } from './scenarios.js';
@@ -15,9 +15,10 @@ export const picOf = name => `pics/${name.toLowerCase().replace(/ /g, '-')}.webp
 // known: { name: how many times you have landed it }
 export const legends = (known = {}) => [...FAMOUS].sort((a, b) => a.w - b.w).map(f => ({ name: f.name, pic: picOf(f.name), weight: M.about(Math.round(f.w)), age: M.years(ageOf(lengthOf(f.w))), haunt: M.haunts[f.area], weak: T.lureNames[f.likes], when: M.when[f.likes], about: M.profiles[f.name], had: known[f.name] || 0 }));
 
-export const pikeAge = lb => Math.round(2 + lb * .42), pollackAge = lb => Math.round(3 + lb * .5);
+export const pikeAge = lb => Math.round(2 + lb * .42), pollackAge = lb => Math.round(3 + lb * .5), mulletAge = lb => Math.round(4 + lb * 2);
 export const pikes = (known = {}) => PIKES.map(p => ({ name: p.name, pic: picOf(p.name), weight: M.about(Math.round(p.w)), age: M.years(pikeAge(p.w)), haunt: M.pikeHaunts[p.haunt], weak: M.beats[p.beat], about: M.profiles[p.name], had: [p.name, ...p.was].reduce((a, n) => a + (known[n] || 0), 0) }));
 export const reefs = (known = {}) => REEF_LEGENDS.map(p => ({ name: p.name, pic: picOf(p.name), weight: M.about(Math.round(p.w)), age: M.years(pollackAge(p.w)), haunt: M.reefHaunts[p.haunt], weak: M.paces[p.likes], about: M.profiles[p.name], had: known[p.name] || 0 }));
+export const harbour = (known = {}) => MULLETS.map(p => ({ name: p.name, pic: picOf(p.name), weight: M.about(Math.round(p.w)), age: M.years(mulletAge(p.w)), haunt: M.harbourHaunts[p.haunt], weak: M.ways[p.likes], about: M.profiles[p.name], had: known[p.name] || 0 }));
 
 // all the pictures at once, as soon as the logbook is open, so that they are there when the museum is. Each is fetched with a time limit, as on a phone that has been away a request can hang for good without ever
 // failing, and asked for again, a little later each time. It goes on the page once it is ready to paint: an iPhone may never get round to one that finishes loading inside a panel that scrolls
@@ -34,7 +35,7 @@ async function fetchOne(src) {
   }
 }
 const pic = src => (got[src] ||= fetchOne(src).catch(() => { delete got[src]; return null; }));      // given up: the next look at the page starts afresh
-export function fetchPics() { for (const f of [...FAMOUS, ...PIKES, ...REEF_LEGENDS]) pic(picOf(f.name)); }
+export function fetchPics() { for (const f of [...FAMOUS, ...PIKES, ...REEF_LEGENDS, ...(OPEN.some(s => s.id === 'lymington') ? MULLETS : [])]) pic(picOf(f.name)); }
 // puts them in their cases on the page, each as it is ready
 export function hangPics(root) { for (const box of root.querySelectorAll('[data-pic]')) pic(box.dataset.pic).then(img => { if (img && box.isConnected) box.replaceChildren(img); else if (box.isConnected) box.textContent = M.noPic; }); }
 
@@ -47,6 +48,7 @@ export function museumPage(known, area = HOME) {
     menai: () => `<h3>${M.strait}</h3><p class="intro">${M.legendsMore}</p>${cases(legends(known), ['weight', 'age', 'haunt', 'weak', 'when'])}`,
     broads: () => `<h3>${M.broads}</h3><p class="intro">${M.broadsMore}</p>${cases(pikes(known), ['weight', 'age', 'haunt', 'weak'])}`,
     reef: () => `<h3>${M.guernsey}</h3><p class="intro">${M.guernseyMore}</p>${cases(reefs(known), ['weight', 'age', 'haunt', 'weak'])}`,
+    lymington: () => `<h3>${M.harbour}</h3><p class="intro">${M.harbourMore}</p>${cases(harbour(known), ['weight', 'age', 'haunt', 'weak'])}`,
   };
   return `<p class="intro">${M.intro}</p><div class="order" role="group" aria-label="${M.regions}">${OPEN.map(s => `<button data-region="${s.id}" aria-pressed="${s.id === area}">${T.menu.areaNames[s.id]}</button>`).join('')}</div>${rooms[area]()}
     <button class="how" data-log>${M.back}</button>`;

@@ -204,3 +204,4 @@ export const REEF_PROPS = {
   'Uncle Albert': { wear: (b, f) => { const F = form(b, f); return all(sailorCap(F), beard(F, 0xf4f4f0, { long: .105, from: .045, to: .245, tipS: .14, high: .30, n: 6500, thick: .0016, spread: .08, keep: .5 })); } },
   'Del Boy': { make: () => all(at(van(), -.655, 0, -.02, .20, 1.06), at(cocktail(), .37, 0, .07, 0, .92)), wear: (b, f) => flatCap(form(b, f)) },
 };
+export { all, at, ball, band, disc, feltHat, form, glassy, hairs, outline, perch, printed, rest, ring, rounded, slab, specs, steel, china, wool, words };       // for legendprops3.mjs

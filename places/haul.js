@@ -10,9 +10,9 @@ import { createFish } from './fishes.js';
 import { fishCard } from './haulcard.js';
 const LONG = { w: 1.5, long: 1.38, nose: -.69, bass: false };
 // where the mat goes, and which way up it you look: on the boat's deck, or across the planks of the staging. In the boat's own frame, or the world's
-const MATS = { reef: R => ({ x: -.10, z: -.42, h: R.DECK + .013, yaw: -Math.PI / 2 }), broads: R => ({ x: 0, z: R.YOU.z - .15, h: R.DECK + .016, yaw: Math.PI }) };
+const MATS = { reef: R => ({ x: -.10, z: -.42, h: R.DECK + .013, yaw: -Math.PI / 2 }), broads: R => ({ x: 0, z: R.YOU.z - .15, h: R.DECK + .016, yaw: Math.PI }), lymington: R => ({ x: 0, z: R.YOU.z - .15, h: R.DECK + .02, yaw: Math.PI }) };
 // how the hat sits, in lengths of the fish: hat.js
-const HATS = { pike: { at: .295, size: .84, rise: -.026 }, pollack: { at: .335, size: .94, rise: -.020 } };
+const HATS = { pike: { at: .295, size: .84, rise: -.026 }, pollack: { at: .335, size: .94, rise: -.020 }, mullet: { at: .335, size: .94, rise: -.020 } };
 export function createHaul({ stage, scene, camera, renderer, panel, tackle, sound, name, R, daily }) {
   const { ui } = panel, home = stage.place.boat || scene, m = MATS[name]?.(R); let mat = null, contact = null, under = null, now = null;
   const card = createPostcard((w, h) => { now.model.update(.016, { speed: 0, limp: 1 }); now.hat.move(); return photograph(renderer, scene, camera, seen(), w, h, tackle, false); });

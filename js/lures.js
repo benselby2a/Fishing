@@ -1,14 +1,15 @@
-// The five lures, close up. Nose along +x, true size (12 to 15 cm). Each moves as its real one does.
+// The five lures, close up (and in smalllures.js three little ones, for mullet). Nose along +x, true size (12 to 15 cm). Each moves as its real one does.
 import * as THREE from '../lib/three.module.min.js';
 import { murk } from './murk.js';
 import { clamp, lerp, mulberry, smooth } from './strait.js';
+import { jig, spinner } from './smalllures.js';
 import { BUMP, CLIMB, canvasTexture, extend, join, normalTexture, Parts, partsMaterial, place, sheet, tube, V } from './modelkit.js';
 
-const STEEL = { color: 0x9aa0a4, rough: .22, metal: 1 }, DARK = { color: 0x4a4d50, rough: .28, metal: 1 };
-const ring = (parts, r, wire, look, m) => parts.add(new THREE.TorusGeometry(r, wire, 6, 18), look, m);
+export const STEEL = { color: 0x9aa0a4, rough: .22, metal: 1 }, DARK = { color: 0x4a4d50, rough: .28, metal: 1 };
+export const ring = (parts, r, wire, look, m) => parts.add(new THREE.TorusGeometry(r, wire, 6, 18), look, m);
 // one bend of a hook, eye at the origin, hanging down -y, point turning towards +x. size: shank length
 const bendOf = (size, gap) => { const pts = [[0, 0, 0], [0, -size * .3, 0], [0, -size * .62, 0]], r = gap / 2; for (let i = 1; i <= 7; i++) { const a = Math.PI * i / 7; pts.push([r - r * Math.cos(a), -size * .66 - r * 1.05 * Math.sin(a), 0]); } pts.push([gap * 1.02, -size * .52, 0], [gap * .97, -size * .36, 0]); return pts; };
-function hook(parts, at, { size = .022, gap = .0088, wire = .00062, arms = 3, feather = false } = {}, look = DARK) {
+export function hook(parts, at, { size = .022, gap = .0088, wire = .00062, arms = 3, feather = false } = {}, look = DARK) {
   const m = at instanceof THREE.Matrix4 ? at : place(...at);
   for (let k = 0; k < arms; k++) {
     const turn = m.clone().multiply(place(0, 0, 0, 0, k * Math.PI * 2 / arms + .5, 0));
@@ -23,20 +24,20 @@ function hook(parts, at, { size = .022, gap = .0088, wire = .00062, arms = 3, fe
 const split = (parts, x, y, z = 0, r = .0026, turn = 0) => { ring(parts, r, .00036, STEEL, place(x, y, z, 0, turn, 0)); ring(parts, r, .00036, STEEL, place(x, y, z + .0006, 0, turn, .8)); };
 // eyes with depth: a printed disc under a clear dome is close enough to one glossy dome
 const eyeLook = r => (x, y, z) => { const q = Math.hypot(x, y) / r, a = Math.atan2(y, x), c = new THREE.Color(q < .47 ? 0x030404 : q < .55 ? 0xc98a1e : q < .86 ? 0xa8924e : 0x101211); return q > .5 && q < .86 ? c.multiplyScalar(1.05 - .6 * smooth(.6, .88, q) + .16 * Math.sin(a * 13 + q * 9)) : c; };
-function eyes(parts, x, y, z, r, tilt = 0) { for (const s of [1, -1]) parts.add(sheet(28, 16, (u, v) => { const a = -u * Math.PI * 2, q = r * v; return [q * Math.cos(a), q * Math.sin(a), r * .42 * Math.sqrt(1 - v * v * .98)]; }), { color: eyeLook(r), rough: .05 }, place(x, y, s * z, s < 0 ? Math.PI : 0, s * tilt * (s < 0 ? -1 : 1), 0)); }
+export function eyes(parts, x, y, z, r, tilt = 0) { for (const s of [1, -1]) parts.add(sheet(28, 16, (u, v) => { const a = -u * Math.PI * 2, q = r * v; return [q * Math.cos(a), q * Math.sin(a), r * .42 * Math.sqrt(1 - v * v * .98)]; }), { color: eyeLook(r), rough: .05 }, place(x, y, s * z, s < 0 ? Math.PI : 0, s * tilt * (s < 0 ? -1 : 1), 0)); }
 
 // a hard lure's shell. shape(t) -> [mid height, half height, half width]; paint(ctx, w, h): left to right is nose to tail, top is the back
-function shell(L, shape, nu = 44, nv = 26) {
+export function shell(L, shape, nu = 44, nv = 26) {
   return sheet(nu, nv, (u, v) => { const t = clamp(.5 - .5 * Math.cos(Math.PI * u), .0004, .9996), [y, h, w] = shape(t), a = v * Math.PI * 2; return [L * (.5 - t), y + h * Math.cos(a), w * Math.sin(a)]; },
     { uv: (u, v) => [.5 - .5 * Math.cos(Math.PI * u), .5 + .5 * Math.cos(v * Math.PI * 2)] });
 }
-const fixOut = g => { const p = g.attributes.position, n = g.attributes.normal, i = Math.floor(p.count * .37); let s = 0; for (let k = 0; k < p.count; k += 7) s += n.getZ(k) * p.getZ(k); if (s < 0) { const a = g.index.array; for (let k = 0; k < a.length; k += 3) { const t = a[k]; a[k] = a[k + 1]; a[k + 1] = t; } for (let k = 0; k < n.count; k++) n.setXYZ(k, -n.getX(k), -n.getY(k), -n.getZ(k)); } return g; };
-const blend = (g, w, h, stops) => { const m = g.createLinearGradient(0, 0, 0, h); stops.forEach(([t, c]) => m.addColorStop(t, c)); g.fillStyle = m; g.fillRect(0, 0, w, h); };
+export const fixOut = g => { const p = g.attributes.position, n = g.attributes.normal, i = Math.floor(p.count * .37); let s = 0; for (let k = 0; k < p.count; k += 7) s += n.getZ(k) * p.getZ(k); if (s < 0) { const a = g.index.array; for (let k = 0; k < a.length; k += 3) { const t = a[k]; a[k] = a[k + 1]; a[k + 1] = t; } for (let k = 0; k < n.count; k++) n.setXYZ(k, -n.getX(k), -n.getY(k), -n.getZ(k)); } return g; };
+export const blend = (g, w, h, stops) => { const m = g.createLinearGradient(0, 0, 0, h); stops.forEach(([t, c]) => m.addColorStop(t, c)); g.fillStyle = m; g.fillRect(0, 0, w, h); };
 // a net of printed scales, fading out towards the belly
 function scales(g, w, h, y0, y1, size, dark, light) { let row = 0; for (let y = y0 * h; y < y1 * h; y += size * .5, row++) for (let x = (row & 1) * size * .5; x < w * .93; x += size) { if (x < w * .2) continue; const fade = 1 - (y / h - y0) / (y1 - y0);
   g.strokeStyle = `rgba(${dark},${.35 * fade})`; g.lineWidth = 1; g.beginPath(); g.arc(x, y, size * .52, -1.3, 1.3); g.stroke(); g.fillStyle = `rgba(${light},${.16 * fade})`; g.fill(); } }
 const gillMark = (g, x, h, c) => { g.strokeStyle = c; g.lineWidth = 3; g.beginPath(); g.ellipse(x - 26, h * .5, 30, h * .23, 0, -1.25, 1.25); g.stroke(); };
-const speck = (g, w, h, n, seed, fn) => { const r = mulberry(seed); for (let i = 0; i < n; i++) fn(r() * w, r() * h, r()); };
+export const speck = (g, w, h, n, seed, fn) => { const r = mulberry(seed); for (let i = 0; i < n; i++) fn(r() * w, r() * h, r()); };
 // moulded plastic under lacquer: scales pressed into it, and foil behind the paint whose facets each flash their own colour as the lure turns.
 // size: scales along and round; foil: how strong; flat: no scales
 const holo = (mat, { size = [58, 26], foil = 1, press = 1 } = {}) => extend(mat, 'holo' + [size, foil, press], s => {
@@ -58,7 +59,8 @@ const holo = (mat, { size = [58, 26], foil = 1, press = 1 } = {}) => extend(mat,
 });
 const lacquer = (map, o, h) => holo(murk(new THREE.MeshPhysicalMaterial({ map, roughness: .3, metalness: .35, clearcoat: 1, clearcoatRoughness: .04, ...o })), h);
 
-const MAKE = {
+// the small ones for mullet are made the first time one is wanted
+const MAKE = { spinner: () => spinner(false), gold: () => spinner(true), jig,
   surface() {      // a cigar that walks from side to side: mullet colours, feathered tail
     const L = .128, shape = t => { const r = .0098 * Math.pow(clamp(t / .30), .46) * (1 - .60 * smooth(.42, 1, t)) * Math.sqrt(clamp((1 - t) / .03)); return [-.0012 * Math.sin(t * Math.PI) + .0025 * smooth(.6, 1, t), r * 1.10, r]; };
     const map = canvasTexture(1024, 256, (g, w, h) => {

@@ -1,55 +1,6 @@
-// Playing the Broads: the rules in broads.js and pikefight.js, on the screen.
-import { HOT } from '../js/reel.js'; import * as THREE from '../lib/three.module.min.js';
-import { createLure } from '../js/lures.js';
-import { clamp, lerp } from '../js/strait.js';
-import { T } from '../js/text.js';
-import { GAME } from '../js/gametext.js';
-import { createEffects } from './effects.js';
-import { createAim } from './aim.js';
-import { createDepthChart } from '../js/depthchart.js';
-import { DECK, EIGHT, EYE, Broads, TIP, YOU, cover, depth, goodDepth, goodSpots, lengthOf, shore, wants, weightText } from './broads.js';
-import { createFish } from './fishes.js'; import { lineTo } from '../js/lip.js';
-import { PIKE } from './pikefight.js';
+// Playing the Broads: what is the Broads' own, for bankplay.js.
+import * as R from './broads.js';
+import { playWith } from './bankplay.js';
 import { WORDS } from './words.js';
-// a fish with a name is only ever 'a big one' until it is in the net, and so is any other over BIG lb, so that the clue doesn't give it away
-const W = WORDS.broads, BIG = 15, SHORT = 6, LONG = 38, PER_TURN = .62;          // metres of line for one turn of the handle, as in the main game
-export function playBroads({ stage, scene, camera, panel, sound, tackle, time, gotAway }) {
-  const aiming = createAim({ scene, camera, panel, sound, you: YOU, eye: DECK + EYE, near: SHORT, far: LONG, start: 16 }), over = p => { const s = shore(p.x, p.z); return s < 0 ? { bad: true, text: W.reedy } : { text: s < 1.6 ? W.besideReeds : '' }; };
-  const chart = createDepthChart(panel.ui.root.querySelector('.interest > div'), T.depth, { depth, cover }), from = { x: YOU.x, z: YOU.z + TIP }; let castAt = 10; const fx = createEffects({ stage, sound, panel, perTurn: PER_TURN });
-  let g, spots = null, aim = 0, crank = 0, lean = 0, swing = 0, bend = 0, away = 0, pitch = -.12, done = 0, fly = 0, held = 0, was = null; const target = new THREE.Vector3(), fish = new Map(); let lureId = 'surface', lure = null; const setLure = id => { if (lure && id === lureId) return; if (lure) scene.remove(lure.group); lureId = id; lure = createLure(id); lure.group.scale.setScalar(1.7); scene.add(lure.group); g?.use(id); }; setLure(lureId); const pike = f => { if (!fish.has(f.id)) { const p = createFish('pike', lengthOf(f.w), f.face || f.id + 1, f); scene.add(p.group); fish.set(f.id, p); } return fish.get(f.id); };
-  return {
-    setLure, start(seed, opts) { for (const p of fish.values()) { scene.remove(p.group); p.dispose(); } fish.clear(); g = new Broads(seed, { time, lure: lureId, ...opts }); aim = away = done = fly = held = 0; spots = null; fx.reset(); aiming.reset(); }, get rules() { return g; }, title: W,
-    update(dt, t) {
-      let F = g.fight, twitch = 0; const l = g.lure, turns = panel.wind, wind = turns * PER_TURN; if (fx.landing) panel.setMode('land'); else if (g.ready || F?.result) panel.setMode(F ? 'cast' : 'aim'); else panel.setMode(F ? 'fight' : g.bite ? 'strike' : fly ? 'cast' : 'retrieve');
-      if (g.ready) { const c = aiming.aiming(dt, t, spots ||= goodSpots(g), over); aim = aiming.at.a; pitch = aiming.pitch; if (c) { g.cast(c.bearing, c.d, c.neat); castAt = c.d; fly = .8; spots = null; fx.cast(c, aiming.word); } }
-      else { const tw = panel.hit('twitch'); if (tw && l) twitch = tw.way || -(l.way || 1); if (panel.hit('strike')) { const r = g.strike(); sound.play('strike'); if (r === 'hooked') fx.jolt(.6); if (r === 'early') panel.say(W.early); F = g.fight; } }
-      const turn = F ? panel.lean : 0; fx.step(dt, F); fly = Math.max(0, fly - dt); const pull = fx.landing || F?.canNet ? fx.draw(dt, F, { x: YOU.x, z: YOU.z + 1.1 }, () => F.finish('netted')) : 0; if (!fx.landing && (!fly || !l)) g.update(dt, { wind: F ? wind * 1.25 : wind, twitch: F ? 0 : twitch, lean: turn });
-      if (twitch) { held = .28 * twitch; sound.play('twitch', .5); } held *= Math.exp(-dt * 5); lean += ((F ? turn : clamp(held * 5, -1, 1)) - lean) * Math.min(1, dt * 9); crank += (pull || turns) * 6.283 * dt; sound.reel(fx.landing ? pull : turns); sound.drag(F?.giving ? .7 : 0); const back = g.ready ? panel.drawn : 0; swing += (back - swing) * Math.min(1, dt * (back ? 12 : 16));
-      for (const e of g.events.splice(0)) { const K = e.type; if (K === 'splash') { setTimeout(() => { stage.splash(e.x, e.z, .5); sound.play('splash', .5); }, 750); } else if (K === 'top') fx.top(e); else if (K === 'turn') panel.say(W.turn[e.how], 1); else if (K === 'left') panel.say(e.name ? W.by.left : W.left, W.why[e.why] || '', 3); else if ((e.name || e.w > BIG) && W.by[K]) panel.say(...(K === 'eight' ? W.by.eight(e.beat) : W.by[K]), 3); else if (K === 'over') { const n = F?.fish.name, got = e.why === 'netted', sub = got ? '' : gotAway?.(F.fish) || ''; if (!got) fx.jolt(.5); sound.play(e.why === 'netted' ? 'fanfare' : 'snap'); panel.say(e.why === 'netted' ? `${n || W.over.netted}: ${weightText(e.w)}` : W.over[e.why], sub, 4); done = e.why === 'netted' ? 1.3 : 3.2; } else if (K === 'twitch') { if (e.good) stage.ripple(g.lure?.x || 0, g.lure?.z || 0, .35); } else { if (W[K] && K !== 'run' && K !== 'jump' && K !== 'hit') panel.say(W[K]); if (K === 'hit') { fx.bite(); stage.splash(e.x, e.z, 1.3); sound.play('bigsplash'); } if (K === 'jump') { fx.jolt(.35); stage.splash(e.x, e.z, 1.5); sound.play('bigsplash'); } if (K === 'run') sound.play('splash', .4); } }
-      if (F?.result && (done -= dt) <= 0) g.finish();
-      // fish that can be seen: the one following, biting or hooked
-      const show = F ? F.fish : g.bite?.fish || g.eight?.fish || g.follower; for (const [id, p] of fish) p.group.visible = !!show && show.id === id; if (show) { const p = pike(show), out = F?.mood === 'thrash' ? Math.sin(clamp(F.since / 1.5) * Math.PI) : 0, toss = out * Math.sin(t * 16); p.group.visible = true; p.group.position.set(show.x, -Math.max(out ? .11 : .14, show.y * .55) + out * .02 * toss, show.z); p.group.rotation.set(.35 * toss, -show.h + .3 * toss, 0, 'YXZ'); if (out && Math.random() < dt * 12) stage.splash(show.x, show.z, .5); p.update(dt, { speed: show.speed + (out ? 2 : 0), turn: show.turn }); if (Math.random() < dt * (F ? 4 : 1.2)) stage.ripple(show.x, show.z, F ? .7 : .4); }
-      fx.rolling(dt, t, pike);
-      const at = F ? F.fish : g.bite?.fish || g.lure, tip = tackle.tip; if (at) { const k = fly && g.lure ? 1 - fly / .8 : 1; k < 1 ? target.set(lerp(tip.x, at.x, k), lerp(tip.y, 0, k) + 9 * k * (1 - k), lerp(tip.z, at.z, k)) : target.set(at.x, .02, at.z); } else target.set(tip.x, tip.y - .55, tip.z);
-      if (at && at === show) lineTo(pike(show), target);
-      // to a lure, the line runs straight to where it goes into the water, at the ring. Drawn on down to the lure, it would seem to drop in at your feet
-      lure.group.visible = !F && !g.bite; lure.group.position.copy(target); if (g.lure) lure.group.rotation.set(0, -g.lure.h, 0); else lure.group.rotation.set(0, .6, 1.4); lure.update(dt, { speed: g.lure?.speed || 0, action: g.lure?.action || 0, twitch: !!twitch, depth: 0 });
-      bend += ((fx.landing ? .55 : F && !F.result ? clamp(.12 + F.tension / PIKE.limit * .8) : g.bite ? .6 : l ? clamp(.05 + .06 * wind, 0, .2) + Math.abs(held) * .4 : .03) - bend) * Math.min(1, dt * 9);
-      // look towards what matters, and down when it is at your feet
-      if (at && !fly) { const dx = at.x - YOU.x, dz = at.z - YOU.z, d = Math.hypot(dx, dz), a = clamp(Math.atan2(-dx, Math.max(.8, dz)), -1.35, 1.35), near = d < 6; away += (a * (g.eight ? .25 : 1) - away) * Math.min(1, dt * 2.5); pitch += ((near ? lerp(-.66, -.2, clamp((d - 2) / 4)) : -.13) - pitch) * Math.min(1, dt * 3); if (!F && !g.eight) { aim = aiming.at.a = away; } aiming.pitch = pitch; } else { away = aim; if (!g.ready) pitch += (-.12 - pitch) * Math.min(1, dt * 3); }
-      if (!l || F) chart.show(null);
-      // the screen
-      const f = g.follower || g.eight?.fish, e = g.eight, far = at ? Math.hypot(at.x - YOU.x, at.z - YOU.z) : 0;
-      if (!g.ready) aiming.out(dt, t, at && !fly && far > 3.4 && F?.mood !== 'walk' ? { x: at.x, z: at.z, a: F ? .55 : .8, warm: !F && l ? fx.warm(f ? g.interest * 1.2 : 0) : 0 } : null);
-      const side = e?.side ? -e.side : 0, now = side && e.run > e.best[0] - EIGHT.lead; panel.ui.snag(now ? side : 0, true);
-      if (l && !F) { const a = l.advice; panel.ui.interest(g.interest, a, e ? W.sweep[now ? (side < 0 ? 'left' : 'right') : ''] : W.twitch[a]); chart.show({ from, x: l.x, z: l.z, y: l.y, cast: castAt, best: bed => goodDepth(bed, time) }, dt); panel.ui.far(aiming.feet(Math.max(0, far - EIGHT.from))); }
-      if (F && !F.result) {
-        const need = F.mood === 'run' && Math.abs(F.right || 0) > .3 ? -Math.sign(F.right) : 0; panel.ui.lean(need, need * turn > .3, undefined, F.heed < -.6);
-        if (!fx.landing) { panel.ui.level(panel.input.level); panel.ui.tension(F.gauge, F.stamina, F.safe, HOT, turns > .15); } { const ft = fx.landing ? fx.out && Math.max(1, aiming.feet(fx.out)) : Math.max(1, aiming.feet(F.dist)); panel.ui.fishOut(ft); }
-        panel.ui.coach(fx.landing ? '' : F.loose > .6 ? GAME.slackLine : F.mood === 'thrash' ? GAME.ease : F.tension > PIKE.limit * .8 ? GAME.tooHard : F.giving ? GAME.letRun : need ? '' : F.mood === 'sulk' ? GAME.windNow : '');
-      }
-      return { wet: !!at && !fly && !F?.result, pull: F && !F.result ? F.tension / PIKE.limit : 0, kick: fx.kick, yaw: YOU.yaw - (g.ready ? aim : away), pitch, zoom: aiming.zoom(g.ready ? aiming.at.d : far), bend, crank, lift: g.eight ? -.5 : 0, lean: g.eight ? clamp(-(g.eight && l ? (l.x - YOU.x) : 0)) : lean, swing, slack: F && !fx.landing ? F.loose * .5 : l || F || g.bite ? 0 : .2, target, giving: !!F?.giving, shake: F?.mood === 'sulk' ? .6 : 0 };
-    },
-    score: () => g.caught.reduce((a, w) => a + w, 0), get over() { return g.over && !g.fight; },
-  };
-}
+const W = WORDS.broads;
+export const playBroads = playWith({ R, W, kind: 'pike', first: 'surface', BIG: 15, SHORT: 6, LONG: 38, lure: 1.7, EIGHT: R.EIGHT, rules: (seed, o) => new R.Broads(seed, o), spots: R.goodSpots, over: p => { const s = R.shore(p.x, p.z); return s < 0 ? { bad: true, text: W.reedy } : { text: s < 1.6 ? W.besideReeds : '' }; } });

@@ -1,8 +1,8 @@
 // What may go on the high score board. The game cleans a name with this before sending; the server (server/) checks with the same file.
 import { SWIMS } from './swims.js'; import { SCENARIOS, HOME, kindsOf } from './scenarios.js';
 import { placeOf } from './challenge.js';
-import { FAMOUS } from './bass.js'; import { PIKES } from '../places/pikelegends.js'; import { REEF_LEGENDS } from '../places/reeflegends.js'; import { RATINGS } from '../places/ratings.js';
-const NAMED = { menai: FAMOUS, broads: PIKES, reef: REEF_LEGENDS };
+import { FAMOUS } from './bass.js'; import { PIKES } from '../places/pikelegends.js'; import { REEF_LEGENDS } from '../places/reeflegends.js'; import { MULLETS } from '../places/mulletlegends.js'; import { RATINGS } from '../places/ratings.js';
+const NAMED = { menai: FAMOUS, broads: PIKES, reef: REEF_LEGENDS, lymington: MULLETS };
 // a day is three casts, but it was up to eight until Christmas Day 2026, and phones may still have such days to send
 export const DAY_CASTS = 8, NAME_MAX = 14, MOST = SCENARIOS[0].most;
 const BAD = ['fuck', 'shit', 'cunt', 'nigg', 'bitch', 'whore', 'slut', 'twat', 'wank', 'paedo', 'rapist'];

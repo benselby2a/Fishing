@@ -1,6 +1,7 @@
 // node tests/places.test.mjs : what goes for every place away from the Menai Strait, Falmouth, and the daily challenge moving between them. (broads.test.mjs and reef.test.mjs have those two)
 import assert from 'node:assert/strict';
 import { Broads, EIGHT, depth as depthB, goodDepth, goodSpots, YOU as B, TIP, CASTS, lies, shore } from '../places/broads.js';
+import { Harbour, LURES as ofHarbour } from '../places/harbour.js';
 import { mulberry } from '../js/strait.js';
 import { Reef, TIP as TIP_ } from '../places/reef.js';
 import { Falmouth, TUNA } from '../places/falmouth.js';
@@ -50,7 +51,7 @@ assert(pointsOf('falmouth', 90) > pointsOf('falmouth', 100) && pointsOf('falmout
 { const a = new Falmouth(7, { fish: 400 }), b = new Falmouth(7, { fish: 400 }); a.rand(); a.hookup(a.pods[0]); b.hookup(b.pods[1]); for (let i = 0; i < 400; i++) { a.fight.update(DT, { wind: true }); b.fight.update(DT, { wind: true }); } assert.equal(a.fight.w, 400); assert.equal(a.fight.out, b.fight.out, 'the same fish for everybody'); }
 // ---- the bars on the lure lists away from the Menai Strait are true: nine in all, the challenge's lure the place's own, and each bar worth something in the rules
 { const { RATINGS, powerOf } = await import('../places/ratings.js'), { Reef, LURES: ofReef } = await import('../places/reef.js'), { Broads, LURES: ofBroads } = await import('../places/broads.js'), { WORDS } = await import('../places/words.js');
-  for (const [place, Rules, own] of [['reef', Reef, ofReef], ['broads', Broads, ofBroads]]) { const ids = Object.keys(RATINGS[place]); assert.deepEqual(ids, Object.keys(own)); assert.deepEqual(ids, WORDS[place].lures.map(l => l.id)); assert.deepEqual(powerOf(place, ids[0]), { draw: 1, window: 1, slip: 0, grip: 1 });
+  for (const [place, Rules, own] of [['reef', Reef, ofReef], ['broads', Broads, ofBroads], ['lymington', Harbour, ofHarbour]]) { const ids = Object.keys(RATINGS[place]); assert.deepEqual(ids, Object.keys(own)); assert.deepEqual(ids, WORDS[place].lures.map(l => l.id)); assert.deepEqual(powerOf(place, ids[0]), { draw: 1, window: 1, slip: 0, grip: 1 });
     const g = new Rules(3, {}), at = ids.map(id => { g.use(id); return { ...RATINGS[place][id], near: g.near, ...g.power, stars: RATINGS[place][id].draw }; }); for (const id of ids) assert.equal(Object.values(RATINGS[place][id]).reduce((a, b) => a + b), 9);
     for (const a of at) for (const b of at) { if (a.stars > b.stars) assert(a.near > b.near); if (a.set > b.set) assert(a.slip < b.slip && a.window > b.window); if (a.keep > b.keep) assert(a.grip > b.grip); } } }
 console.log('ok places');

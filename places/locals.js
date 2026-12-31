@@ -4,7 +4,7 @@ import { T } from '../js/text.js';
 import { MUSEUM } from '../js/museumtext.js';
 import { PIKES } from './pikelegends.js';
 import { goodSpots, depth as depthB, YOU as STAGING } from './broads.js';
-import { WORDS } from './words.js';
+import { WORDS } from './words.js'; import { MULLETS } from './mulletlegends.js'; import { depth as depthL } from './harbour.js';
 const FT = 3.281, side = a => a < -.3 ? 'left' : a > .3 ? 'right' : 'ahead';
 const place = (you, s, deep) => [WORDS.locals[side(Math.atan2(s.x - you.x, you.z - s.z))], Math.round(Math.hypot(s.x - you.x, s.z - you.z) * FT / 10) * 10, Math.round(deep * FT)];
 const PLACES = {
@@ -15,6 +15,10 @@ const PLACES = {
   broads(g, W) {
     const out = s => Math.hypot(s.x - STAGING.x, s.z - STAGING.z), s = goodSpots(g).sort((a, b) => out(a) - out(b))[0], lie = s && g.fish.map(f => f.lie).filter(l => Math.hypot(l.x - s.x, l.z - s.z) < 4)[0];
     return { who: g.fish.filter(f => f.name).map(f => { const p = PIKES.find(p => p.name === f.name); return { name: p.name, lb: Math.round(p.w), size: T.tips.about(Math.round(p.w)), about: `${MUSEUM.pikeHaunts[p.haunt]}. ${MUSEUM.beats[p.beat]}.` }; }), where: s ? W.where(MUSEUM.pikeHaunts[lie?.at || 'reeds'], ...place(STAGING, s, depthB(s.x, s.z))) : W.sub, at: s };
+  },
+  lymington(g, W) {
+    const s = g.spots()[0], [side, ft, deep] = place({ x: 0, z: 0 }, { x: s.x, z: -s.z }, depthL(s.x, s.z));
+    return { who: g.fish.filter(f => f.name).map(f => { const p = MULLETS.find(p => p.name === f.name); return { name: p.name, lb: Math.round(p.w), size: T.tips.about(Math.round(p.w)), about: `${MUSEUM.harbourHaunts[p.haunt]}. ${MUSEUM.ways[p.likes]}.` }; }), where: W.where(W.shoal, side, ft, deep), at: s };
   },
   falmouth: (g, W) => ({ who: [{ name: W.fish, size: g.set ? T.tips.about(g.set) : W.sizes, about: W.habits }], where: W.where }),
 };

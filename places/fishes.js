@@ -1,10 +1,11 @@
-// Mackerel and bluefin tuna, and the way to a pollack and a pike, which have files of their own (pollack.js, pikemodel.js). One way of building these: a body from its outline, flat fins with rays, eyes; the colours are worked out in the shader.
+// Mackerel and bluefin tuna, and the way to a pollack, a pike and a mullet, which have files of their own (pollack.js, pikemodel.js, mullet.js). One way of building these: a body from its outline, flat fins with rays, eyes; the colours are worked out in the shader.
 // A fish is 1 long, nose at x = +.5, back up; group is scaled to its length in metres.
 import * as THREE from '../lib/three.module.min.js';
 import { NOISE, Shape, dress } from '../js/air.js';
 import { clamp, lerp, smooth } from '../js/strait.js';
 import { createPike } from './pikemodel.js';
 import { createPollack } from './pollack.js';
+import { createMullet } from './mullet.js';
 
 // a smooth curve through points [s, value], with no overshoot
 const curve = pts => { const n = pts.length, d = pts.slice(1).map((p, i) => (p[1] - pts[i][1]) / (p[0] - pts[i][0])), m = pts.map((_, i) => !i ? d[0] : i === n - 1 ? d[n - 2] : d[i - 1] * d[i] <= 0 ? 0 : 2 / (1 / d[i - 1] + 1 / d[i]));
@@ -65,6 +66,7 @@ const kits = {};
 export function createFish(name, length, seed = 1, { tone = [1, 1, 1], stout = 1 } = {}) {
   if (name === 'pike') return createPike(length, seed, { tone, stout });
   if (name === 'pollack') return createPollack(length, seed, { tone, stout });
+  if (name === 'mullet') return createMullet(length, seed, { tone, stout });
   const kit = kits[name] ||= [build(name, true), build(name, false)], U = { uSwim: { value: new THREE.Vector4(seed * 2.3, .4, 0, { mackerel: .095, tuna: .05 }[name]) }, uMine: { value: new THREE.Vector2((seed * .618) % 1, seed % 5) }, uWet: { value: 1 }, uTone: { value: new THREE.Vector3(...tone) } }, mat = material(name, U), group = new THREE.LOD(), sw = U.uSwim.value;
   kit.forEach((g, i) => { const m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = true; group.addLevel(m, i * 5 * length + i * 2); }); group.scale.set(length, length * stout, length * stout); let tail = .4, turn = 0;
   return { group, length, name, set wet(v) { U.uWet.value = v; },

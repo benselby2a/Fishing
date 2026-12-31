@@ -4,11 +4,11 @@ import { clamp, lerp, smooth } from '../js/strait.js';
 import { HOMES, PIERS, RAIL, SPAN, WATER } from './lymingtonmap.js';
 
 // stand: where you are on the map; way: which way you look, degrees from north; deck: how high you stand
-const SWIMS = { quay: { stand: [17.2, 31.6], way: 303, deck: .52 }, outlet: { stand: [-80, 402.5], way: 27, deck: 1.35 } };
+const SWIMS = { quay: { stand: [17.2, 31.6], way: 303, deck: .52 }, outlet: { stand: [-43.9, 484.6], way: 180, deck: .9 } };
 let STAND, S, C; export let SWIM, DECK, BANK, PONTOONS, RAILWAY; const again = [];
 export const local = (e, n) => [-((e - STAND[0]) * C - (n - STAND[1]) * S), (e - STAND[0]) * S + (n - STAND[1]) * C], onMap = (x, z) => [STAND[0] - x * C + z * S, STAND[1] + x * S + z * C], turned = (de, dn) => [-(de * C - dn * S), de * S + dn * C];
 export function setSwim(id) { SWIM = SWIMS[id] ? id : 'quay'; const w = SWIMS[SWIM]; STAND = w.stand; DECK = w.deck; S = Math.sin(w.way / 57.2958); C = Math.cos(w.way / 57.2958); BANK = WATER.map(p => local(...p)); PONTOONS = PIERS.map(l => l.map(p => local(...p))); RAILWAY = RAIL.map(p => local(...p)); for (const f of again) f(); }
-export const EYE = 1.62, QUAY = 1.35, YOU = { x: 0, z: 0, yaw: Math.PI }, TIMES = ['dawn', 'midday', 'evening'], LOOK = [0, -.10];
+export const EYE = 1.62, QUAY = 1.35, YOU = { x: 0, z: 0, yaw: Math.PI }, TIMES = ['dawn', 'midday', 'evening'], LOOK = [Math.PI, -.10];
 export { HOMES, SPAN };
 // metres from the nearest bank; less than nothing ashore
 export function shore(x, z) { let d = 1e9, wet = false; for (let i = 0, j = BANK.length - 1; i < BANK.length; j = i++) { const [ax, az] = BANK[j], [bx, bz] = BANK[i], ux = bx - ax, uz = bz - az; if ((az > z) !== (bz > z) && x < ax + (z - az) / uz * ux) wet = !wet; if (!i) continue; const k = clamp(((x - ax) * ux + (z - az) * uz) / (ux * ux + uz * uz || 1)), px = x - ax - ux * k, pz = z - az - uz * k; d = Math.min(d, px * px + pz * pz); } d = Math.sqrt(d); return wet ? d : -d; }
@@ -25,3 +25,5 @@ export const BOATS = []; again.push(() => { BOATS.length = 0; const along = (a, 
   along([17.8, 30.9], [82.5, -27.6], 9, 11.2, [[1, 1, 10, 1], [-1, 0, 9, 0], [1, 1, 9.6, 0], [-1, 1, 10.4, 1], [1, 0, 9, 0], [-1, 1, 10, 0]]); along([47.5, 66], [113.7, 10.8], 6, 11.5, [[-1, 1, 10, 0], [-1, 0, 9.2, 1], [-1, 1, 10.6, 0], [-1, 0, 9, 0], [1, 1, 10.2, 1], [-1, 1, 10, 0]]);
   for (const [e, n, long, way, sort, lit] of [[-19.6, 35.2, 7.4, -.30, 2, 0], [-22.9, 43.2, 6.6, -.12, 2, 0], [-36.6, 47, 6.8, -.45, 2, 0]]) { const [x, z] = local(e, n), [dx, dz] = turned(Math.sin(way), Math.cos(way)); BOATS.push([x, z, long, Math.atan2(dx, dz), sort, lit]); } });
 setSwim('quay');
+// the two openings the river comes out of, under the road, on the map; and what the fishing needs (harbour.js): how far in front of you the rod tip is, a mullet's length in metres, and how a weight reads
+export const MOUTHS = [[-70.5, 464], [-51, 478.6]], TIP = 2.3, lengthOf = f => .426 * Math.cbrt((f.w ?? f) * .4536), weightText = w => { const oz = Math.round(w * 16); return `${Math.floor(oz / 16)} lb ${oz % 16} oz`; };
