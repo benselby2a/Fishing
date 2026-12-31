@@ -5,7 +5,7 @@ import { buildMat, layOn, shadowPatch } from '../js/ledge.js';
 import { overMat, photograph } from '../js/matcam.js';
 import { createPostcard } from '../js/postcard.js';
 import { lerp, smooth } from '../js/strait.js';
-import { T } from '../js/text.js';
+import { T } from '../js/text.js'; import { GAME } from '../js/gametext.js';
 import { createFish } from './fishes.js';
 import { fishCard } from './haulcard.js';
 const LONG = { w: 1.5, long: 1.38, nose: -.69, bass: false };
@@ -31,7 +31,7 @@ export function createHaul({ stage, scene, camera, renderer, panel, tackle, soun
     show(f, { best, by, lure, time, count }) {
       drop(); const len = R.lengthOf(f.kind === 'pike' ? f.w : f), model = createFish(f.kind, len, f.fish.face || f.fish.id + 1, f.fish), c = fishCard({ ...f, len }, { best, by, lure, time, count, name });
       now = { f: { ...f, len }, c, model, hat: null, t: 0, pose: 0, gone: 0, at: new THREE.Vector3() }; lay(); layOn(home, model, m, contact, 1, LONG.nose); model.group.position.y = m.h + model.shape(.42).w * len + .002; now.at.copy(model.group.position);
-      now.hat = wear(model, HATS[f.kind]); renderer.shadowMap.needsUpdate = true; panel.setMode('catch'); ui.message(''); ui.showCatch(c); sound.play('click', .5);
+      now.hat = wear(model, HATS[f.kind]); renderer.shadowMap.needsUpdate = true; panel.setMode('catch'); ui.message(''); ui.showCatch(c); if (c.lunker) sound.play('fanfare', .8); else sound.play('click', .5);
     },
     // the camera is already where it was. look: which way that is, about the upright
     update(dt, t, look) {
@@ -41,11 +41,11 @@ export function createHaul({ stage, scene, camera, renderer, panel, tackle, soun
         if (!now.taken && now.t > (now.c.lunker ? 3.4 : 1.6)) { now.taken = true; const one = now, oz = Math.round(f.w * 16); card.make({ lb: Math.floor(oz / 16), oz: oz % 16, kg: (f.w * .45359).toFixed(2), cm: Math.round(f.len * 100), name: f.name, title: one.c.title, lure: one.c.lure, spot: one.c.spot, tide: one.c.tide, best: one.c.best, lunker: one.c.lunker, daily, kind: one.c.species }).then(ok => { if (ok && now === one && !one.gone) ui.canPost(); }); }
         return;
       }
-      // into the water in front of you, and away, still in its hat
+      // into the water in front of you, its back and hat showing until it kicks, and away
       if (now.gone < .01) { clear(); scene.add(model.group); const p = camera.getWorldPosition(new THREE.Vector3()); now.from = now.at.clone(); now.at.copy(p); now.h = look; renderer.shadowMap.needsUpdate = true; }
-      const g = now.gone += dt, out = 2.6 + .5 * g + .55 * g * g, a = now.h + .10 * g, G = model.group; now.pose = Math.max(0, now.pose - dt / .7);
-      G.visible = g > .35; G.position.set(now.at.x - Math.sin(a) * out, -.13 - .10 * g * g, now.at.z - Math.cos(a) * out); G.rotation.set(0, a + Math.PI / 2 + .18, 0, 'YXZ'); model.update(dt, { speed: .5 + g * .5, turn: .3 }); hat.move();
-      if (g > .35 && !now.wet) { now.wet = true; stage.splash(G.position.x, G.position.z, .35); stage.ripple(G.position.x, G.position.z, .6); sound.play('plop', .6); } if (g > .8 && !now.last) { now.last = true; stage.ripple(G.position.x, G.position.z, .5); }
+      const g = now.gone += dt, off = Math.max(0, g - .9), out = 2.6 + .4 * g + .9 * off * off, a = now.h + .10 * g, G = model.group; now.pose = Math.max(0, now.pose - dt / .7);
+      G.visible = g > .35; G.position.set(now.at.x - Math.sin(a) * out, (name === 'reef' ? .10 : -.01) - .16 * off * off, now.at.z - Math.cos(a) * out); G.rotation.set(0, a + Math.PI / 2 + .18, 0, 'YXZ'); model.update(dt, { speed: .5 + g * .5, turn: .3 }); hat.move();
+      if (g > .35 && !now.wet) { now.wet = true; stage.splash(G.position.x, G.position.z, .09); stage.ripple(G.position.x, G.position.z, .6); sound.play('plop', .6); } if (g > .9 && !now.last) { now.last = true; stage.splash(G.position.x, G.position.z, .2); stage.ripple(G.position.x, G.position.z, .5); sound.play('splash', .7); ui.message(GAME.back); }
       camera.rotation.x = lerp(camera.rotation.x, -.62, smooth(0, .5, g) * smooth(2.8, 2.1, g)); if (now.pose) overMat(camera, { ...seen(), at: now.from }, camera.aspect, smooth(0, 1, now.pose)); if (g > 2.8) drop();
     },
     skip() { if (!now) return; ui.showCatch(null); drop(); },

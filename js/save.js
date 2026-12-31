@@ -11,6 +11,11 @@ export function load() {
   return log;
 }
 export function store(log) { try { localStorage.setItem(KEY, JSON.stringify(log)); } catch { /* private browsing: play on without */ } }
+// what was chosen last on the Go fishing menu: { loc, time, sky, swims, lures }, the last two by place, away from the Strait (there they are log.spot and log.lure). Kept, as going to another place leaves this page
+const TRIP = 'menai-trip';
+export function lastTrip() { const was = { loc: HOME, time: 'dawn', sky: 'any', swims: {}, lures: {} }; try { return { ...was, ...JSON.parse(localStorage.getItem(TRIP)) }; } catch { return was; } }
+export function keepTrip(trip) { try { localStorage.setItem(TRIP, JSON.stringify(trip)); } catch { /* private browsing */ } }
+export function keepLure(place, id) { const t = lastTrip(); t.lures[place] = id; keepTrip(t); }
 // the biggest you have hooked and lost. Returns true if this is it
 // the heaviest ever hooked and lost, for each kind of fish
 export function awayFrom(log, kind, w) { const most = w > (log.aways[kind] || 0); if (most) { log.aways[kind] = w; store(log); } return most; }

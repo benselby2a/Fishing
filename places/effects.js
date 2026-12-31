@@ -2,7 +2,7 @@
 // What the main game has around a cast and a fight, for the places away from the Menai Strait: the jolt and buzz of a bite, the golden glow after a perfect cast, a fish showing at the top, and a beaten one drawn in to the net.
 import { GAME } from '../js/gametext.js';
 import { clamp, lerp, smooth, wrap } from '../js/strait.js';
-const ROLL = 1.5, DEEP = .5;       // seconds a fish takes to come up, show its back and go down, and from how far under
+const LOST = { reeds: 'snagged', rocks: 'frayed' }, ROLL = 1.5, DEEP = .5;       // seconds a fish takes to come up, show its back and go down, and from how far under
 export function createEffects({ stage, sound, panel, perTurn, swell = 0 }) {
   let kick = 0, golden = 0, roll = null, net = null; const buzz = ms => navigator.vibrate?.(ms);
   const fx = {
@@ -10,8 +10,8 @@ export function createEffects({ stage, sound, panel, perTurn, swell = 0 }) {
     reset() { kick = golden = 0; roll = net = null; }, jolt(v) { kick = v; }, bite() { kick = 1; buzz(60); },
     // F: the fight, if there is one
     step(dt, F) { if (!F || F.result) net = null; kick *= Math.exp(-dt * 7); golden = Math.max(0, golden - dt / 8); },
-    // how the cast went. A perfect one gets the glow, and they do come sooner after it
-    cast(c, word) { golden = 0; if (c.off) return panel.say(...c.off, 3.4); if (c.neat <= .97) return panel.say(word, '', 1.2); golden = 1; sound.play('click', .5); buzz(20); panel.say(GAME.perfect, GAME.perfectMore, 2.6); },
+    // how the cast went; word: what it is beside, if anything. A perfect one gets the glow, and they do come sooner after it
+    cast(c, word) { golden = 0; if (c.off) return panel.say(...c.off, 3.4); if (c.neat <= .97) return panel.say(GAME.good, word); golden = 1; sound.play('click', .5); buzz(20); panel.say(GAME.perfect, GAME.perfectMore, 2.6); },
     warm: v => Math.max(clamp(v), golden),
     // e: where one shows, and which. It rolls at the top, back out, and never leaves the water
     top(e) { roll = { f: e.fish, x: e.x, z: e.z, h: e.fish.h, t: 0, wet: false }; },
@@ -26,6 +26,24 @@ export function createEffects({ stage, sound, panel, perTurn, swell = 0 }) {
       N.v = lerp(N.v, clamp(d * 2.6, .4, 2), k); f.speed = N.v; const s = d ? Math.min(1, N.v * dt / d) : 1; f.x += dx * s; f.z += dz * s; f.y = lerp(f.y, .04, k); f.turn = 0; if (d > .3) f.h = wrap(f.h + wrap(Math.atan2(dz, dx) - f.h) * k);
       if (!N.in && (d < .25 || N.t > 4)) { N.in = N.t; sound.play('net', .8); stage.splash(f.x, f.z, .35); kick = .4; } if (N.in && N.t > N.in + .45) { net = null; done(); }
       N.d = N.in ? 0 : d; return N.in ? 0 : N.v / perTurn;
+    },
+    // what is said of a bite, a miss, a hook-up and a lost fish, in the main game's words. e: the event; W: the place's own words, for what the fish there want; big: from what weight one is called big; slipped: it was struck, and the hook
+    // didn't take hold; on: the lure is still out. Gives whether that is all there is to say
+    tell(e, { W, big: BIG, slipped, on }) {
+      const E = e.type, big = !!e.name || e.w > BIG;
+      if (E === 'follow') { if (big) panel.say(GAME.big, W.wants?.[e.likes] || '', 3); }
+      else if (E === 'left') { if (big) panel.say(GAME.refused, W.why[e.why] || '', 3.2); }
+      else if (E === 'hit') panel.say('');
+      else if (E === 'hooked') panel.say(big ? GAME.onBig : GAME.on, big ? GAME.famous : '');
+      else if (E === 'spat') { if (slipped) panel.say(GAME.slipped, GAME.slippedMore); else panel.say(GAME.miss, on ? GAME.missMore : ''); }
+      else if (E === 'run') { if (e.w > 3) panel.say(GAME.run); }
+      else return ['home', 'jump', 'shake', 'thrash', 'free'].includes(E);
+      return true;
+    },
+    // the end of a fight. Netted, it goes straight to its card; lost, it says how and what to do about it. Gives how long before the next cast
+    over(why, f, gotAway) {
+      if (why === 'netted') return 0; const [a, b] = GAME.lost[LOST[why] || why], big = gotAway?.(f) || ''; kick = .5; sound.play(why === 'snapped' || why === 'rocks' ? 'snap' : 'slurp', .8);
+      panel.say(a, big ? `${big} ${b}` : b, big ? 3.4 : 2.6); return 2;
     },
     get out() { return net ? net.d : 0; },
   };

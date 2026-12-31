@@ -6,7 +6,7 @@ import { createMarks } from '../js/marks.js';
 import { createFish } from './fishes.js';
 import { DECK, EYE, Falmouth, TUNA, lengthOf } from './falmouth.js';
 import { WORDS } from './words.js';
-const W = WORDS.falmouth, feet = m => Math.round(m * 3.281), STEADY = 1.3, WAVE = .7;         // STEADY: turns of the handle a second that count as winding properly; WAVE: metres the marks lie over the sea, to be clear of most of it
+const W = WORDS.falmouth, feet = m => Math.round(m * 3.281), STEADY = .9, WAVE = .7;         // STEADY: turns of the handle a second that count as winding properly; WAVE: metres the marks lie over the sea, to be clear of most of it
 export function playFalmouth({ stage, scene, camera, panel, sound }) {
   const cues = createCues(scene, WAVE, true), { mark } = createMarks(scene, WAVE, true), v = new THREE.Vector3(), mine = document.createElement('div'); mine.className = 'stamina mine'; mine.innerHTML = `<span>${W.you}</span><div class="bar"><i></i></div>`; panel.ui.root.querySelector('.tension .stamina').after(mine);
   let g, crank = 0, lift = 0, bend = 0, drag = TUNA.start, tuna = null, done = 0, yaw = 0, lean = 0; const P = stage.place, target = new THREE.Vector3(), at = new THREE.Vector3(); P.hit = (x, z) => { stage.splash(x, z, 1); if (Math.random() < .3) sound.play('splash', .3); };

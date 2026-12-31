@@ -155,7 +155,7 @@ export class Broads {
     if (f.keen <= .12 || e.turns > EIGHT.most) { this.say('sank', { w: f.w }); this.flee(f, 40); this.end(); }
   }
   strike() {
-    if (this.bite) { const f = this.bite.fish; this.bite = null; if (this.power.slip > 0 && this.rand() < this.power.slip * (1 - easeOf(this.ease, f.w))) { this.mark('missed'); this.say('spat', { w: f.w, name: f.name }); this.flee(f, 60); if (this.eightDone) this.end(); return 'slipped'; } this.lure = null; f.state = 'hooked'; this.fight = new PikeFight(f, this.rand); this.fight.grip = this.power.grip * (1 + .6 * easeOf(this.ease, f.w)); this.say('hooked', { w: f.w }); return 'hooked'; }
+    if (this.bite) { const f = this.bite.fish; this.bite = null; if (this.power.slip > 0 && this.rand() < this.power.slip * (1 - easeOf(this.ease, f.w))) { this.mark('missed'); this.say('spat', { w: f.w, name: f.name }); this.flee(f, 60); if (this.eightDone) this.end(); return 'slipped'; } this.lure = null; f.state = 'hooked'; this.fight = new PikeFight(f, this.rand); this.fight.grip = this.power.grip * (1 + .6 * easeOf(this.ease, f.w)); this.say('hooked', { w: f.w, name: f.name }); return 'hooked'; }
     if (this.lure && this.follower) { const f = this.follower; f.keen -= .25; if (f.keen < .1) { this.flee(f, 30); if (this.eight) this.end(); } return 'early'; } return 'nothing';
   }
   // the fight is over: the fish goes back, and swims off

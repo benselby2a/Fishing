@@ -1,6 +1,6 @@
 // A hooked pollack, from the boat. It dives for the rocks it came from: get it up off them, then stop winding and lean each time it goes down.
 // Now and then it runs across instead. No three.js.
-import { clamp, smooth, wrap } from '../js/strait.js'; import { STEADY, WIND, effort, heeding, holds, loosen, needle, pushing, sideways, slips, spent, squeeze, swayed, throwing, wears, widened } from '../js/reel.js';
+import { clamp, smooth, wrap } from '../js/strait.js'; import { STEADY, WIND, effort, heeding, holds, loosen, needle, pushing, sideways, slips, spent, squeeze, steadied, swayed, tires, throwing, wears, widened } from '../js/reel.js';
 import { clearOf } from './martins.js'; import { TIP } from './reef.js';
 
 export const LINE = { limit: 24, clutch: 8, slip: .42, stiff: 9, net: 3.1, tired: .2, rocks: 4, warn: .8, near: .55 };       // lb, metres and seconds
@@ -8,7 +8,7 @@ const COMES = [.06, .3, .3, 7, .9], FRONT = .8;        // of the line that is ou
 const KIND = { pull: 11.4, dives: .84, tire: .2, run: [1.5, 1.3], rest: [1.4, 1.2] };
 export class ReefFight {
   constructor(fish, reef) {
-    const r = this.rand = reef.rand; Object.assign(this, { fish, reef, kind: KIND, t: 0, since: 0, tension: 5, stamina: 1, lean: 0, mood: 'rest', left: 1.8 + r() * .5, warn: 0, side: 0, heed: 0, effort: .55, push: 0, loose: 0, led: 0, result: null, events: [], giving: false, strain: 0, slack: 0, wrong: 0, low: 0, vx: 0, vy: 0, vz: 0, want: 0 });
+    const r = this.rand = reef.rand; Object.assign(this, { fish, reef, kind: KIND, t: 0, since: 0, tension: 5, stamina: 1, lean: 0, mood: 'rest', left: 1.8 + r() * .5, warn: 0, side: 0, heed: 0, effort: .55, steady: .4, push: 0, loose: 0, led: 0, result: null, events: [], giving: false, strain: 0, slack: 0, wrong: 0, low: 0, vx: 0, vy: 0, vz: 0, want: 0 });
     this.pull = this.kind.pull * fish.w ** .5; this.gives = clamp((COMES[3] / fish.w) ** COMES[4], .35, 2); this.hookedAt = this.line = this.dist;
   }
   get from() { const u = this.reef.you; return { x: u.x, y: -1.6, z: u.z - TIP }; }       // the tip of the rod; down is +
@@ -19,7 +19,7 @@ export class ReefFight {
   // 0..1 for the needle, and where its green ends. Winding while it goes squeezes the green at once, and the line parts only with the needle well in the red
   get used() { return Math.max(this.wrong / this.patience, this.strain / .9); }
   get gauge() { return needle(this.tension / LINE.limit, this.loose, this.used, this.effort); }
-  get safe() { return widened(squeeze(this.used), this.heed); }
+  get safe() { return widened(squeeze(this.used), this.heed, this.steady); }
   get patience() { return clamp(2.2 - this.fish.w * .07, 1.15, 1.95) * (this.grip || 1); }       // seconds of it that the line will stand
   say(type, o = {}) { const f = this.fish; this.events.push({ type, kind: f.kind, w: f.w, x: f.x, z: f.z, ...o }); }
   pick() {
@@ -30,7 +30,7 @@ export class ReefFight {
   }
   update(dt, wind = 0) { for (let n = Math.ceil(dt / .02), i = 0; i < n && !this.result; i++) this.step(dt / n, clamp(wind, 0, 1.6)); }
   step(dt, wind) {
-    const f = this.fish, r = this.rand, P = LINE, p = this.from, K = this.kind; this.t += dt; this.since += dt; this.effort = effort(this.effort, wind, STEADY.pollack, dt); this.push = pushing(this.effort); this.loose = loosen(this.loose, this.effort, dt); this.warn = Math.max(0, this.warn - dt); if ((this.left -= dt) < 0) this.pick();
+    const f = this.fish, r = this.rand, P = LINE, p = this.from, K = this.kind; this.t += dt; this.since += dt; this.effort = effort(this.effort, wind, STEADY.pollack, dt); this.push = pushing(this.effort); this.loose = loosen(this.loose, this.effort, dt); this.steady = steadied(this.steady, this.effort, dt); this.warn = Math.max(0, this.warn - dt); if ((this.left -= dt) < 0) this.pick();
     let ux = f.x - p.x, uy = f.y - p.y, uz = f.z - p.z; const d = Math.hypot(ux, uy, uz) || .01; ux /= d; uy /= d; uz /= d; const load = Math.max(0, (d - this.line) * P.stiff); this.tension += (load - this.tension) * Math.min(1, dt * 14);
     this.giving = load > P.clutch; if (this.giving) this.line += (load - P.clutch) * P.slip * dt; this.line = clamp(this.line - wind * dt, .5, d + .4);
     if (this.straight && this.mood === 'run') this.want = Math.atan2(uz, ux);
@@ -46,7 +46,7 @@ export class ReefFight {
     // and it stays out in front, however hard it dives: never in under the boat on a long line, where the feet you are told would all be downwards
     { const D = this.dist, dx = f.x - p.x, dz = f.z - p.z, h = Math.hypot(dx, dz), least = D * FRONT; if (D > P.net && h < least) { const [x, z] = h > .5 ? [dx / h, dz / h] : [0, -1]; [f.x, f.z] = clearOf(p.x + x * least, p.z + z * least, .3, p, .05); f.y = Math.min(f.y, p.y + Math.sqrt(D * D - least * least)); } }
     f.speed = Math.hypot(this.vx, this.vz, this.vy); const face = this.mood === 'rest' ? Math.atan2(-uz, -ux) : this.want; f.turn = wrap(face - f.h); f.h = wrap(f.h + clamp(f.turn, -4 * dt, 4 * dt));
-    this.stamina = Math.max(0, this.stamina - dt * K.tire * (.006 + .062 * Math.min(1.4, this.tension / 10) * (1 + .9 * Math.max(0, this.led)) / Math.max(1, f.w / 4.5) ** .7));
+    this.stamina = Math.max(0, this.stamina - dt * tires(this.steady) * K.tire * (.006 + .062 * Math.min(1.4, this.tension / 10) * (1 + .9 * Math.max(0, this.led)) / Math.max(1, f.w / 4.5) ** .7));
     this.stamina = spent(this.stamina, d, P.net, wind, dt); const warned = this.since > P.warn + .3; this.strain = this.tension > P.limit * .82 ? this.strain + dt : Math.max(0, this.strain - dt); if (this.strain > .9) return this.finish('snapped');
     this.wrong = this.push && busy && this.tension > P.clutch * .92 && warned ? this.wrong + dt * this.push * wears(this.heed) : Math.max(0, this.wrong - dt * 2); if (this.wrong > this.patience) return this.finish('snapped');
     if (slips(this, dt, this.grip || 1)) return this.finish('slack');

@@ -15,7 +15,7 @@ export const squeeze = k => { k = clamp(k); return k < LAST ? lerp(FULL, HALF, M
 // what you do about a run that wants a lean, -1..1, eased: 1 leaning as the arrow says, -1 ignoring it once you have had time to. need: which way to lean, -1, 1 or 0. And what that does to the green, which it widens
 // or narrows (to THIN at the least), and to how fast winding uses up the line's patience
 export const WIDE = .92, THIN = .28, NOTICE = 1.1, heeding = (h, need, lean, since, dt) => h + ((!need ? 0 : lean * need > .25 ? 1 : since > NOTICE ? -1 : 0) - h) * Math.min(1, dt * 5);
-export const widened = (green, h) => h > 0 ? Math.min(WIDE, green * (1 + .6 * h)) : Math.max(Math.min(green, THIN), green * (1 + .6 * h)), wears = h => h > 0 ? 1 - .85 * h : 1 - .6 * h;
+export const widened = (green, h, steady = 0) => h >= 0 ? Math.min(WIDE, green * (1 + .6 * h) * (1 + STEADILY.wide * steady)) : Math.max(Math.min(green, THIN), green * (1 + .6 * h)), wears = h => h > 0 ? 1 - .85 * h : 1 - .6 * h;
 // and what it does to the fish, the same for all: turned, it loses strength you can see go, and comes in as you wind; let have its way, it gets some back, and a big one may throw the hook. a second, of the whole of its strength
 export const TURNED = { takes: .038, gives: .012, most: .95, comes: .55, throws: .035 };
 export const swayed = (stamina, h, dt) => h > 0 ? Math.max(0, stamina - TURNED.takes * h * dt) : h < 0 && stamina < TURNED.most ? Math.min(TURNED.most, stamina - TURNED.gives * h * dt) : stamina;
@@ -24,8 +24,13 @@ export const throwing = (h, big, dt) => h < -.6 ? TURNED.throws * big * dt : 0;
 // how hard you wind, as a share of a steady hold of the handle (STEADY, m/s, at each place), smoothed, so that dabbing at it counts as winding gently.
 // Under HARD is always safe, even against a run; over it the line's patience goes, the faster the harder you wind (pushing: 0..1).
 // Under SLOW, or stopped, the line loosens: the needle slides left into the grey (GREY), and there the hook may drop out at any moment
-export const STEADY = { bass: .8, pollack: 1.2, pike: .8 }, HARD = .62, SLOW = .28, GREY = .13, LOOSE = { takes: 1.15, back: 3, grace: .35, chance: .3 };
-export const effort = (e, wind, steady, dt) => e + (Math.min(1.6, wind / steady) - e) * Math.min(1, dt / .35), pushing = e => clamp((e - HARD) / .33);
+export const STEADY = { bass: .8, pollack: 1.2, pike: .8 }, HARD = .8, SLOW = .22, GREY = .13, LOOSE = { takes: 1.8, back: 3, grace: .35, chance: .3 };
+export const effort = (e, wind, steady, dt) => e + (Math.min(1.6, wind / steady) - e) * Math.min(1, dt / .35), pushing = e => clamp((e - HARD) / .3);
+// slow and steady is what tires a fish: k grows to 1 over a few seconds of winding between SLOW and HARD, and goes when you stop, or wind hard. Then it tires at its full rate and the green is wider; stopping and starting, it gets its breath back between
+export const STEADILY = { takes: 3, stop: 1, hard: 2, least: .7, most: 1.08, wide: .22 };
+export const steadied = (k, e, dt) => clamp(k + (e < SLOW ? -1 / STEADILY.stop : e > HARD + .1 ? -1 / STEADILY.hard : 1 / STEADILY.takes) * dt), tires = k => lerp(STEADILY.least, STEADILY.most, k);
+// what to say about it: a key of GAME
+export const coaching = (F, thrash, run) => F.loose > .6 ? 'slackLine' : F.push > .15 && (thrash || run) ? thrash ? 'ease' : 'stop' : F.steady > .75 ? 'steady' : 'windNow';
 export const loosen = (k, e, dt) => clamp(k + (e < SLOW ? (1 - e / SLOW) / LOOSE.takes : -LOOSE.back) * dt), 
   // where the needle lies: further right the faster you wind, to the edge of the yellow flat out, and moved a little by how hard the fish pulls (v). used: as in climb()
   pace = e => e < 1 ? lerp(.24, .6, clamp((e - SLOW) / (1 - SLOW))) : lerp(.6, .74, clamp((e - 1) / .6)),

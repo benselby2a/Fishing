@@ -8,7 +8,7 @@ export const TUNE = {
   finger: curve([[250, .1], [700, .4], [1400, .5], [2300, .6], [3600, .8], [5500, 1]]),     // pixels a second
   phoneNeed: 150, fingerNeed: 250, flickLife: 700,
   aimStart: .16, aimRamp: 1.3, nudge: 90,         // a tap is always this slow for this long (ms)
-  steady: 1.3, fast: 2.6, wheel: 1 / 420, top: 5, // turns a second; turns a wheel pixel
+  steady: 1.3, play: .9, fast: 2.6, wheel: 1 / 420, top: 5, // turns a second; turns a wheel pixel
   strike: 170, early: 340, twitch: 140, aside: 3.5,  // phone jerks, degrees a second
   leanPx: 90, sweep: 1.05,                        // pixels for a full lean; seconds for the needle to cross
 };
@@ -258,7 +258,7 @@ export function createInput({ canvas, root }) {
       out = Math.min(owed < .02 ? owed : owed * ease(.05), TUNE.top * 2 * Math.PI * dt); owed = Math.min(owed - out, 8);
       const hub = [...fingers.values()].some(f => f.hub && performance.now() - f.t > 130);
       const held = keys.has('KeyR') || keys.has('Space') && mode !== 'strike';
-      if (hub || held || steadyClick) out = Math.max(out, (held && (keys.has('ShiftLeft') || keys.has('ShiftRight')) ? TUNE.fast : TUNE.steady) * 2 * Math.PI * dt);
+      if (hub || held || steadyClick) out = Math.max(out, (held && (keys.has('ShiftLeft') || keys.has('ShiftRight')) ? TUNE.fast : mode === 'fight' ? TUNE.play : TUNE.steady) * 2 * Math.PI * dt);
     } else owed = 0;
     crank += out; const rate = out / dt / (2 * Math.PI);
     wind += (rate - wind) * ease(rate > wind ? .1 : .14); if (!out && wind < .03) wind = 0;

@@ -73,7 +73,7 @@ try {
     assert(turns > 2.6 && turns < 3.2, `three ${name} turns came out as ${turns}`); assert(top > .5, 'speed ' + top); assert(lean < -.9, 'lean ' + lean); assert.equal(await inp(q, 'wind'), 0);
   }
   { const from = await inp(q, 'crank'); await touch('touchStart', [[cx, cy + 40]]); for (let i = 0; i < 40; i++) await touch('touchMove', [[cx + (i % 8 < 4 ? i % 4 : 4 - i % 4) * 8, cy + 40]]); await touch('touchEnd', []); await wait(300); assert(await inp(q, 'crank') - from < 1.5, 'rubbing to and fro winds nothing'); }
-  await touch('touchStart', [[cx, cy]]); await wait(900); assert(Math.abs(await inp(q, 'wind') - 1.3) < .12, 'holding the middle'); await touch('touchCancel', []); await wait(900); assert.equal(await inp(q, 'wind'), 0);
+  await touch('touchStart', [[cx, cy]]); await wait(900); assert(Math.abs(await inp(q, 'wind') - .9) < .1, 'holding the middle in a fight winds slowly'); await touch('touchCancel', []); await wait(900); assert.equal(await inp(q, 'wind'), 0);
   await g('retrieve'); await q.touchscreen.tap(...await mid(q, '[data-ctl=twitch-left]')); assert.equal(await names(q), 'twitch'); assert(!await q.locator('[data-ctl=strike]').isVisible(), 'no Strike until a fish has the lure');
   await g('strike'); await q.touchscreen.tap(...await mid(q, '[data-ctl=strike]')); assert.equal(await names(q), 'strike');
   await g('retrieve'); await g('strike'); await touch('touchStart', [[180, 420]]); for (let i = 1; i < 8; i++) await touch('touchMove', [[180, 420 - i * 16]]); await touch('touchEnd', []); assert.equal(await names(q), 'strike', 'swipe up');

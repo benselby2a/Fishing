@@ -1,6 +1,6 @@
 // One turn after another: aim, cast, wind, strike, fight, land, look at it, put it back.
 import { SPOTS, LEDGE_Y, EYE, clamp, lerp, wrap, cover, landing, shore, mulberry } from './strait.js';
-import { ageOf } from './museum.js';
+import { ageOf } from './museum.js'; import { coaching } from './reel.js';
 import { leaveFor } from './veil.js'; import { goodDepth, FAMOUS, HOME_AT, Water, LURES } from './bass.js';
 import { load, store, record, gotAway } from './save.js';
 import { LEAP, RIG } from './fight.js';
@@ -119,7 +119,7 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
       else if (e.type === 'refuse') { if (mode === 'retrieve' && !lesson.on) say(GAME.refused, GAME.why[e.why] || GAME.why.good, 3.2); }
       else if (e.type === 'hit') { if (daily?.casts.length) { daily.casts.at(-1).bit = true; store(log); } const f = water.bite?.fish; if (f && water.lure?.y < .8) breach(f, .15 + big * .3, .6); else { scenery.ripple(e.x, e.z, .5 + big * .4); sound.play('slurp', .6, p); } view.kick(1); navigator.vibrate?.(60); say('', ''); }
       else if (e.type === 'miss') { mark('missed'); if (since > .2 && !struck) say(GAME.miss, GAME.missMore); }
-      else if (e.type === 'jump') { scenery.ripple(e.x, e.z, .4 + big * .4); say(GAME.jump, ''); }
+      else if (e.type === 'jump') { scenery.ripple(e.x, e.z, .4 + big * .4); }
       else if (e.type === 'run') { scenery.ripple(e.x, e.z, .8); if (e.w > 3) say(GAME.run, ''); }
       else if (e.type === 'shake') view.kick(.35);
       else if (e.type === 'roll') { if (water.fight) breach(water.fight.fish, .12 + big * .2, .25 + big * .2); }      // it may have been netted in the same moment
@@ -296,7 +296,7 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
       if ((wake += dt * (.5 + fish.speed)) > .5) { wake = 0; if (fish.y < 1) scenery.ripple(fish.x, fish.z, clamp(.7 - fish.y * .6, .1, .7)); }
       // the arrows stay until the run has straightened out, so that they do not flicker
       needs = f.mood === 'run' && Math.abs(f.side) > (needs ? .2 : .4) ? -Math.sign(f.side) : 0; { const stuck = !needs && f.snagged; ui.lean(stuck ? 'both' : needs, stuck ? Math.abs(input.lean) > .3 : needs * input.lean > .3, undefined, !stuck && f.heed < -.6); }
-      if ((hud += dt) > .25) { hud = 0; const word = f.loose > .6 ? GAME.slackLine : f.mood === 'thrash' ? GAME.ease : f.snagged ? GAME.leanOut : f.tension > f.limit * .8 ? GAME.tooHard : f.mood === 'run' && f.over > .15 && f.push ? GAME.stop : lesson.on && Math.abs(f.side || 0) > .45 && f.mood === 'run' ? (f.side > 0 ? GAME.leanLeft : GAME.leanRight) : f.giving ? GAME.letRun : f.mood === 'rest' ? GAME.windNow : ''; if (!lesson.on) ui.coach(word === GAME.leanOut ? '' : word);
+      if ((hud += dt) > .25) { hud = 0; const word = f.snagged && f.loose < .6 ? GAME.leanOut : lesson.on && Math.abs(f.side || 0) > .45 && f.mood === 'run' ? (f.side > 0 ? GAME.leanLeft : GAME.leanRight) : GAME[coaching(f, f.mood === 'thrash', f.mood === 'run')]; if (!lesson.on) ui.coach(word === GAME.leanOut ? '' : word);
         lesson.fight(f, input.lean, word === GAME.ease || word === GAME.tooHard || word === GAME.letRun || word === GAME.stop ? 'stop' : word === GAME.leanLeft ? 'left' : word === GAME.leanRight ? 'right' : word === GAME.leanOut ? 'snag' : ''); }
       if (lesson.on && f.result) lesson.fight(f, 0, '');
       if (f.result) lost(f.result); else if (f.canLand) { land(); s.lure = { x: fish.x, y: 0, z: fish.z, h: 0, speed: 0 }; }

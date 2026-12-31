@@ -1,6 +1,6 @@
 // A hooked bass: the rod is a spring, the clutch slips, the fish pulls. No three.js here.
 // Also `glide`, which moves anything in the water without letting it ashore, on to a rock or into the pier.
-import { shore, depth, cover, current, clamp, smooth, wrap, ROCKS, PIERS } from './strait.js'; import { HALF, HARD, STEADY, effort, heeding, holds, loosen, needle, pushing, sideways, slips, squeeze, swayed, throwing, widened } from './reel.js';
+import { shore, depth, cover, current, clamp, smooth, wrap, ROCKS, PIERS } from './strait.js'; import { HALF, HARD, STEADY, effort, heeding, holds, loosen, needle, pushing, sideways, slips, squeeze, steadied, swayed, tires, throwing, widened } from './reel.js';
 
 // slide o by (dx, dz), keeping `gap` metres from rocks that show and the pier, and `bank` from the shore. True if something was in the way
 export function glide(o, dx, dz, gap, bank = .5) {
@@ -71,7 +71,7 @@ export class Fight {
     this.grip = [0, .45, .65, 1, 1.7, 3][keep] || 1;                   // how well the lure's hooks stay in, 1 for the all-rounder
     this.ease = ease;                                   // a beginner's line and hook hold longer
     Object.assign(this, { fish, from: { x: from.x, z: from.z }, rand, tide, tension: 2, limit: RIG.limit, stamina: 1, lean: 0, snagged: null, result: null,
-      mood: 'run', left: 0, t: 0, giving: false, side: 0, heed: 0, want: 0, led: .6, vx: 0, vz: 0, strain: 0, slack: 0, stuck: 0, shake: 0, effort: .55, push: 0, loose: 0, dives: 0, diving: false, veer: .4, fray: 0, since: 0, safe: RIG.safe.rest, over: 0, against: 0, events: [] });
+      mood: 'run', left: 0, t: 0, giving: false, side: 0, heed: 0, want: 0, led: .6, vx: 0, vz: 0, strain: 0, slack: 0, stuck: 0, shake: 0, effort: .55, steady: .4, push: 0, loose: 0, dives: 0, diving: false, veer: .4, fray: 0, since: 0, safe: RIG.safe.rest, over: 0, against: 0, events: [] });
     this.dist = Math.hypot(fish.x - from.x, fish.z - from.z);
     this.line = Math.max(.6, this.dist - .5);
     this.pull = 2.05 * fish.w ** .66 * (1 + .05 * Math.max(0, fish.w - 14));                    // lb, fresh
@@ -82,7 +82,7 @@ export class Fight {
   // 0..1 for the needle: how fast you wind, and up into the red the longer you wind hard while it runs or shakes its head
   get used() { return Math.max(this.against / RIG.react, this.strain / RIG.snapAfter); }
   get gauge() { return needle(this.tension / RIG.limit, this.loose, this.used, this.effort); }
-  get green() { return Math.min(this.safe, widened(squeeze(this.used), this.heed)); }
+  get green() { return Math.min(this.safe, widened(squeeze(this.used), this.heed, this.steady)); }
   get canLand() { return !this.result && !this.snagged && this.dist < RIG.land && this.stamina < RIG.tired; }
   // seeing you, or the bank, it turns and bores for the bottom. A big fish has more than one of these in it
   dive() { this.dives++; this.pick('run'); this.diving = true; this.left = .9 + this.rand() * .5; { const w = (this.rand() - .5) * 1.8; if (!this.straight) this.want = Math.atan2(this.fish.z - this.from.z, this.fish.x - this.from.x) + Math.sign(w || 1) * Math.max(.5, Math.abs(w)); } this.say('dive'); }
@@ -114,7 +114,7 @@ export class Fight {
     for (let n = Math.ceil(dt / .02), i = 0; i < n && !this.result; i++) this.step(dt / n, wind);
   }
   step(dt, wind) {
-    const f = this.fish, r = this.rand, R = RIG; this.t += dt; this.effort = effort(this.effort, wind, STEADY.bass, dt); this.push = pushing(this.effort); this.loose = loosen(this.loose, this.effort, dt);
+    const f = this.fish, r = this.rand, R = RIG; this.t += dt; this.effort = effort(this.effort, wind, STEADY.bass, dt); this.push = pushing(this.effort); this.loose = loosen(this.loose, this.effort, dt); this.steady = steadied(this.steady, this.effort, dt);
     if ((this.left -= dt) < 0) this.pick(this.next());
     let ux = f.x - this.from.x, uz = f.z - this.from.z; const d = this.dist = Math.hypot(ux, uz) || .01; ux /= d; uz /= d;
     if (d < 4 && this.mood === 'rest' && this.t > 3 && (this.stamina > R.tired || this.stamina > .12 && this.dives < f.w / 5)) this.dive();
@@ -155,12 +155,12 @@ export class Fight {
     // how well you have led it lately, 0 to 1: leaning against a run. Big fish punish a straight rod
     if (this.mood === 'run' && Math.abs(this.side) > .35) this.led += (clamp(-this.lean * Math.sign(this.side) * 1.2) - this.led) * Math.min(1, dt * .9);
     const work = Math.min(1.25, this.tension / 5) * (1 + against * .7) * (this.mood === 'rest' ? .7 : 1) * (1 + R.near * (1 - smooth(4, 9, d)));       // near: a short line and shallow water wear it out sooner
-    this.stamina = Math.max(0, this.stamina - dt * (.005 + TIRE * (1 + EASY * this.ease) * work / Math.max(1, f.w) ** 1.5 / Math.max(1, f.w / BIG) ** STAYS));
+    this.stamina = Math.max(0, this.stamina - dt * tires(this.steady) * (.005 + TIRE * (1 + EASY * this.ease) * work / Math.max(1, f.w) ** 1.5 / Math.max(1, f.w / BIG) ** STAYS));
     if (wind < .15 && this.mood === 'rest' && this.tension < 3 && !this.gentle) this.stamina = Math.min(.9, this.stamina + R.back * dt);
     const leading = this.mood === 'run' && Math.abs(this.side) > .2 ? clamp(-this.lean * Math.sign(this.side) * 1.3) : 0;
     this.press = clamp((this.press || 0) + dt * (this.mood === 'run' && this.push ? .9 * this.push * (1 - 1.4 * leading) : -2));        // wound against a run, the green is squeezed the longer you go on
     this.heed = Math.max(this.gentle ? 0 : -1, heeding(this.heed, this.mood === 'run' && !this.straight && Math.abs(this.side) > .35 ? -Math.sign(this.side) : 0, this.lean, this.since, dt)); this.stamina = swayed(this.stamina, this.heed < 0 ? this.heed * (1 - this.ease) : this.heed, dt);
-    this.safe += (R.safe[this.mood] - (this.gentle ? 0 : R.ignored * Math.max(0, -this.heed)) - R.squeeze * this.press + R.lead * leading - this.safe) * Math.min(1, dt * 7); this.safe = Math.max(HALF, this.safe); this.over = clamp((this.tension / R.limit - (this.mood === 'thrash' ? R.toss : this.safe)) / R.hot);        // toss: what it stands while it shakes its head, less than the green shows
+    this.safe += (R.safe[this.mood] - (this.gentle ? 0 : R.ignored * Math.max(0, -this.heed)) - R.squeeze * this.press + R.lead * leading + .08 * this.steady - this.safe) * Math.min(1, dt * 7); this.safe = Math.max(HALF, this.safe); this.over = clamp((this.tension / R.limit - (this.mood === 'thrash' ? R.toss : this.safe)) / R.hot);        // toss: what it stands while it shakes its head, less than the green shows
     this.lose(dt, wind);
   }
   lose(dt, wind) {
