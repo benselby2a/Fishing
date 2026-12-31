@@ -81,7 +81,7 @@ export const T = {
     graphics: { name: 'Graphics', high: 'High', low: 'Low', about: { high: 'The full scenery.', low: 'Plainer scenery, but smoother and easier on the battery.' } },
   },
   menu: {
-    version: n => `Version ${n}`, when: 'When', loc: 'Where', where: 'Swim', with: 'Lure',
+    version: n => `Version ${n}`, when: 'When', loc: 'Where', where: 'Swim', with: 'Lure', sky: 'Weather', skyNames: { any: 'Any', fair: 'Fair', still: 'Calm', windy: 'Breezy', grey: 'Grey', rain: 'Rain', snow: 'Snow', mist: 'Mist' },
     name: 'Main menu', learn: 'How to fish', learnFirst: 'Learn to fish', learnMore: 'New here? Start with this.<br>Two minutes, one easy fish', freeMore: 'Pick a place and a swim.<br>As many goes as you like', scores: 'High scores', swim: 'Three cast daily challenge', casts: n => n === 1 ? 'Last cast' : `${n} casts left`,
     left: (n, best) => `${n} ${n === 1 ? 'cast' : 'casts'} left${best ? `. Best so far: ${best}` : ''}`, over: best => best ? `Done for today: ${best}<br>See your casts, or start again` : 'Done for today, with a blank.<br>See your casts, or start again',
     skies: { dawn: { fair: 'Dawn, fair', mist: 'Dawn, in mist', snow: 'Dawn, snow about', still: 'Dawn, flat calm', rain: 'Dawn, rain', grey: 'Dawn, overcast', windy: 'Dawn, a stiff breeze' }, midday: { fair: 'Midday, fair', snow: 'Midday, snow about', still: 'Midday, flat calm', rain: 'Midday, rain', grey: 'Midday, overcast', windy: 'Midday, a stiff breeze' }, evening: { fair: 'Evening, fair', snow: 'Evening, snow about', still: 'Evening, flat calm', rain: 'Evening, rain', grey: 'Evening, overcast', windy: 'Evening, a stiff breeze', mist: 'Evening, in mist' } },

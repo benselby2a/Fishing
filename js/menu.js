@@ -8,7 +8,7 @@ import { OPEN, HOME, scenarioOf } from './scenarios.js'; import { challengeOf, d
 
 const M = T.menu, SHOWS = 5200;      // how long each line of the toast stays up, in ms
 export function createMenu({ root, layer, emit, open, close, esc, lbText, setMode, byKeys }) {
-  const $ = q => root.querySelector(q), oz = n => lbText(n / 16); let turning = 0, board = null, line = 0, shown = null; const chosen = { time: 'dawn', loc: HOME, swims: {} }; const dayCard = createDayCard();
+  const $ = q => root.querySelector(q), oz = n => lbText(n / 16); let turning = 0, board = null, line = 0, shown = null; const chosen = { time: 'dawn', sky: 'any', loc: HOME, swims: {} }; const dayCard = createDayCard();
   // the other places have a page to themselves, and come back to this one
   const off = to => leaveFor('places/index.html?' + to), title = id => scenarioOf(id).name;
   // today's challenge, if it is away from the Menai Strait, with how far you have got
@@ -73,20 +73,22 @@ export function createMenu({ root, layer, emit, open, close, esc, lbText, setMod
     fresh(tables, name) { if (board) { board.tables = tables; board.name = name; } if ($('.title')) toast(); },
     // before going fishing: the place, then the swim there, when, and which lure. Only the Menai Strait has lures to choose from here. Last time's choices are already made
     trip(o, loc = chosen.loc) {
-      const now = { loc, time: chosen.time, place: o.spot, lure: o.lure }, ats = { [HOME]: o.spot }, one = (kind, id, inner, label = '') => `<button data-${kind}="${id}" aria-pressed="${now[kind] === id}"${label && ` aria-label="${esc(label)}"`}>${inner}</button>`;
-      const row = (kind, title, list) => `<fieldset class="row for-${kind}"><legend>${title}</legend><div>${list}</div><p>${esc(notes(kind))}</p></fieldset>`, notes = kind => { if (kind === 'loc') return M.locations[now.loc][1]; if (kind === 'time') return now.loc !== HOME ? '' : T.times.find(t => t.id === now.time).tide; if (kind === 'place') return swimAt(now.loc, now.place).about; const l = LURES.find(l => l.id === now.lure); return `${l.name}. ${l.tip}`; };
-      open('trip', T.go, `${row('loc', M.loc, OPEN.map(s => one('loc', s.id, `<span>${M.locations[s.id][0]}</span>`, s.name)).join(''))}<div class="swims">${row('place', M.where, '')}</div>${row('time', M.when, T.times.map(t => one('time', t.id, `${ICONS[t.id]}<span>${t.name}</span>`)).join(''))}
+      const now = { loc, time: chosen.time, sky: chosen.sky, place: o.spot, lure: o.lure }, ats = { [HOME]: o.spot }, one = (kind, id, inner, label = '') => `<button data-${kind}="${id}" aria-pressed="${now[kind] === id}"${label && ` aria-label="${esc(label)}"`}>${inner}</button>`;
+      const row = (kind, title, list, note = true) => `<fieldset class="row for-${kind}"><legend>${title}</legend><div>${list}</div>${note ? `<p>${esc(notes(kind))}</p>` : ''}</fieldset>`, notes = kind => { if (kind === 'loc') return M.locations[now.loc][1]; if (kind === 'time') return now.loc !== HOME ? '' : T.times.find(t => t.id === now.time).tide; if (kind === 'place') return swimAt(now.loc, now.place).about; const l = LURES.find(l => l.id === now.lure); return `${l.name}. ${l.tip}`; };
+      open('trip', T.go, `${row('loc', M.loc, OPEN.map(s => one('loc', s.id, `<span>${M.locations[s.id][0]}</span>`, s.name)).join(''))}<div class="swims">${row('place', M.where, '')}</div>${row('time', M.when, T.times.map(t => one('time', t.id, `${ICONS[t.id]}<span>${t.name}</span>`)).join(''))}${row('sky', M.sky, Object.entries(M.skyNames).map(([id, n]) => one('sky', id, `<span>${n}</span>`)).join(''), false)}
         <div class="home">${row('lure', M.with, LURES.map(l => one('lure', l.id, LURE_PICS[l.id]().replace(/(id="|url\(#|href="#)/g, "$1trip-"), l.name)).join(''))}</div><button class="main" data-start>${T.teach.start}</button>`);
       const press = b => { b.onclick = () => {
-        const kind = Object.keys(b.dataset)[0], box = b.closest('.row'); now[kind] = b.dataset[kind]; if (kind === 'place') ats[now.loc] = now.place; box.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); box.querySelector('p').textContent = notes(kind); if (kind === 'loc') here();
+        const kind = Object.keys(b.dataset)[0], box = b.closest('.row'); now[kind] = b.dataset[kind]; if (kind === 'place') ats[now.loc] = now.place; box.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); if (kind !== 'sky') box.querySelector('p').textContent = notes(kind); if (kind === 'loc') here(); if (kind === 'time') can();
       }; };
       // the swims are those of the place. Only the Menai Strait has its lure chosen here
       const here = () => { now.place = swimAt(now.loc, ats[now.loc] || chosen.swims[now.loc]).id; const box = layer.querySelector('.for-place'); box.querySelector('div').innerHTML = swimsAt(now.loc).map(s => one('place', s.id, `<span>${s.short}</span>`, s.name)).join(''); box.querySelector('p').textContent = notes('place'); box.querySelectorAll('button').forEach(press);
         layer.querySelector('.panel.trip').classList.toggle('away', now.loc !== HOME); layer.querySelector('.for-time p').textContent = notes('time'); };
-      layer.querySelectorAll('.row button').forEach(press); here();
+      // not every weather comes at every time: mist needs a low sun
+      const can = () => { const l = [...layer.querySelectorAll('.for-sky button')], may = b => b.dataset.sky === 'any' || SKIES[now.time].includes(b.dataset.sky); for (const b of l) { b.disabled = !may(b); if (b.disabled && now.sky === b.dataset.sky) now.sky = 'any'; } for (const b of l) b.setAttribute('aria-pressed', b.dataset.sky === now.sky); };
+      layer.querySelectorAll('.row button').forEach(press); here(); can();
       layer.querySelector('[data-start]').onclick = () => {
-        chosen.time = now.time; chosen.loc = now.loc; if (now.loc !== HOME) { chosen.swims[now.loc] = now.place; const skies = SKIES[now.time]; return off(new URLSearchParams({ place: now.loc, swim: now.place, time: now.time, sky: skies[Math.floor(Math.random() * skies.length)] })); }
-        close(); emit('start', { mode: 'free', time: now.time, place: now.place, lure: now.lure });
+        const skies = SKIES[now.time], sky = now.sky === 'any' ? skies[Math.floor(Math.random() * skies.length)] : now.sky; chosen.sky = now.sky; chosen.time = now.time; chosen.loc = now.loc; if (now.loc !== HOME) { chosen.swims[now.loc] = now.place; return off(new URLSearchParams({ place: now.loc, swim: now.place, time: now.time, sky })); }
+        close(); emit('start', { mode: 'free', time: now.time, sky, place: now.place, lure: now.lure });
       };
     },
     scores(o) { menu.redraw = showScores(o); },

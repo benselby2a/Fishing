@@ -195,10 +195,10 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
     ui.menu.place(); ui.menu.fresh(board.tables, board.name); ui.menu.redraw({ tables: board.tables, name: board.name });
     if (mode === 'aim') { const k = r.rank.day ? 'day' : 'all'; if (r.rank[k] <= 25) say(T.menu.onBoard[k](r.rank[k]), ''); }
   }
-  const begin = ({ mode: what, time, place, lure }) => {
+  const begin = ({ mode: what, time, sky: wish, place, lure }) => {
     sound.start(); input.askMotion(); if (mode !== 'title') return; if (place) log.spot = place; if (lure) pick(lure);
     fade(() => {
-      ui.menu.hide(); const day = what === 'daily', when = day ? swim.time : time || 'dawn', sky = day ? swim.weather : what === 'teach' ? 'fair' : SKIES[when][Math.floor(rand() * SKIES[when].length)]; daily = null;
+      ui.menu.hide(); const day = what === 'daily', when = day ? swim.time : time || 'dawn', sky = day ? swim.weather : what === 'teach' ? 'fair' : SKIES[when].includes(wish) ? wish : SKIES[when][Math.floor(rand() * SKIES[when].length)]; daily = null;
       scenery.setTime(when, sky, day ? (swim.seed % 97) / 97 : rand()); sound.setTime(when, sky);
       if (day) { daily = { ...today(log) }; if (daily.day !== swim.day) swim = swimOf(daily.day); pick(swim.lure, true); }
       const at = SPOTS.find(s => s.id === swim.spot); water = day ? new Water(mulberry(swim.seed + daily.left), when, { ...ANGLER, meet: swim.named.filter(n => !daily.casts.some(c => c.name === n)), x: at.x, z: at.z }) : new Water(rand, when, angler(log));
