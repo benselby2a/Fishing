@@ -34,7 +34,7 @@ else {
   const root = document.querySelector('#ui'), panel = createPanel({ canvas: renderer.domElement, root, place: name }), { ui } = panel, sound = createSound(), tackle = createTackle({ scene, camera, order: 21 }), eyeAt = new THREE.Vector3(), entry = createEntry(scene, { ...(name === 'reef' && { y: .28, through: true }), drip: stage.drip });
   // one lost: about how big, unless it was nothing much
   const gotAway = f => (f.w > 4 && R.weightText && KINDS[name] ? GAME.away(f.w, awayFrom(load(), KINDS[name], f.w)) : '');
-  const game = play({ stage, scene, camera, panel, sound, tackle, time, gotAway }), W = WORDS[name], haul = createHaul({ stage, scene, camera, renderer, panel, tackle, sound, name, R, daily: today && !today.practice }); let t = 3, on = false, state = null, last = 0; sound.setTime(time);
+  const game = play({ stage, scene, camera, panel, sound, tackle, time, gotAway }), W = WORDS[name], haul = createHaul({ stage, scene, camera, renderer, panel, tackle, sound, name, R, daily: today && !today.practice }); let t = 3, on = false, state = null, last = 0; sound.setTime(time, sky);
   // every fish landed goes up for the all-time tables, whichever sort of trip it is
   const landed = () => name === 'falmouth' ? (game.score() ? [{ kind: 'tuna', points: pointsOf(name, game.score()), w: game.rules.fight.w }] : []) : game.rules.landed;
   const log = () => {

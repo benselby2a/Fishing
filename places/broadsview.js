@@ -56,7 +56,7 @@ export async function buildBroads({ renderer, scene, quality, tick = async () =>
   for (const w of WEED) for (let i = 0; i < PADS; i++) { const a = r() * 6.283, d = w.r * Math.sqrt(r()); M.compose(P.set(w.x + Math.cos(a) * d, .012 + r() * .012, w.z + Math.sin(a) * d), Q.setFromEuler(E.set(R(-.05, .05), r() * 6.283, R(-.05, .05))), S.setScalar(R(.05, .13) * (PADS > 40 ? 1.6 : 1))); pads.setMatrixAt(n, M); pads.setColorAt(n++, C.setRGB(R(.10, .24), R(.085, .13), .035)); } pads.receiveShadow = true; scene.add(pads);
   scene.updateMatrixWorld(true); survey(scene, YOU.x, YOU.z);         // the staging, the old posts and the dinghy, for the line to lie over
   return { light: { at: [0, 16], wide: 34, tall: 24 }, sea: { box: WATER.gap ? { x: -30, z: -14, w: 60, d: 60 } : { x: -62, z: -14, w: 124, d: 122 }, map: (x, z) => ({ rough: .22 + .5 * smooth(0, 16, shore(x, z)), edge: 9 }), reach: 700 },
-    look: (t, w, k) => ({ calm: Math.max(k.calm, .82), murk: new THREE.Color(.0125, .0135, .0065), mist: t === 'midday' ? [.0012, 1.4, .8] : t === 'dawn' ? [Math.max(k.mist[0], .009), Math.max(k.mist[1], 1.3), .9] : [Math.max(k.mist[0], .005), 1.2, .9] }) };
+    look: (t, w, k) => ({ calm: w === 'windy' ? .5 : Math.max(k.calm, w === 'rain' ? .72 : .82), murk: new THREE.Color(.0125, .0135, .0065), mist: t === 'midday' ? [.0012, 1.4, .8] : t === 'dawn' ? [Math.max(k.mist[0], .009), Math.max(k.mist[1], 1.3), .9] : w === 'mist' ? k.mist : [Math.max(k.mist[0], .005), 1.2, .9] }) };
 }
 const ring = (a, d) => shoreAt(Math.sin(a) * d, 46 - Math.cos(a) * d), shoreAt = (x, z) => { const i = Math.hypot(x - ISLE.x, z - ISLE.z); return i < ISLE.r + 2 ? 1 : shore(x, z); };
 

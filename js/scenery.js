@@ -14,6 +14,7 @@ import { TIDE } from './strait.js';
 import { createSpray } from './spray.js';
 import { drift } from './weather.js';
 import { createSnowfall } from './snowfall.js';
+import { createRainfall } from './rainfall.js';
 import { createShafts } from './shafts.js';
 import { snow } from './snow.js';
 
@@ -29,7 +30,7 @@ export async function buildScenery({ renderer, scene, camera, quality = 1, tick 
   sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0006; sun.shadow.normalBias = .2;
   Object.assign(sun.shadow.camera, { left: -100, right: 100, top: 60, bottom: -60, near: 10, far: 420 });
   await tick(.1); const water = createWater(renderer, scene, sky), spray = createSpray(scene, water.foam), parts = [];
-  const making = [() => { createTerrain(renderer, scene); }, () => createTrees(renderer, scene), () => createProps(renderer, scene), () => createPlants(renderer, scene), () => createBridge(renderer, scene), () => createIsland(renderer, scene), () => createGrass(scene, quality), () => createSnowfall(scene, sky.noise), () => createShafts(scene, sky.noise)];
+  const making = [() => { createTerrain(renderer, scene); }, () => createTrees(renderer, scene), () => createProps(renderer, scene), () => createPlants(renderer, scene), () => createBridge(renderer, scene), () => createIsland(renderer, scene), () => createGrass(scene, quality), () => createSnowfall(scene, sky.noise), () => createRainfall(scene), () => createShafts(scene, sky.noise)];
   for (const [i, make] of making.entries()) { await tick(.2 + .7 * i / making.length); const part = make(); if (part) parts.push(part); }
   snow(scene); await tick(.9);
   let time = 'dawn', weather = 'fair', phase = .25, age = 0, told = 0, look = null, k = null, q = quality; const now = {};
@@ -37,7 +38,7 @@ export async function buildScenery({ renderer, scene, camera, quality = 1, tick 
     sun,
     // a weather is one of WEATHERS whose times include this one. at: 0..1, where in its slow round the weather starts
     setTime(t, w = 'fair', at = .25) {
-      time = t; weather = w; phase = at; age = 0; told = 0; look = sky.set(t, q, w); drift(look, w, 0, at, now); k = { ...look, rain: now.rain, snow: now.snow, calm: now.calm, snows: look.snow > 0 }; water.set(k, TIDE[t]); renderer.toneMappingExposure = k.exposure;
+      time = t; weather = w; phase = at; age = 0; told = 0; look = sky.set(t, q, w); drift(look, w, 0, at, now); k = { ...look, rain: now.rain, snow: now.snow, calm: now.calm, snows: look.snow > 0, rains: look.rain > 0 }; water.set(k, TIDE[t]); renderer.toneMappingExposure = k.exposure;
       sun.color.copy(k.sunCol); sun.intensity = k.power; hemi.color.copy(k.hemi[0]); hemi.groundColor.copy(k.hemi[1]); hemi.intensity = k.hemiPower;
       sun.target.position.set(-8, 0, 14); sun.position.copy(sun.target.position).addScaledVector(k.sun, 210); sun.target.updateMatrixWorld(); sun.updateMatrixWorld();
       scene.fog.color.copy(k.hor).lerp(k.mid, .3); scene.fog.density = Math.sqrt(k.haze) * .08; for (const p of parts) p.set?.(k, TIDE[t], t); renderer.shadowMap.needsUpdate = true; api.drift(0);

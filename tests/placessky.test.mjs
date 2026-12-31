@@ -7,5 +7,7 @@ try {
     await p.evaluate('window.still = false');        // this looks at what has been painted, so draw again
     assert.equal(await p.evaluate(`(() => { let t; scene.traverse(o => { t ||= o.material?.uniforms?.tSky?.value; }); renderer.setRenderTarget(t.renderTarget); renderer.clear(); renderer.setRenderTarget(null); return stage.lost; })()`), true, 'the sky is gone'); await p.evaluate("document.dispatchEvent(new Event('visibilitychange'))"); await back('thrown away quietly');
     await p.evaluate(`(async () => { const e = renderer.getContext().getExtension('WEBGL_lose_context'); e.loseContext(); await new Promise(r => setTimeout(r, 200)); e.restoreContext(); })()`); await back('the canvas lost'); assert.deepEqual(bad.filter(m => !/delete: object does not belong|context lost/i.test(m)), [], place); await p.close(); }));
+  // rain and snow fall round you, though at Guernsey you are carried along on the boat
+  { const { p } = await page({}); await start(p, `${root}places/index.html?place=reef&q=0`); for (const w of ['rain', 'snow']) { const d = await p.evaluate(`(() => { stage.setTime('midday', '${w}', .5); stage.update(.05, 40); const at = camera.getWorldPosition(new THREE.Vector3()); let d = 1e9; scene.traverse(o => { const U = o.material?.uniforms, u = U?.[{ rain: 'uAhead', snow: 'uMid2' }['${w}']]; if (u && o.visible) d = u.value.distanceTo(at); }); return d; })()`); assert(d < 6, `${w} falls ${d} m away`); } }
   console.log('ok places sky');
 } finally { await close(); }

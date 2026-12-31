@@ -85,7 +85,7 @@ for (const w of [8, 11, 14]) between(B[w + 'mad'].landed, 0, .5, w + ' lb landed
     for (let i = 0; i < 50; i++) W.update(.05, { wind: first, from }); const told = W.lure.advice; let most = 0; for (let i = 0; i < 40; i++) { W.update(.05, { wind: then, from }); most = Math.max(most, W.lure.pleased); } return [told, most > .8]; };
   assert.deepEqual(go(.2, .9), ['faster', true]); assert.deepEqual(go(.2, .2), ['faster', false]); assert.deepEqual(go(2.2, .9), ['slower', true]); }
 // ---- the depths marked as best: within the water and the lure's reach, higher in low light, and where the fish do take more notice
-{ for (const id of IDS) for (const bed of [.3, .8, 2, 4, 8]) for (const low of [true, false]) for (const sky of ['fair', 'snow', 'still', 'mist']) { const [a, z] = goodDepth(id, bed, low, sky); assert(a >= 0 && z > a && z <= Math.max(bed, .3), `${id} over ${bed}: ${a} to ${z}`); }
+{ for (const id of IDS) for (const bed of [.3, .8, 2, 4, 8]) for (const low of [true, false]) for (const sky of ['fair', 'snow', 'still', 'mist', 'rain', 'grey', 'windy']) { const [a, z] = goodDepth(id, bed, low, sky); assert(a >= 0 && z > a && z <= Math.max(bed, .3), `${id} over ${bed}: ${a} to ${z}`); }
   assert(goodDepth('shad', 4, true, 'fair')[1] < goodDepth('shad', 4, false, 'fair')[1]); assert(goodDepth('minnow', 8, false, 'snow')[1] < 1.2);
   let inside = 0, n = 0; for (let i = 0; i < 40; i++) { const W = new Water(mulberry(i), 'midday'); for (const f of W.fish) { const [a, z] = goodDepth('shad', depth(f.tx, f.tz), W.low, W.sky); n++; if (f.ty >= a - .01 && f.ty <= z + .01) inside++; } } assert(inside / n > .95, `only ${inside} of ${n} lie there`); }
 // ---- shape and odd use

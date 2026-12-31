@@ -5,15 +5,24 @@ export const CASTS = 3;
 export const dayOf = (ms = Date.now()) => new Date(ms).toISOString().slice(0, 10);
 export function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; }
 // what the weather can be at each time. Mist needs low sun
-export const SKIES = { dawn: ['mist', 'snow', 'fair', 'still'], midday: ['snow', 'fair', 'still'], evening: ['fair', 'snow', 'still'] };
+export const SKIES = { dawn: ['mist', 'snow', 'fair', 'still', 'rain', 'grey', 'windy'], midday: ['snow', 'fair', 'still', 'rain', 'grey', 'windy'], evening: ['fair', 'snow', 'still', 'mist', 'rain', 'grey', 'windy'] };
+// A day's challenge: until 2027 its weather was picked blind from four kinds, and days gone by must keep theirs. Since then every kind comes round once in seven days, in an order of its own each time,
+// and never the same two days running. Mist moves a midday to dawn. r: the day's own random numbers
+const BEFORE = { dawn: ['mist', 'snow', 'fair', 'still'], midday: ['snow', 'fair', 'still'], evening: ['fair', 'snow', 'still'] }, DEALT = '2027-01-01', KINDS = SKIES.dawn, WEEK = KINDS.length;
+const deal = week => { const r = mulberry(hash('weather ' + week)), l = [...KINDS]; for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; };
+// the last of a week is never moved, so each can look back at the one before without going further
+const week = n => { const l = deal(n); if (n && l[0] === deal(n - 1)[WEEK - 1]) [l[0], l[1]] = [l[1], l[0]]; return l; };
+export function skyOn(day, time, r) {
+  const pick = r(); if (day < DEALT) return { time, weather: BEFORE[time][Math.floor(pick * BEFORE[time].length)] };
+  const n = Math.round((Date.parse(day) - Date.parse(DEALT)) / 864e5), weather = week(Math.floor(n / WEEK))[n % WEEK]; return { time: SKIES[time].includes(weather) ? time : 'dawn', weather };
+}
 // everybody meets the same water, however many bass they have had before
 export const ANGLER = { ease: .3, craft: .6, lady: .12 };
 export function swimOf(day = dayOf()) {
   const seed = hash('menai ' + day), n = Math.floor(Date.parse(day) / 864e5), r = mulberry(seed), times = ['dawn', 'evening', 'midday'];
   // spots and times take turns, out of step with each other, so that two days running never look the same
-  const spot = SPOTS[n % SPOTS.length].id, time = times[(n + Math.floor(n / 3)) % 3], skies = SKIES[time];
+  const spot = SPOTS[n % SPOTS.length].id, { time, weather } = skyOn(day, times[(n + Math.floor(n / 3)) % 3], r);
   // three of the famous fish are about: a very big one, a big one, and one of either. Big Ben himself, now and then, in low light. Until Boxing Day 2026 there were two
-  const weather = skies[Math.floor(r() * skies.length)];
   const one = tier => { const some = FAMOUS.filter(f => f.tier === tier); return some[Math.floor(r() * some.length)]; }, here = [one(time !== 'midday' && r() < .2 ? 2 : 1), one(0)];
   if (day >= '2026-12-26') { const rest = FAMOUS.filter(f => f.tier < 2 && !here.includes(f)); here.push(rest[Math.floor(r() * rest.length)]); }
   // and everybody fishes with the same lure: one that one of those likes, whichever does better in this light and weather

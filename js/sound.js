@@ -7,13 +7,14 @@ const BEDS = {        // how loud each part of the background is
   midday: { lap: .55, run: .12, trickle: .22, wind: .26, birds: [10, 24] },
   evening: { lap: .5, run: .46, trickle: .34, wind: .2, birds: [11, 28] },
 };
+const RAIN = .20, GUSTY = 2.4;        // how loud rain is, and how much louder the wind in a stiff breeze
 const CLICKS = 9, TEETH = 22;     // clicks in one turn of the handle: made up, and recorded
 const LEVEL = { plop: 2, splash: .5, big: 1.1, slurp: 1.3, swish: .6, snap: 1.4, gull: .3, oyster: .3, click: .13, purr: .05, drag: .6, lap: .55 };      // evens out the recordings
 const rnd = (a, b) => a + Math.random() * (b - a);
 
 export function createSound(given) {      // given: an audio context to use instead (the tests render to a file)
   const real = createRecordings(), kept = {};
-  let c = null, out, master, room, beds = {}, noise, hiss, time = 'dawn', muted = false, hushed = false, turns = 0, nextClick = 0, tooth = 0, pull = 0, dragOn = null, purr = null, clicker = null, live = {}, birdAt = 0, askAt = 60, timer = 0, ticks = 0, quiet = 0, cures = 0, ear = null; const heard = new Float32Array(1024);
+  let c = null, out, master, room, beds = {}, noise, hiss, time = 'dawn', sky = 'fair', muted = false, hushed = false, turns = 0, nextClick = 0, tooth = 0, pull = 0, dragOn = null, purr = null, clicker = null, live = {}, birdAt = 0, askAt = 60, timer = 0, ticks = 0, quiet = 0, cures = 0, ear = null; const heard = new Float32Array(1024);
 
   // ---- building blocks ----
   const once = (name, make) => kept[name] ||= make();      // these take a moment to make, and serve a new context as well as the old
@@ -125,7 +126,7 @@ export function createSound(given) {      // given: an audio context to use inst
     noise = once('noise', () => buffer(5, pink, 2)); hiss = once('hiss', () => buffer(3, d => { for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }));
     const far = c.createConvolver(); far.buffer = once('far', () => buffer(1.8, (d, sr) => { for (let i = 0; i < d.length; i++) { const t = i / sr; d[i] = (Math.random() * 2 - 1) * Math.exp(-3.4 * t) * (t < .03 ? .2 : 1); } }, 2));
     room = c.createGain(); room.gain.value = .5; room.connect(filter('lowpass', 2600, .3, far)); far.connect(out);
-    for (const k of ['lap', 'run', 'trickle', 'wind']) beds[k] = gain(0);
+    for (const k of ['lap', 'run', 'trickle', 'wind', 'rain']) beds[k] = gain(0);
     // lapping: soft swells of low water against the rock, at uneven intervals
     if (!real.has('lap')) {
     const lap = once('lap', () => buffer(23, (d, sr) => {
@@ -140,6 +141,7 @@ export function createSound(given) {      // given: an audio context to use inst
     // small eddies chuckling past the rock
     if (!real.has('lap')) loop(once('trickle', () => buffer(11, (d, sr) => { for (let i = 0; i < 210; i++) bubble(d, sr, Math.floor(Math.random() * d.length), 380 * 4 ** Math.random(), rnd(.03, .08), rnd(.02, .1) * (.4 + .6 * Math.sin(i) ** 2)); }, 2)), beds.trickle);
     const wind = filter('lowpass', 420, .4, beds.wind); loop(noise, wind, .55);
+    loop(hiss, filter('highpass', 700, .3, filter('lowpass', 4200, .3, beds.rain)), .30);        // rain on open water: a soft hiss
     if (!given) for (const [node, base, deep, hz] of [[run.frequency, 0, 160, .13], [wind.frequency, 0, 190, .071], [beds.wind.gain, 0, .025, .047]]) {      // nothing stays still
       const o = c.createOscillator(), g = c.createGain(); o.frequency.value = hz; g.gain.value = deep; o.connect(g); g.connect(node); o.start(); }
     // the clutch: a loop of soft ticks, run faster or slower
@@ -148,7 +150,7 @@ export function createSound(given) {      // given: an audio context to use inst
     const dull = filter('lowpass', 5200, .4, out); clicker = [.7, .85, 1].map(v => gain(v * LEVEL.click, dull));       // the reel's clicks, at three strengths
     setBeds(given ? .01 : 1.5); birdAt = c.currentTime + rnd(2.5, 6); nextClick = 0; plug(); dragOn.was = -1; api.drag(pull); api.reel(turns);
   }
-  function setBeds(secs = 3) { if (c) for (const k of ['lap', 'run', 'trickle', 'wind']) beds[k].gain.setTargetAtTime(k === 'trickle' && live.lap ? 0 : BEDS[time][k] * .42, c.currentTime, secs / 3); }
+  function setBeds(secs = 3) { if (c) for (const k of ['lap', 'run', 'trickle', 'wind']) beds[k].gain.setTargetAtTime(k === 'trickle' && live.lap ? 0 : BEDS[time][k] * (k === 'wind' && sky === 'windy' ? GUSTY : 1) * .42, c.currentTime, secs / 3); if (c) beds.rain.gain.setTargetAtTime(sky === 'rain' ? RAIN * .42 : 0, c.currentTime, secs / 3); }
 
   // There is always water to be heard, so silence for three seconds with the clock running means something inside has died, as filters can on
   // phones (one bad number and nothing comes out again). First everything is built afresh; if that is no use, the next touch gets a new context
@@ -188,7 +190,7 @@ export function createSound(given) {      // given: an audio context to use inst
     start() {
       if (given) { c = given; build(); } else if (awake) { awake.start(); timer ||= setInterval(ahead, 40); }
     },
-    setTime(t) { if (BEDS[t]) { time = t; setBeds(); } },
+    setTime(t, weather = 'fair') { if (BEDS[t]) { time = t; sky = weather; setBeds(); } },
     play(name, volume = 1, pan = 0) {
       volume = Number.isFinite(volume) ? volume : 1; pan = Number.isFinite(pan) ? pan : 0; if (!c || !MAKE[name] || c.state !== 'running' && !given) return;
       const to = gain(Math.max(0, Math.min(1, volume)), panned(pan)), t = c.currentTime + .005; if (!REAL[name]?.(to, t, volume)) MAKE[name](to, t);

@@ -10,7 +10,7 @@ export const GAME = {
   blocked: { rock: 'Off the rock and in', pier: 'Off the pier and in', bank: 'Just short of the bank' },
   // the daily challenge's introduction: the place, the weather, and the three famous fish that are about
   swims: { church: 'A weedy channel beside the island, shallow enough to keep you honest.', swellies: 'Rocks, boils and awkward currents. Bass wait behind the pinnacles for dinner to wash past.', bridge: 'Deep water, squeezed hard past Telford’s great pier.' },
-  weather: { fair: 'It’s a fair day for it.', mist: 'Mist on the water, so a noisy lure on top may do well.', snow: 'There’s snow in the air, and the fish have gone deeper.', still: 'It’s flat calm. They’ll hear everything.' },
+  weather: { fair: 'It’s a fair day for it.', mist: 'Mist on the water, so a noisy lure on top may do well.', snow: 'There’s snow in the air, and the fish have gone deeper.', still: 'It’s flat calm. They’ll hear everything.', rain: 'It’s raining, so a noisy lure on top is harder to hear.', grey: 'It’s grey, and the fish have come up to look about.', windy: 'There’s a stiff breeze. A heavy, flashing lure stands out in the chop.' },
   famousFish: {
     'Cheeky Charlie': 'Follows a paddletail shad right in, then thinks better of it.', 'Jumping Jojo': 'Hits a minnow on the pause, then spends the fight in the air.', 'Tall Paul': 'Long, lean and quick. Chases a metal spoon.',
     'Mighty Jude': 'Sits tight to cover and won’t be hurried. Fond of a soft sandeel, slowly.', 'Terrible Trevor': 'Goes straight for the rocks. Has a weakness for metal spoons.', 'Fierce Louise': 'Smashes surface lures, and usually the line as well.',

@@ -40,9 +40,9 @@ export function createSnowfall(scene, noise) {
         gl_FragColor = vec4(mix(s * .80, s, smoothstep(.40, .02, y)), clamp(a, 0., .9));${OUT}` }));
   far.frustumCulled = false; far.renderOrder = 6; far.visible = false; scene.add(far); let base = false; const ahead = new THREE.Vector3(), size = new THREE.Vector2();
   return {
-    set(k) { base = k.snows; far.visible = base; },
-    weather(now) { u.uSnow.value = now.snow; near.visible = now.snow > .02; f.uThick.value = base ? .40 + .55 * now.snow : 0; },
+    set(k) { base = k.snows || k.rains; far.visible = base; },
+    weather(now) { u.uSnow.value = now.snow; near.visible = now.snow > .02; f.uThick.value = base ? .40 + .55 * (now.snow + now.rain * .7) : 0; },
     quality(n) { count = [800, 1800, MOST][n]; g.instanceCount = count; },
-    update(dt, t, camera) { if (!near.visible) return; camera.getWorldDirection(ahead); u.uMid2.value.copy(camera.position).addScaledVector(ahead, 4.2); u.uPx.value = 2 / (camera.projectionMatrix.elements[5] * Math.max(innerHeight, 1)); },
+    update(dt, t, camera) { if (!near.visible) return; camera.getWorldDirection(ahead); u.uMid2.value.setFromMatrixPosition(camera.matrixWorld).addScaledVector(ahead, 4.2); u.uPx.value = 2 / (camera.projectionMatrix.elements[5] * Math.max(innerHeight, 1)); },
   };
 }

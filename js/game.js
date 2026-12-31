@@ -171,7 +171,7 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
     if (lureId !== log.lure) pick(log.lure);
     if (lesson.on) lesson.end();
     water?.lift(); water = null; daily = null; flight = null; ui.casts(null); view.forget(); view.clearMat(); ui.message(''); swim = swimOf();
-    scenery.setTime(swim.time, swim.weather); sound.setTime(swim.time); stand(SPOTS.find(s => s.id === swim.spot), true, true); view.shade?.(); go('title');
+    scenery.setTime(swim.time, swim.weather); sound.setTime(swim.time, swim.weather); stand(SPOTS.find(s => s.id === swim.spot), true, true); view.shade?.(); go('title');
     gather();
     ui.menu.show({ swim: named(), today: today(log), best: log.best, spot: log.spot, lure: lureId, tutored: log.tutored, tables: board?.tables, name: board?.name });
     if (board) winning(2);
@@ -199,7 +199,7 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
     sound.start(); input.askMotion(); if (mode !== 'title') return; if (place) log.spot = place; if (lure) pick(lure);
     fade(() => {
       ui.menu.hide(); const day = what === 'daily', when = day ? swim.time : time || 'dawn', sky = day ? swim.weather : what === 'teach' ? 'fair' : SKIES[when][Math.floor(rand() * SKIES[when].length)]; daily = null;
-      scenery.setTime(when, sky, day ? (swim.seed % 97) / 97 : rand()); sound.setTime(when);
+      scenery.setTime(when, sky, day ? (swim.seed % 97) / 97 : rand()); sound.setTime(when, sky);
       if (day) { daily = { ...today(log) }; if (daily.day !== swim.day) swim = swimOf(daily.day); pick(swim.lure, true); }
       const at = SPOTS.find(s => s.id === swim.spot); water = day ? new Water(mulberry(swim.seed + daily.left), when, { ...ANGLER, meet: swim.named.filter(n => !daily.casts.some(c => c.name === n)), x: at.x, z: at.z }) : new Water(rand, when, angler(log));
       for (let i = 0; i < 60; i++) water.update(.1, { wind: 0, twitch: false, from: view.from() }); water.events.length = 0; view.forget(); water.sky = sky;

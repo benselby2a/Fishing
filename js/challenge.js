@@ -1,7 +1,7 @@
 // The daily challenge as it moves between the places: which place a day is at, its water, and how it is scored. The same for everybody, new at midnight (UTC). No page or three.js here.
 // On Menai days it is the game's own three casts for bass (js/daily.js); the others are played on places/index.html?daily
 import { mulberry } from './strait.js';
-import { CASTS, SKIES, dayOf, hash, swimOf } from './daily.js';
+import { CASTS, dayOf, hash, skyOn, swimOf } from './daily.js';
 import { OPEN, HOME } from './scenarios.js'; import { swimAt } from './swims.js'; import { RATINGS } from '../places/ratings.js';
 export { dayOf };
 // the first day it moved. Every day before was at the Menai Strait
@@ -15,7 +15,7 @@ const round = block => { const l = [...order(block)]; if (block && l[0] === orde
 export const placeOf = day => { const n = number(day); return n >= 0 ? round(Math.floor(n / ALL))[n % ALL] : HOME; };
 export function challengeOf(day = dayOf()) {
   const place = placeOf(day); if (place === HOME) return { ...swimOf(day), place };
-  const seed = hash(`${place} ${day}`), r = mulberry(seed), time = ['dawn', 'midday', 'evening'][Math.floor(r() * 3)], skies = SKIES[time], weather = skies[Math.floor(r() * skies.length)];
+  const seed = hash(`${place} ${day}`), r = mulberry(seed), { time, weather } = skyOn(day, ['dawn', 'midday', 'evening'][Math.floor(r() * 3)], r);
   return { day, place, seed, time, weather, opts: place === 'broads' ? { casts: 3, near: 3.6, day } : place === 'reef' ? { casts: 3, near: 6, day } : place === 'falmouth' ? { fish: Math.round(240 + 420 * r()) } : {} };
 }
 // a try at a day's challenge beforehand: the same place, light and rules, but not the same fish

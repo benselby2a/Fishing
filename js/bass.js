@@ -22,8 +22,8 @@ export const WORK = {
   metal: { speed: [.95, 1.75], base: .72, pause: .2, twitch: .08, hold: 1.6, snag: .45, bang: 1.2, time: { dawn: .85, midday: 1, evening: 1.1 }, deep: 1.35, cover: .9 },
   soft: { speed: [.25, .8], base: .6, pause: .16, twitch: .24, hold: 2.4, snag: .02, bang: .5, time: { dawn: .9, midday: 1.15, evening: .95 }, deep: 1.1, cover: 1.25 },
 };
-// what the weather does for each lure: calm water carries a surface lure's noise, falling snow drives them down
-export const SKY = { still: { surface: 1.35, metal: .85 }, mist: { surface: 1.25, shad: 1.1 }, snow: { surface: .65, metal: 1.2, soft: 1.15 }, fair: {} };
+// what the weather does for each lure: calm water carries a surface lure's noise and a chop drowns it, falling snow drives them down, and under cloud they come up and roam
+export const SKY = { still: { surface: 1.35, metal: .85 }, mist: { surface: 1.25, shad: 1.1 }, snow: { surface: .65, metal: 1.2, soft: 1.15 }, rain: { surface: .85, shad: 1.12, soft: 1.1 }, grey: { surface: 1.15, minnow: 1.12 }, windy: { surface: .7, metal: 1.15, minnow: 1.1 }, fair: {} };
 const KEEN = { notice: 1.05, near: 1.75, gain: .85 };
 // how well the lure must be worked before a bass of this weight wants it: anything will do for a small one, the big ones have seen it all
 export const needs = (w, ease = 0) => .26 + .017 * Math.min(w, 5) + .3 * smooth(5, 8.5, w) + .017 * Math.max(0, w - 9) - (w < 5 ? .1 * ease : 0);
@@ -47,7 +47,7 @@ const SINK = { shad: [.32, .5, .95], soft: [.42, .7, .7], metal: [.75, 1.15, 1.1
 const SWIMS = { shad: 1.3 };       // wound at that pace it does not just hold level but settles at this depth, in metres
 const LIFT = .75;           // how hard winding faster than that planes it up off the bottom
 // how far down bass lie in water this deep, in metres: nearer the top in low light and quiet weather, deeper by day and in snow. k: 0 the highest of them, 1 the lowest
-const lying = (bed, low, sky, k) => clamp(bed * (.4 + k * .3) * (low ? .85 : 1.1) * ({ snow: 1.15, mist: .92, still: .92 }[sky] ?? 1), .3, 2.6);
+const lying = (bed, low, sky, k) => clamp(bed * (.4 + k * .3) * (low ? .85 : 1.1) * ({ snow: 1.15, mist: .92, still: .92, grey: .92, windy: 1.1 }[sky] ?? 1), .3, 2.6);
 // the best depths for this lure in water this deep: [from, to] in metres. A bass looks up more readily than down, so a little above them is best
 export function goodDepth(id, bed, low, sky) {
   if (id === 'surface') return [0, .15];
