@@ -16,7 +16,7 @@ Chesil Beach is dropped. Its scenery (`places/chesilview.js`) is spare.
 - **Reuses:** the casting force, line, fight, mat and boats' shapes. **New:** the harbour, yachts and ropes, the ferry and its wash, the mullet and how a shoal scares.
 - **Legends (approved):** *Dad's Army*. Captain Mainwaring 8 lb 4 oz, head of the shoal; Warden Hodges 7 lb 8 oz, under the quay lights; Sergeant Wilson 7 lb, by the smartest yachts; Corporal Jones 6 lb 8 oz, last to turn, panics first; Private Frazer 6 lb, dark water under the quay; Private Walker 5 lb 8 oz, behind the fishing boats, takes anything shiny; Private Godfrey 5 lb, shallows by the marsh, slow to bite; Private Pike 4 lb 8 oz, close to the Sergeant.
 - **Approved too:** three swims. *Town Quay* (the default, and the daily one): the end of the Town Quay pontoon, looking back at the Ship Inn. *The Outlet*: the basin above the railway bridge, at the end of Almansa Way, where the river comes in under Bridge Road; mullet hold where the water comes out. *Bath Road* (not started): down by the sailing club, with the marsh, the island and the ferry. The train goes over the bridge every minute or so. Lures: small silver spinner (the daily one), small gold spinner, tiny white jig. Hidden (`soon`) until the user has approved it, and only then in the daily challenge.
-- **Built so far:** Town Quay and the Outlet, and the whole game at both (`places/?place=lymington&swim=quay|outlet`). On the menu since version 127, and in the daily challenge from 2027-01-01 (always Town Quay). Bath Road, with the ferry’s wash, is still to do.
+- **Built so far:** Town Quay and the Outlet, and the whole game at both (`places/?place=lymington&swim=quay|outlet`). On the menu since version 127, and in the daily challenge from 2027-01-01. Bath Road, with the ferry’s wash, is still to do.
 - **Where it comes from:** banks, buildings, pontoons and railway from OpenStreetMap (`tools/build_lymington.py`), heights from EU-DEM. The Ship Inn is from a photograph; the Outlet from the user's own photographs, which are private: never put them in the repo. The houses across the basin are not on the map and are placed by eye. Still to be confirmed: any rule about rod fishing there, and the mullet's season. No photograph of Bath Road yet.
 
 ## What earns a place
@@ -95,7 +95,7 @@ Stop after any one: each is finished before the next begins.
 - **Needs** the Test's river first. The British record, 64 lb, came from the Tay in 1922, which makes a good museum piece.
 
 ## More swims where we are already
-Much cheaper than a new location: the same scenery from another place, adding only what is needed. Guernsey (Telegraph Bay, the Pea Stacks) and Norfolk (Reedy Dyke, Boathouse Bay) now have three each, listed in `js/swims.js`. The first is the default, and the only one the daily challenge uses.
+Much cheaper than a new location: the same scenery from another place, adding only what is needed. Guernsey (Telegraph Bay, the Pea Stacks) and Norfolk (Reedy Dyke, Boathouse Bay) now have three each, listed in `js/swims.js`. The first is the default for free fishing; the daily challenge uses them all in turn (`TOURS` in `js/challenge.js`), so a new one needs a new line there, its three `pics/day-*` views, and the same chances as the rest.
 - **Guernsey:** a harbour wall at night under a lamp, with the shoal close in.
 - **Falmouth:** further out, with fewer birds and bigger fish.
 

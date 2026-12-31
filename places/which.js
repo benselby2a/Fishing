@@ -5,5 +5,5 @@ export function which(search = location.search) {
   const q = new URLSearchParams(search), day = /^\d{4}-\d\d-\d\d$/.test(q.get('day')) ? q.get('day') : dayOf();
   const today = q.has('practice') ? practiceOf(q.has('day') ? day : dayAfter(day)) : q.has('daily') ? { ...challengeOf(day), practice: day !== dayOf() } : null;
   const name = [today?.place, q.get('place')].find(p => AWAY.includes(p)) || 'reef';
-  return { q, day, today, name, swim: swimAt(name, today ? '' : q.get('swim')) };        // the challenge is always at a place's first swim
+  return { q, day, today, name, swim: swimAt(name, today ? today.spot : q.get('swim')) };        // the challenge has the day's own
 }

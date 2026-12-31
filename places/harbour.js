@@ -5,7 +5,7 @@ import { AVERAGE, owed } from '../js/daily.js';
 import { clamp, lerp, mulberry, smooth, wrap } from '../js/strait.js';
 import { come, did, easeOf, showing, warm } from './heed.js'; import { powerOf, suits } from './ratings.js';
 import { BOATS, MOUTHS, PONTOONS, SWIM, TIP, YOU, depth as deep, local, onMap, shore as bank, turned } from './lymington.js';
-import { WAYS, mulletLegendsOf } from './mulletlegends.js';
+import { WAYS, haunts, mulletLegendsOf } from './mulletlegends.js';
 import { PikeFight } from './pikefight.js';
 export { YOU, TIP };
 
@@ -40,7 +40,7 @@ export function current(x, z) { if (SWIM !== 'outlet') return [0, 0]; const [ox,
 
 const out = o => Math.hypot(o.x - YOU.x, o.z - YOU.z), within = o => { const d = out(o); return d > 7 && d < 37 && Math.abs(Math.atan2(-(o.x - YOU.x), o.z - YOU.z)) < 1.08; };
 export const lies = () => Object.entries(SWIMS[SWIM].lies).flatMap(([at, l]) => l.map(([x, z]) => ({ x, z, at })));
-export const hasHaunt = h => ['head', 'tail', 'sergeant'].includes(h) || !!SWIMS[SWIM].lies[h];
+export const hasHaunt = h => haunts(SWIM)(h);
 
 export class Harbour {
   constructor(seed = 1, { time = 'dawn', sky = null, casts = CASTS, near = null, day = null, lure = null, made = [], ease = 0 } = {}) {

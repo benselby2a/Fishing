@@ -18,10 +18,11 @@ export function skyOn(day, time, r) {
 }
 // everybody meets the same water, however many bass they have had before
 export const ANGLER = { ease: .3, craft: .6, lady: .12 };
-export function swimOf(day = dayOf()) {
+// at: the spot, where the days are shared between places (js/challenge.js)
+export function swimOf(day = dayOf(), at) {
   const seed = hash('menai ' + day), n = Math.floor(Date.parse(day) / 864e5), r = mulberry(seed), times = ['dawn', 'evening', 'midday'];
   // spots and times take turns, out of step with each other, so that two days running never look the same
-  const spot = SPOTS[n % SPOTS.length].id, { time, weather } = skyOn(day, times[(n + Math.floor(n / 3)) % 3], r);
+  const spot = at || SPOTS[n % SPOTS.length].id, { time, weather } = skyOn(day, times[(n + Math.floor(n / 3)) % 3], r);
   // three of the famous fish are about: a very big one, a big one, and one of either. Big Ben himself, now and then, in low light. Until Boxing Day 2026 there were two
   const one = tier => { const some = FAMOUS.filter(f => f.tier === tier); return some[Math.floor(r() * some.length)]; }, here = [one(time !== 'midday' && r() < .2 ? 2 : 1), one(0)];
   if (day >= '2026-12-26') { const rest = FAMOUS.filter(f => f.tier < 2 && !here.includes(f)); here.push(rest[Math.floor(r() * rest.length)]); }

@@ -1,5 +1,6 @@
 // Word from the locals: what the card before each trip away from the Menai Strait says, in the main game's own layout (showTips in js/ui.js). No page or three.js here.
 // Everything on it is read off the water you are about to fish. g: the rules, just started. today: the challenge, or null
+import { swimAt } from '../js/swims.js';
 import { T } from '../js/text.js';
 import { MUSEUM } from '../js/museumtext.js';
 import { PIKES } from './pikelegends.js';
@@ -31,5 +32,5 @@ export function locals(name, g, { today = null, time, sky, had = [], lure = null
 export function tipsFor(name, g, { today = null, time, sky, swim, had = [], lure: on, left, again }) {      // on: the lure in use. The one for the conditions is offered in its place, but not in a challenge
   const W = WORDS[name], lure = today ? on : W.lures.find(l => l.id === hotLure(name, time, sky)), P = today?.practice, { who, where, at } = PLACES[name](g, W), seen = at && g.fish.find(f => f.name && !had.includes(f.name) && Math.hypot(f.x - at.x, f.z - at.z) < 6);
   return { title: P ? WORDS.practice.title : '', kind: W.guide.kind, place: swim ? `${swim.name}, ${W.title}` : W.title, when: T.menu.skies[time]?.[sky] || '', lure, own: !!P, using: lure === on, keep: on.name, how: lure.how, where, named: seen?.name, big: W.big, again, begun: again || !!today && left < g.most,
-    swim: today && { casts: left, place: P ? WORDS.practice.why : W.place, sky: WORDS.sky[sky] || '' }, fish: who.map(f => ({ name: f.name, lb: f.lb, about: f.about })) };
+    swim: today && { casts: left, name: swim?.name, place: P ? WORDS.practice.why : !swim?.about || name === 'lymington' || swim === swimAt(name) ? W.place : swim.about, sky: WORDS.sky[sky] || '' }, fish: who.map(f => ({ name: f.name, lb: f.lb, about: f.about })) };
 }

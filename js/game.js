@@ -7,7 +7,7 @@ import { LEAP, RIG } from './fight.js';
 import { LUNKER, angler } from './angler.js';
 import { goodSpots, tipFor } from './tips.js';
 import { challengeOf, dayEntry, forget, kept } from './challenge.js'; import { awayOut } from './dayout.js';
-import { owed, SKIES, today, swimOf, dayOf, ANGLER } from './daily.js';
+import { owed, SKIES, today, dayOf, ANGLER } from './daily.js'; import { menaiOf } from './challenge.js';
 import { cleanName, isRude } from './boardrules.js';
 import { HOME } from './scenarios.js';
 import { T } from './text.js';
@@ -150,7 +150,7 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
     if (!open && mode === 'title' && board?.waiting) setTimeout(() => { if (!paused && mode === 'title') askOnce(); }, 700);      // the first fish came on the last cast of the day
     if (open) { sound.reel(0); sound.drag(0); } });
   // ---- the main menu, and starting from it
-  let daily = null, swim = swimOf();
+  let daily = null, swim = menaiOf();
   // the Menu button, and leaving the app. Not once a fish is beaten: that looks after itself
   const pause = () => { if (paused || !['aim', 'cast', 'retrieve', 'strike', 'fight'].includes(mode)) return; ui.showPause(settings, mode === 'fight'); };
   ui.on('leave', leave);
@@ -169,7 +169,7 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
   function menu() {
     if (lureId !== log.lure) pick(log.lure);
     if (lesson.on) lesson.end();
-    water?.lift(); water = null; daily = null; flight = null; ui.casts(null); view.forget(); view.clearMat(); ui.message(''); swim = swimOf();
+    water?.lift(); water = null; daily = null; flight = null; ui.casts(null); view.forget(); view.clearMat(); ui.message(''); swim = menaiOf();
     scenery.setTime(swim.time, swim.weather); sound.setTime(swim.time, swim.weather); stand(SPOTS.find(s => s.id === swim.spot), true, true); view.shade?.(); go('title');
     gather();
     ui.menu.show({ swim: named(), today: today(log), best: log.best, spot: log.spot, lure: lureId, tutored: log.tutored, tables: board?.tables, name: board?.name });
@@ -199,7 +199,7 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
     fade(() => {
       ui.menu.hide(); const day = what === 'daily', when = day ? swim.time : time || 'dawn', sky = day ? swim.weather : what === 'teach' ? 'fair' : SKIES[when].includes(wish) ? wish : SKIES[when][Math.floor(rand() * SKIES[when].length)]; daily = null;
       scenery.setTime(when, sky, day ? (swim.seed % 97) / 97 : rand()); sound.setTime(when, sky);
-      if (day) { daily = { ...today(log) }; if (daily.day !== swim.day) swim = swimOf(daily.day); pick(swim.lure, true); }
+      if (day) { daily = { ...today(log) }; if (daily.day !== swim.day) swim = menaiOf(daily.day); pick(swim.lure, true); }
       const at = SPOTS.find(s => s.id === swim.spot); water = day ? new Water(mulberry(swim.seed + daily.left), when, { ...ANGLER, meet: swim.named.filter(n => !daily.casts.some(c => c.name === n)), x: at.x, z: at.z }) : new Water(rand, when, angler(log));
       for (let i = 0; i < 60; i++) water.update(.1, { wind: 0, twitch: false, from: view.from() }); water.events.length = 0; view.forget(); water.sky = sky;
       ui.casts(daily);
@@ -214,7 +214,7 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
     const lure = LURES.find(l => l.id === (daily ? lureId : t.lure));
     const about = daily ? swim.named : water.fish.filter(f => f.name && (f.haunt || f.name === t.named)).map(f => f.name);
     ui.showTips({ again, begun: again || daily && daily.casts.length > 0, place: spot.name, when: T.menu.skies[water.time][water.sky], lure, using: on === lure.id, where: GAME.lies(t.kind, t.side, Math.round(t.away * 3.281 / 10) * 10, Math.round(t.depth * 3.281)), named: t.named, how: lure.how, keep: LURES.find(l => l.id === on).name,
-      swim: daily && { casts: daily.left, place: GAME.swims[spot.id], sky: GAME.weather[water.sky] }, fish: about.map(n => { const f = FAMOUS.find(f => f.name === n); return { name: n, lb: Math.round(f.w), about: GAME.famousFish[n] }; }) });
+      swim: daily && { casts: daily.left, name: spot.name, place: GAME.swims[spot.id], sky: GAME.weather[water.sky] }, fish: about.map(n => { const f = FAMOUS.find(f => f.name === n); return { name: n, lb: Math.round(f.w), about: GAME.famousFish[n] }; }) });
     return true;
   }
   ui.advice = () => advise(true);

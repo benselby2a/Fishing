@@ -8,7 +8,7 @@ import { HOME, kindsOf, scenarioOf } from './scenarios.js';
 import { ranked } from './scoreboard.js';
 import { picOf } from './museum.js';
 import { reefLegendsOf } from '../places/reeflegends.js';
-import { legendsOf } from '../places/pikelegends.js'; import { mulletLegendsOf } from '../places/mulletlegends.js';
+import { legendsOf } from '../places/pikelegends.js'; import { haunts, mulletLegendsOf } from '../places/mulletlegends.js';
 import { H, INK, SITE, W, WARM, sharePicture, writer } from './postcard.js';
 const P = T.post, SOFT = 'rgba(245,241,232,.86)', EDGE = 64;
 const dayName = day => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(Date.parse(day));
@@ -17,10 +17,10 @@ const dayName = day => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month:
 // rows: that day's table (js/board.js), for the best three
 export function posterOf(day, rows = []) {
   const c = challengeOf(day), home = c.place === HOME, name = scenarioOf(c.place).name;
-  const who = home ? FAMOUS.filter(f => c.named.includes(f.name)) : { reef: reefLegendsOf, broads: legendsOf, lymington: mulletLegendsOf }[c.place]?.(c.seed) || [];
+  const who = home ? FAMOUS.filter(f => c.named.includes(f.name)) : { reef: reefLegendsOf, broads: legendsOf, lymington: s => mulletLegendsOf(s, haunts(c.spot)) }[c.place]?.(c.seed) || [];
   const timed = scenarioOf(c.place).score === 'time', top = timed ? [] : ranked(rows.filter(r => (r.scenario || HOME) === c.place), 'big').slice(0, 3).map(r => ({ name: r.name, oz: r.big || r.oz }));
   return { top, day: c.day, kind: kindsOf(c.place)[0], sky: T.menu.skies[c.time][c.weather], swim: swimAt(c.place, c.spot)?.name, place: [swimAt(c.place, c.spot)?.name, name].filter(Boolean).join(', '),
-    view: `pics/day-${c.place}${home ? `-${c.spot}` : ''}-${c.time}.webp`, who: [...who].sort((a, b) => a.w - b.w).map(f => ({ name: f.name, lb: Math.round(f.w), pic: picOf(f.name) })) };
+    view: `pics/day-${c.place}-${c.spot}-${c.time}.webp`, who: [...who].sort((a, b) => a.w - b.w).map(f => ({ name: f.name, lb: Math.round(f.w), pic: picOf(f.name) })) };
 }
 
 const load = src => new Promise(done => { const i = new Image(); i.onload = () => done(i); i.onerror = () => done(null); i.src = src; });
