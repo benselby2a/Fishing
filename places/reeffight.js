@@ -18,7 +18,7 @@ export class ReefFight {
   get canNet() { return !this.result && this.dist < LINE.net && this.stamina < LINE.tired; }
   // 0..1 for the needle, and where its green ends. Winding while it goes squeezes the green at once, and the line parts only with the needle well in the red
   get used() { return Math.max(this.wrong / this.patience, this.strain / .9); }
-  get gauge() { return needle(this.tension / LINE.limit, this.loose, this.used); }
+  get gauge() { return needle(this.tension / LINE.limit, this.loose, this.used, this.effort); }
   get safe() { return widened(squeeze(this.used), this.heed); }
   get patience() { return clamp(2.2 - this.fish.w * .07, 1.15, 1.95) * (this.grip || 1); }       // seconds of it that the line will stand
   say(type, o = {}) { const f = this.fish; this.events.push({ type, kind: f.kind, w: f.w, x: f.x, z: f.z, ...o }); }

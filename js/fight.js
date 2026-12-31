@@ -64,7 +64,7 @@ export const RIG = {
   stuckFor: 7.5,     // seconds in weed or on a rock before it is gone for good
 };
 
-const TIRE = .112, EASY = .5, BIG = 9, STAYS = 1.3, WORKS = .0025;         // how fast the line wears it out, how much faster for a beginner, and from what weight they last longer still, by how much, and the chance a second that the hook works out of the very biggest, however well it is played
+const TIRE = .112, EASY = .5, BIG = 9, STAYS = 1.3, WORKS = .003;         // how fast the line wears it out, how much faster for a beginner, and from what weight they last longer still, by how much, and the chance a second that the hook works out of the very biggest, however well it is played
 export class Fight {
   // `from` is the water below the rod tip
   constructor(fish, from, rand, tide = 0, ease = 0, keep = 3) {
@@ -79,9 +79,9 @@ export class Fight {
     this.pick('run');
   }
   say(type) { const f = this.fish; this.events.push({ type, x: f.x, z: f.z, w: f.w }); }
-  // 0..1 for the needle: the tension, and up into the red the longer you wind while it shakes its head
-  get used() { return Math.max(this.mood === 'thrash' ? this.against / RIG.react : 0, this.strain / RIG.snapAfter); }
-  get gauge() { return needle(this.tension / RIG.limit, this.loose, this.used); }
+  // 0..1 for the needle: how fast you wind, and up into the red the longer you wind hard while it runs or shakes its head
+  get used() { return Math.max(this.against / RIG.react, this.strain / RIG.snapAfter); }
+  get gauge() { return needle(this.tension / RIG.limit, this.loose, this.used, this.effort); }
   get green() { return Math.min(this.safe, widened(squeeze(this.used), this.heed)); }
   get canLand() { return !this.result && !this.snagged && this.dist < RIG.land && this.stamina < RIG.tired; }
   // seeing you, or the bank, it turns and bores for the bottom. A big fish has more than one of these in it

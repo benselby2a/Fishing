@@ -17,9 +17,9 @@ export function drawCard(shot, c) {
   // the heading: how good a fish it is, as on the card in the game, or for one of the legends what it is and its name. Beside it, whether that is a best. What it is goes below, where the heading doesn't say
   const kind = c.kind || T.bass, short = kind.split(' ').pop(), type = short[0].toUpperCase() + short.slice(1), head = c.name ? T.post.legend(type, c.name) : c.title || kind, said = head.toLowerCase().includes(short.toLowerCase());
   const tag = c.lunker && !c.name && !/lunker/i.test(head) ? T.lunkerTag : c.best ? T.best : ''; g.font = `700 36px ${FONT}`; const wide = tag && g.measureText(tag).width + 48;
-  const end = 64 + say(head, 64, y + 4, 64, 700, INK, W - 128 - (tag ? wide + 28 : 0)) + 28;
-  if (tag) { g.fillStyle = WARM; g.beginPath(); g.roundRect(end, y - 46, wide, 60, 30); g.fill(); say(tag, end + 24, y - 3, 36, 700, '#1c1a14'); }
-  y += 158; let x = 64; for (const [s, size, w] of [[c.lb, 168, 700], ['lb', 66, 500], [c.oz, 168, 700], ['oz', 66, 500]]) x += say(String(s), x, y, size, w) + (size > 99 ? 14 : 34);
+  const end = 64 + say(head, 64, y + 4, 64, 700, INK, W - 128 - (tag && !c.name ? wide + 28 : 0)) + 28;
+  const badge = (x, y) => { if (!tag) return; g.fillStyle = WARM; g.beginPath(); g.roundRect(x, y - 46, wide, 60, 30); g.fill(); say(tag, x + 24, y - 3, 36, 700, '#1c1a14'); }; if (!c.name) badge(end, y);        // a legend's name wants the whole line, so there it goes by the weight
+  y += 158; let x = 64; for (const [s, size, w] of [[c.lb, 168, 700], ['lb', 66, 500], [c.oz, 168, 700], ['oz', 66, 500]]) x += say(String(s), x, y, size, w) + (size > 99 ? 14 : 34); if (c.name) badge(x + 8, y - 6);
   say([!said && kind, c.name && c.title, `${c.kg} kg`, c.cm && `${c.cm} cm`].filter(Boolean).join('  ·  '), 64, y + 66, 42, 650, WARM);
   say([c.lure, c.spot, c.tide?.toLowerCase()].filter(Boolean).join(', '), 64, y + 120, 34, 500, 'rgba(245,241,232,.85)');
   say(c.daily ? T.post.dare : T.post.play, 64, H - 34, 30, 600, 'rgba(245,241,232,.75)', 380); g.textAlign = 'right'; say(SITE, W - 64, H - 34, 30, 600, 'rgba(245,241,232,.75)', 580); g.textAlign = 'left';

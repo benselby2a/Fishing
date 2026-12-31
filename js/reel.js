@@ -24,8 +24,11 @@ export const throwing = (h, big, dt) => h < -.6 ? TURNED.throws * big * dt : 0;
 // how hard you wind, as a share of a steady hold of the handle (STEADY, m/s, at each place), smoothed, so that dabbing at it counts as winding gently.
 // Under HARD is always safe, even against a run; over it the line's patience goes, the faster the harder you wind (pushing: 0..1).
 // Under SLOW, or stopped, the line loosens: the needle slides left into the grey (GREY), and there the hook may drop out at any moment
-export const STEADY = { bass: .8, pollack: 1.2, pike: .8 }, HARD = .62, SLOW = .28, GREY = .13, LOOSE = { takes: .9, back: 3, grace: .35, chance: .3 };
+export const STEADY = { bass: .8, pollack: 1.2, pike: .8 }, HARD = .62, SLOW = .28, GREY = .13, LOOSE = { takes: 1.15, back: 3, grace: .35, chance: .3 };
 export const effort = (e, wind, steady, dt) => e + (Math.min(1.6, wind / steady) - e) * Math.min(1, dt / .35), pushing = e => clamp((e - HARD) / .33);
-export const loosen = (k, e, dt) => clamp(k + (e < SLOW ? (1 - e / SLOW) / LOOSE.takes : -LOOSE.back) * dt), needle = (v, k, used) => climb(lerp(Math.max(.2, v), .04, k), used * (1 - k));
+export const loosen = (k, e, dt) => clamp(k + (e < SLOW ? (1 - e / SLOW) / LOOSE.takes : -LOOSE.back) * dt), 
+  // where the needle lies: further right the faster you wind, to the edge of the yellow flat out, and moved a little by how hard the fish pulls (v). used: as in climb()
+  pace = e => e < 1 ? lerp(.24, .6, clamp((e - SLOW) / (1 - SLOW))) : lerp(.6, .74, clamp((e - 1) / .6)),
+  needle = (v, k, used, e) => climb(lerp(pace(e) + .15 * (Math.min(.8, v) - .4), .04, k), used * (1 - k));
 // true the moment it slips the hook. F: a fight; hold: how well the hook is in, 1 or so
 export const slips = (F, dt, hold = 1) => { F.slack = F.gauge < GREY ? F.slack + dt : 0; return !F.gentle && F.slack > LOOSE.grace * hold && F.rand() < LOOSE.chance / hold * dt; };

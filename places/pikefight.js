@@ -19,7 +19,7 @@ export class PikeFight {
   get keeps() { return PIKE.net * .9 + (this.far - PIKE.net * .9) * clamp((this.stamina - PIKE.tired) / (1 - PIKE.tired)) ** HOLD.bend; }
   // 0..1 for the needle, and where its green ends, as in reeffight.js: winding while it runs or thrashes squeezes it at once
   get used() { return Math.max(this.wrong / this.patience, this.strain / .9); }
-  get gauge() { return needle(this.tension / PIKE.limit, this.loose, this.used); }
+  get gauge() { return needle(this.tension / PIKE.limit, this.loose, this.used, this.effort); }
   get safe() { return widened(squeeze(this.used), this.heed); }
   get patience() { return clamp(1.68 - this.fish.w * .022, 1, 2.3) * (this.grip || 1) * (this.mood === 'thrash' ? .75 : 1); }
   say(type, o = {}) { this.events.push({ type, w: this.fish.w, x: this.fish.x, z: this.fish.z, ...o }); }

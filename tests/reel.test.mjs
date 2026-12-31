@@ -1,6 +1,6 @@
 // Winding always brings a hooked fish in, whatever it is; it goes out only when you stop. And the green is squeezed to half its width, and to a quarter only at the very last
 import assert from 'node:assert';
-import { Fight } from '../js/fight.js'; import { SPOTS, mulberry } from '../js/strait.js'; import { FULL, HALF, HOT, GREY, LEAST, STEADY, THIN, holds, squeeze, swayed } from '../js/reel.js';
+import { Fight } from '../js/fight.js'; import { SPOTS, mulberry } from '../js/strait.js'; import { FULL, HALF, HOT, GREY, LEAST, STEADY, needle, THIN, holds, squeeze, swayed } from '../js/reel.js';
 import { Reef } from '../places/reef.js'; import { ReefFight } from '../places/reeffight.js'; import { PikeFight } from '../places/pikefight.js';
 const make = {
   bass(w, seed) { const s = SPOTS[seed % 3], from = { x: s.x - Math.sin(s.yaw) * 2, z: s.z - Math.cos(s.yaw) * 2 }; return new Fight({ w, x: from.x - Math.sin(s.yaw) * 14, z: from.z - Math.cos(s.yaw) * 14, y: 1, h: 0 }, from, mulberry(seed), .3); },
@@ -33,4 +33,6 @@ assert(swayed(.6, 1, 2) < .54 && swayed(.6, -1, 2) > .61 && swayed(.6, 0, 2) ===
 // winding gently never puts it in the red or the grey, even against a run; too slowly, or not at all, the needle falls into the grey, and there it may slip the hook: not at once, and not always
 for (const [kind, of] of Object.entries(make)) { const play = (share, seed) => { const F = of(6, seed); let grey = 0, red = 0, at = 99; for (let t = 0; t < 14 && !F.result; t += .05) { F.turned?.(); const to = kind === 'bass' ? F.side : F.right; F.lean = F.mood !== 'rest' && F.mood !== 'sulk' && to ? -Math.sign(to) : 0; F.update(.05, share * STEADY[kind]); if (F.result) break; if (F.gauge < GREY) { grey++; at = Math.min(at, t); } if (F.gauge > (F.green ?? F.safe) + HOT) red++; } return { grey, red, at, why: F.result }; }, all = share => Array.from({ length: 30 }, (_, i) => play(share, i + 1));
   for (const o of all(.45)) assert(!o.grey && !o.red && o.why !== 'slack', `${kind}, wound gently: ${JSON.stringify(o)}`); for (const share of [0, .1]) { const l = all(share), lost = l.filter(o => o.why === 'slack').length; assert(l.every(o => o.at > .8 && o.at < 3), `${kind}: into the grey after ${l[0].at}`); assert(lost > 15, `${kind}: ${lost} of 30 slip the hook`); } }
+// the faster you wind the further right the needle, all the way: gently well inside the green, a steady hold in the middle, flat out at the edge of the yellow
+for (const v of [.1, .5]) { const at = [.3, .45, .6, .8, 1, 1.3, 1.6].map(e => needle(v, 0, 0, e)); at.reduce((a, b) => (assert(b > a + .03, `the needle ${at}`), b)); assert(at[0] > GREY && at[1] < HALF && at[6] > FULL - .06 && at[6] < FULL + HOT); }
 console.log('ok');
