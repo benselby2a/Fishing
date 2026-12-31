@@ -69,7 +69,7 @@ export const T = {
     // some of these are shown each time, and ticked off as the bar fills. The ones for a place are only seen there
     jobs: { all: ['Untangling the line', 'Filling the flask', 'Telling the fish you’re coming', 'Exaggerating last year’s catch', 'Practising “it was this big”', 'Counting the hooks. One’s missing', 'Blaming the tide', 'Fitting the fish for hats', 'Polishing the scales. All of them', 'Bribing a seal', 'Asking the gulls to behave', 'Letting the big one get away',
       'Drying last week’s socks', 'Sitting on the sandwiches', 'Hiding the receipt for the rod', 'Teaching a crab to tie knots', 'Looking busy in front of the fish', 'Losing the good pliers', 'Getting the fish out of school', 'Checking the forecast. Ignoring it'],
-      menai: ['Tuning the bass', 'Waking the bass'], reef: ['Arguing over how to spell pollack', 'Looking for the boat’s other oar'], broads: ['Counting a pike’s teeth, carefully', 'Reminding the pike it’s Christmas'], falmouth: ['Finding a bigger boat'], chesil: ['Counting the pebbles'] },
+      menai: ['Tuning the bass', 'Waking the bass'], lymington: ['Persuading the mullet to stand in line', 'Waiting for the ferry to go by'], reef: ['Arguing over how to spell pollack', 'Looking for the boat’s other oar'], broads: ['Counting a pike’s teeth, carefully', 'Reminding the pike it’s Christmas'], falmouth: ['Finding a bigger boat'], chesil: ['Counting the pebbles'] },
     ready: 'Ready', slow: 'Still going. Your connection is slow', failed: 'Couldn’t load the game. Check your connection.', noGL: 'This needs 3D graphics, which your browser has turned off.', again: 'Try again',
   },
   toGo: n => `${n} ft out`, fishOut: n => n ? `${n} ft out` : 'At the net',

@@ -32,6 +32,7 @@ It must look and behave as the Menai Strait does. Ask the user for what is neede
 | Norfolk (`broads`) | `places/broads.js`, `pikefight.js`, `broadsplay.js`, `broadsview.js`, `broadswims.js`, `pikemodel.js` |
 | Both of those | `places/play.js` (the loop and cards), `aim.js`, `heed.js` (tips, help), `effects.js`, `haul.js`, `ratings.js`, `words.js` |
 | Falmouth, unfinished and hidden | `places/falmouth*.js` |
+| Lymington harbour, only its view so far, hidden | `places/lymington*.js`, `yachts.js`, `quayhouses.js` |
 | Daily challenge and its odds | `js/daily.js` (`LUCK`), `js/challenge.js` |
 | Menus, controls, sound | `js/menu.js`, `js/ui.js`, `js/input.js`, `js/sound.js`, `js/settings.js` |
 | High scores | `js/board.js`, `js/boardrules.js`, `js/scoreboard.js`, `server/worker.js` (deploys itself on push) |

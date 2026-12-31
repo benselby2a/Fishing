@@ -14,9 +14,10 @@ Chesil Beach is dropped. Its scenery (`places/chesilview.js`) is spare.
 - **Novice:** a small one from a settled shoal. **Skilled:** soft, exact casts to the big ones at the edge, and none wasted on the wash.
 - **Scenery:** Town Quay with Christmas lights in the rigging, masts, saltmarsh, the Isle of Wight beyond.
 - **Reuses:** the casting force, line, fight, mat and boats' shapes. **New:** the harbour, yachts and ropes, the ferry and its wash, the mullet and how a shoal scares.
-- **Legends:** *Dad's Army*. Suggested, for the user to approve: Captain Mainwaring, Sergeant Wilson, Corporal Jones, Private Frazer, Private Walker, Private Godfrey, Private Pike, Warden Hodges.
-- **Still to ask:** where exactly you stand; three lures (small spinners, tipped with worm, are the nearest true method); when it joins the daily challenge; a photo.
-- **To check first:** the fish, their season (mainly summer) and any local fishing rules. All of this is from memory so far.
+- **Legends (approved):** *Dad's Army*. Captain Mainwaring 8 lb 4 oz, head of the shoal; Warden Hodges 7 lb 8 oz, under the quay lights; Sergeant Wilson 7 lb, by the smartest yachts; Corporal Jones 6 lb 8 oz, last to turn, panics first; Private Frazer 6 lb, dark water under the quay; Private Walker 5 lb 8 oz, behind the fishing boats, takes anything shiny; Private Godfrey 5 lb, shallows by the marsh, slow to bite; Private Pike 4 lb 8 oz, close to the Sergeant.
+- **Approved too:** you stand on the pontoon by Town Quay, looking down the river past the moored yachts to the marsh and the Isle of Wight. Lures: small silver spinner (the daily one), small gold spinner, tiny white jig. Hidden (`soon`) until the user has approved it, and only then in the daily challenge. One still picture first.
+- **Built so far:** the view only (`?place=lymington&look`), waiting for the user's approval of the picture. Not on any menu.
+- **Checked:** the town quay, its pontoon, the fore-and-aft moorings opposite, the marinas downstream on the west bank and the ferry terminal on the east are real (harbour and sailing guides). Not confirmed: any rule about rod fishing from that pontoon, the mullet's season there, or what the quay is paved with. The houses are made up in the right style; no photograph has been seen.
 
 ## What earns a place
 - You do something the other locations don't ask of you, all the time the line is out.
