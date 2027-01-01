@@ -6,6 +6,7 @@ import { Shape, dress, fbm, feathered } from './air.js';
 import { ISLAND, SPOTS, bankZ, clamp, farZ, islandDist, mulberry } from './strait.js';
 import { land } from './terrain.js';
 import { frosted } from './frost.js';
+import { createFarWoods } from './farwoods.js';
 
 const S = 1024, TINT = [[.92, .93, .88], [1.0, .95, .84], [.90, .95, .98], [.8, .92, 1.1], [.95, .90, .76], [1.06, .95, .80], [.98, .90, .92]];     // oak, oak, ash, pine, bush, beech, birch
 function atlas(renderer) {
@@ -95,13 +96,16 @@ export function createTrees(renderer, scene) {
   for (let i = 0; i < 620; i++) { const x = -262 + 524 * r(), z = farZ(x) + 2.5 + (i % 3 ? 5 : 40) * r(); if (Math.abs(x - 58) < 6 || fbm(x * .05, 6, z * .05, 2) < .38) continue; add('f', 2, 4, x, z, .8 + .9 * r(), z > farZ(x) + 9 ? 1 : 0, .4); }
   for (const s of [-1, 1]) for (let i = 0; i < 420; i++) { const x = s * (262 + 560 * Math.pow(r(), 1.3)), far = r() < .62, z = far ? farZ(x) + 5 + r() * 45 : bankZ(x) - 5 - r() * 34; add('o', 2, [0, 5, 6][i % 3], x, z, 1.15, far && z > farZ(x) + 20 ? 1 : 0); }
   for (let i = 0; i < 260; i++) { const w = r() < .5, x = w ? -112 - 150 * r() : 92 + 170 * r(), z = bankZ(x) - 5 - r() * 30; add('o', 2, [0, 5, 6][i % 3], x, z, .95, 1); }
-  const meshes = [];
-  for (const { lod, kind, layer, list } of lots.values()) {
+  const meshes = [], far = [];
+  for (const [id, { lod, kind, layer, list }] of lots) {
+    const shade = (t, c) => { const k = .74 + .5 * t[7], w = t[8], h = TINT[kind]; return c.setRGB(k * (.82 + .36 * w) * h[0], k * (.95 + .08 * w) * h[1], k * (1.08 - .30 * w) * h[2]); };
+    if (id[0] === 'f' || id[0] === 'o') { for (const t of list) far.push({ kind, x: t[0], y: t[1], z: t[2], wide: t[3], tall: t[4], flip: t[7] > .5, back: layer === 1, col: shade(t, new THREE.Color()) }); continue; }
     for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
     const m = new THREE.InstancedMesh(protos[lod][kind], mat, list.length); m.userData.full = list.length; m.userData.lod = lod; m.userData.kind = kind;
     list.forEach((t, i) => { M.compose(P.set(t[0], t[1], t[2]), Q.setFromEuler(E.set(t[6], t[5], t[6] * .7)), Z.set(t[3], t[4], t[3])); m.setMatrixAt(i, M);
-      const k = .74 + .5 * t[7], w = t[8], h = TINT[kind]; m.setColorAt(i, col.setRGB(k * (.82 + .36 * w) * h[0], k * (.95 + .08 * w) * h[1], k * (1.08 - .30 * w) * h[2])); });
+      m.setColorAt(i, shade(t, col)); });
     m.castShadow = lod < 2 && list.some(t => t[2] < 60); m.receiveShadow = m.castShadow; m.computeBoundingSphere(); m.layers.set(layer); scene.add(m); meshes.push(m);
   }
+  createFarWoods(renderer, scene, protos[0], map, far);
   return { quality(n) { for (const m of meshes) { const l = m.userData.lod, g = protos[n === 2 ? l : Math.max(l, n === 1 ? (l === 1 ? 2 : l) : l + 1 > 2 ? 2 : l + 1)][m.userData.kind]; if (m.geometry !== g) m.geometry = g; m.count = Math.round(m.userData.full * (m.userData.lod === 2 ? [.5, .64, 1][n] : 1)); } } };
 }

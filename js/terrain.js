@@ -52,8 +52,8 @@ export function shoreMaterial(renderer, { turf = false, tri = false } = {}) {
       col = mix(col, gr * tint, tf); rg = mix(rg, .95, tf); steep *= 1. - .82 * tf;
       if (P.y < 0.) { float sand = max(smoothstep(.45, .6, a.r), smoothstep(-.15, -.9, P.y) * .85) * 1.4; col = mix(col, vec3(.095, .088, .062) * (.7 + .5 * c.y), min(sand * .7, 1.)) * mix(.85, .20, smoothstep(-.1, -1.6, P.y)); }` : 'col *= tint;'}
       // snow: deep on the turf with the grass coming through, on rock only where it is level, in the hollows and the lee
-      float want = smoothstep(${HIGH.toFixed(2)}, ${(HIGH + .20).toFixed(2)}, P.y + (a.r - .5) * .25 + (b.x - .45) * .15) * ${turf ? 'mix(smoothstep(.62, .95, wn.y) * .72, smoothstep(.50, .92, wn.y) * .80, tf)' : 'smoothstep(.62, .94, wn.y) * .84'};
-      float lie = lying(want - (c.x - .42) * .38 - (b.x - .45) * .35, a.r * .6 + m.r * .4, c.y); lie *= step(${HIGH.toFixed(2)}, P.y); col = mix(col, SNOWY * (.74 + .16 * c.y + .14 * a.r + .10 * b.x), lie * .96); rg = mix(rg, .84, lie); steep *= 1. - .80 * lie;
+      float blur = min(fwidth(P.y), 1.5), want = smoothstep(${HIGH.toFixed(2)} - blur, ${(HIGH + .20).toFixed(2)} + blur, P.y + (a.r - .5) * .25 + (b.x - .45) * .15) * ${turf ? 'mix(smoothstep(.62, .95, wn.y) * .72, smoothstep(.50, .92, wn.y) * .80, tf)' : 'smoothstep(.62, .94, wn.y) * .84'};
+      float lie = lying(want - (c.x - .42) * .38 - (b.x - .45) * .35, a.r * .6 + m.r * .4, c.y); lie *= smoothstep(-blur, .001, P.y - ${HIGH.toFixed(2)}); col = mix(col, SNOWY * (.74 + .16 * c.y + .14 * a.r + .10 * b.x), lie * .96); rg = mix(rg, .84, lie); steep *= 1. - .80 * lie;
       diffuseColor.rgb = col;`,
     rough: 'roughnessFactor = clamp(rg + (c.y - .5) * .2, .12, 1.);',
     bump: 'steep -= wn * dot(steep, wn); normal = normalize((viewMatrix * vec4(normalize(wn - steep), 0.)).xyz);',

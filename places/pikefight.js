@@ -6,12 +6,12 @@ export const PIKE = { limit: 24, clutch: 13, slip: .4, stiff: 9, react: .6, net:
 // how it holds off you. lasts: about how long the fight in it does, in seconds: a base, more for each lb, and the most. from: it wants at least this much water between you while it is fresh, and more for each lb.
 // slow, quick: how fast it can come in, m/s, for each metre it is outside the distance its strength keeps, and at the least while you wind. bolt: one hooked closer than that tears off first, for this long at the most
 export const HOLD = { lasts: [21, 3.65, 122], from: [7, .1, 10], bend: .45, slow: .05, quick: .8, bolt: 3.5 };
-// at: the water it is in: YOU, TIP, depth, push, shore, the last being how much room there is before the reeds or ropes; snags: the same, for only what it can get stuck in, where that is not everything, and frees: how long it takes to, in seconds; inside: how far in it can go (reeds let it in, a hull does not). fish.heft: the pike it fights like, in lb, for a fish that pulls harder than its weight
+// at: the water it is in: YOU, TIP, depth, push, shore, the last being how much room there is before the reeds or ropes; snags: the same, for only what it can get stuck in, where that is not everything, and frees: how long it takes to, in seconds; inside: how far in it can go (reeds let it in, a hull does not). brisk: what share of a pike's time the fight lasts, and its rests, pulling no less. fish.heft: the pike it fights like, in lb, for a fish that pulls harder than its weight
 export class PikeFight {
   constructor(fish, rand, at = BROADS) {
     this.water = at; this.heft = fish.heft || fish.w;
     Object.assign(this, { fish, rand, t: 0, tension: 4, stamina: 1, lean: 0, mood: '', left: 0, result: null, events: [], giving: false, strain: 0, slack: 0, inReeds: 0, side: 0, heed: 0, effort: .55, steady: .4, push: 0, loose: 0, vx: 0, vz: 0, wrong: 0 });
-    this.pull = 4.4 * this.heft ** .5; this.hookedAt = this.line = this.dist; this.far = Math.max(this.dist, Math.min(HOLD.from[2], HOLD.from[0] + this.heft * HOLD.from[1])); this.lasts = Math.min(HOLD.lasts[2], HOLD.lasts[0] + this.heft * HOLD.lasts[1]); this.pick('run');
+    this.pull = 4.4 * this.heft ** .5; this.hookedAt = this.line = this.dist; this.far = Math.max(this.dist, Math.min(HOLD.from[2], HOLD.from[0] + this.heft * HOLD.from[1])); this.brisk = at.brisk || 1; this.lasts = this.brisk * Math.min(HOLD.lasts[2], HOLD.lasts[0] + this.heft * HOLD.lasts[1]); this.pick('run');
     if (this.dist < this.far - 1.5) { this.bolt = HOLD.bolt; this.left = HOLD.bolt; this.straight = true; this.leant = -7; this.want = Math.atan2(fish.z - this.from.z, fish.x - this.from.x) + (rand() - .5) * .5; }
   }
   get from() { const { YOU, TIP } = this.water; return { x: YOU.x, z: YOU.z + TIP }; }
@@ -27,7 +27,7 @@ export class PikeFight {
   say(type, o = {}) { this.events.push({ type, w: this.fish.w, x: this.fish.x, z: this.fish.z, ...o }); }
   pick(mood) {
     const f = this.fish, r = this.rand, { shore } = this.water, away = Math.atan2(f.z - this.from.z, f.x - this.from.x); this.mood = mood; this.since = 0; this.way = 0;
-    if (mood === 'thrash') { this.left = 1.5 + r() * .8; this.say('jump'); return; } if (mood === 'sulk') { this.left = 1.2 + r() * 1.8; this.want = away + (r() - .5) * 2; if (r() < .5) this.say('shake'); return; }
+    if (mood === 'thrash') { this.left = 1.5 + r() * .8; this.say('jump'); return; } if (mood === 'sulk') { this.left = (1.2 + r() * 1.8) * Math.sqrt(this.brisk); this.want = away + (r() - .5) * 2; if (r() < .5) this.say('shake'); return; }
     this.left = 1.2 + r() * 1.3 + Math.min(1, this.heft * .03);
     // it knows where home is: the nearest reeds that are away from you or to the side. It never charges at you
     let best = away, most = 99; for (let i = -4; i <= 4; i++) { const a = away + i * .35, s = shore(f.x + Math.cos(a) * 6, f.z + Math.sin(a) * 6); if (s < most) { most = s; best = a; } } this.want = best + (r() - .5) * .5; { const off = wrap(this.want - away); this.straight = !sideways(this); if (this.straight) this.want = away; else if (Math.abs(off) < .7) this.want = away + (off < 0 ? -.7 : .7); } if (this.t > .3) this.say('run');
