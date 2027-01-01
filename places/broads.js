@@ -5,7 +5,7 @@ import { AVERAGE, owed } from '../js/daily.js';
 import { REACH } from '../js/cast.js';
 import { clamp, lerp, mulberry, smooth, wrap } from '../js/strait.js';
 import { PikeFight } from './pikefight.js';
-import { BEATS, legendsOf } from './pikelegends.js';
+import { BEATS } from './pikelegends.js'; import { whoIs } from '../js/about.js';
 import { BANK, MID, WATERS, outline, staging } from './broadswims.js';
 
 // which swim it is (js/swims.js), set before anything is made: its water, island, posts and lilies (broadswims.js), and where fish lie
@@ -52,13 +52,13 @@ export function goodSpots(g) {
 }
 
 export class Broads {
-  constructor(seed = 1, { time = 'dawn', sky = null, casts = CASTS, near = null, day = null, lure = null, made = [], ease = 0 } = {}) {
+  constructor(seed = 1, { time = 'dawn', sky = null, weather = null, casts = CASTS, near = null, day = null, lure = null, made = [], ease = 0 } = {}) {
     this.ease = day ? 0 : ease; this.topIn = 5; this.most = casts; this.fixed = near; this.time = time; this.sky = sky; this.use(lure || 'surface'); this.day = day; this.made = made.map(c => ({ ...c })); this.sure = false;       // near: from how far off a pike will come to a lure
     const r = this.rand = mulberry(seed); Object.assign(this, { time, t: 0, casts: made.length, events: [], caught: [], named: [], landed: [], lure: null, eight: null, bite: null, fight: null, over: false });
     this.fish = [24 + r() * 9, 17 + r() * 5, 13 + r() * 3, 11 + r() * 2, 9, 7.5, 6.5, 5.5, 4.5, 3.8, 3.2].map((w, id) => ({ id, w: w * (.94 + r() * .12), state: 'hold', name: '', keen: 0, wary: 0, h: r() * 6.28, speed: 0, turn: 0, y: .8 }));
     const free = [...LIES]; for (const f of this.fish) { const i = Math.floor(r() * free.length), l = free.splice(i, 1)[0]; Object.assign(f, { x: l.x, z: l.z, lie: l }); }
     // the three biggest are ones with names, each somewhere that it likes and that you can reach
-    legendsOf(seed).forEach((p, i) => { const own = mulberry((seed ^ p.face * 7919) >>> 0), f = this.fish[i], to = LIES.filter(l => l.at === p.haunt && within(l) && !this.fish.some(o => o.name && o.lie === l)), l = to[Math.floor(own() * to.length)], o = this.fish.find(o => o.lie === l);
+    whoIs('broads', { swim: SWIM, time, sky: weather || sky, seed, day }).forEach((p, i) => { const own = mulberry((seed ^ p.face * 7919) >>> 0), f = this.fish[i], to = LIES.filter(l => l.at === p.haunt && within(l) && !this.fish.some(o => o.name && o.lie === l)), l = to[Math.floor(own() * to.length)], o = this.fish.find(o => o.lie === l);
       if (o && o !== f) Object.assign(o, { x: f.lie.x, z: f.lie.z, lie: f.lie });          // whatever was there is turned out
       Object.assign(f, { w: p.w + (own() - .5) * .7, name: p.name, face: p.face, tone: p.tone, stout: p.stout, beat: p.beat, fave: p.fave, x: l.x, z: l.z, lie: l }); });
     const had = made.map(c => c.name).filter(Boolean); this.fish = this.fish.filter(f => !had.includes(f.name));      // made: casts already used up today, and the ones with names caught on them

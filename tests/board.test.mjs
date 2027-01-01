@@ -5,7 +5,7 @@ register('data:text/javascript,' + encodeURIComponent("export async function res
 const { swimOf, dayOf, today, SKIES, CASTS } = await import('../js/daily.js'), { validEntry, famous, cleanName, isRude, DAY_CASTS } = await import('../js/boardrules.js');
 const { default: worker, Board } = await import('../server/worker.js');
 const { SCENARIOS } = await import('../js/scenarios.js'), { createBoard } = await import('../js/board.js');
-const { Water } = await import('../js/bass.js'), { SPOTS, landing, mulberry } = await import('../js/strait.js');
+const { aboutAt } = await import('../js/about.js'), { Water } = await import('../js/bass.js'), { SPOTS, landing, mulberry } = await import('../js/strait.js');
 const { clearHome } = await import('../js/bass.js'), { tipFor } = await import('../js/tips.js'), { goodSpots } = await import('../js/tips.js');
 const kinds = new Set(), who = new Set(); let was, reach = 0;
 const { FAMOUS } = await import('../js/bass.js'), lures = new Set();
@@ -82,7 +82,7 @@ sent.length = 0; mine.restart(dayOf()); assert.equal(mine.waiting, 1); mine.add(
 for (const s of SPOTS) for (let i = 0; i < 12; i++) { const w = new Water(mulberry(i + 3), 'dawn'), g = goodSpots(w, s, s, 30); assert(g.length >= 2 && g.length < 4, `${s.id}: ${g.length}`); assert(g.every(o => Math.hypot(o.x - s.x, o.z - s.z) < 30 + o.r && !landing(o.x, o.z)));
   for (const o of g) { const D = Math.hypot(o.x - s.x, o.z - s.z); assert(clearHome({ x: s.x + (o.x - s.x) / D * 2.4, z: s.z + (o.z - s.z) / D * 2.4 }, o.x, o.z, w.tide), `${s.id}: the line catches on the way home from a good place`);
     const off = Math.hypot(o.at.x - o.x, o.at.z - o.z); assert(off < o.r * .7, 'the place is inside its patch'); } }
-for (const s of SPOTS) for (let i = 0; i < 40; i++) { const w = new Water(mulberry(i * 31 + 7), ['dawn', 'midday', 'evening'][i % 3]); w.invite(s.x, s.z); const f = w.fish.filter(f => f.haunt); assert.equal(f.length, 1); assert(Math.hypot(f[0].lie.x - s.x, f[0].lie.z - s.z) < 24, s.id); assert(tipFor(w, { yaw: s.yaw }, s)?.named, s.id + ' has nobody famous'); }
+for (const s of SPOTS) for (let i = 0; i < 40; i++) { const time = ['dawn', 'midday', 'evening'][i % 3], sky = SKIES[time][i % SKIES[time].length], w = new Water(mulberry(i * 31 + 7), time, { meet: aboutAt('menai', { swim: s.id, time, sky }).map(f => f.name), x: s.x, z: s.z }); const f = w.fish.filter(f => f.haunt); assert.equal(f.length, 3); assert(f.every(f => Math.hypot(f.lie.x - s.x, f.lie.z - s.z) < 24), s.id); assert(tipFor(w, { yaw: s.yaw }, s)?.named, s.id + ' has nobody famous'); }
 // the name is asked for once, whatever the answer, and is still there next time
 { delete store['menai-board']; const a = createBoard('https://x'); assert.deepEqual([a.askNow(), a.askNow(), createBoard('https://x').askNow()], [true, false, false]); a.setName('Mair'); assert.equal(createBoard('https://x').name, 'Mair'); }
 // each score carries when the fish was caught, not when it was sent
@@ -108,5 +108,5 @@ for (const s of SPOTS) for (let i = 0; i < 40; i++) { const w = new Water(mulber
 console.log('board: ok');
 // the museum: every famous bass has a picture and a full label, true to the rules
 { const { legends, pikes, reefs, museumPage } = await import('../js/museum.js'), fs = await import('node:fs'), { FAMOUS } = await import('../js/bass.js'), all = legends({ 'Tall Paul': 2 }), more = pikes({ 'Long John': 1, 'Rubeus Hagrid': 1 }); assert.equal(all.length, FAMOUS.length); assert.equal(more.length, 8); assert.equal(more.find(p => p.name === 'Hagrid').had, 2, 'landed under its old names'); assert.equal(famous('Rubeus Hagrid', 517, 'broads'), 'Hagrid'); const far = reefs({ 'Del Boy': 1 }); assert.equal(far.length, 7); assert(far.find(p => p.name === 'Del Boy').had);
-  for (const f of more) { for (const k of ['weight', 'age', 'haunt', 'fave', 'weak', 'about']) assert(f[k] && !/undefined|NaN/.test(f[k]), `${f.name}: ${k}`); assert(fs.statSync(new URL('../' + f.pic, import.meta.url)).size > 5000, f.pic); }
-  for (const f of all) { for (const k of ['weight', 'age', 'haunt', 'fave', 'when', 'about']) assert(f[k] && !/undefined|NaN/.test(f[k]), `${f.name}: ${k}`); assert(fs.statSync(new URL('../' + f.pic, import.meta.url)).size > 5000, f.pic); } assert(/twice/.test(museumPage({ 'Tall Paul': 2 }))); }
+  for (const f of more) { for (const k of ['weight', 'age', 'seen', 'haunt', 'fave', 'weak', 'about']) assert(f[k] && !/undefined|NaN/.test(f[k]), `${f.name}: ${k}`); assert(fs.statSync(new URL('../' + f.pic, import.meta.url)).size > 5000, f.pic); }
+  for (const f of all) { for (const k of ['weight', 'age', 'seen', 'fave', 'about']) assert(f[k] && !/undefined|NaN/.test(f[k]), `${f.name}: ${k}`); assert(fs.statSync(new URL('../' + f.pic, import.meta.url)).size > 5000, f.pic); } assert(/twice/.test(museumPage({ 'Tall Paul': 2 }))); }

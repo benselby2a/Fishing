@@ -4,7 +4,7 @@ import { ageOf } from './museum.js'; import { coaching } from './reel.js';
 import { leaveFor } from './veil.js'; import { goodDepth, FAMOUS, HOME_AT, Water, LURES } from './bass.js';
 import { load, store, record, gotAway } from './save.js';
 import { LEAP, RIG } from './fight.js';
-import { LUNKER, angler } from './angler.js';
+import { LUNKER, angler } from './angler.js'; import { aboutAt } from './about.js';
 import { goodSpots, tipFor } from './tips.js';
 import { challengeOf, dayEntry, forget, kept } from './challenge.js'; import { awayOut } from './dayout.js';
 import { owed, SKIES, today, dayOf, ANGLER } from './daily.js'; import { menaiOf } from './challenge.js';
@@ -195,10 +195,10 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
       ui.menu.hide(); const day = what === 'daily', when = day ? swim.time : time || 'dawn', sky = day ? swim.weather : what === 'teach' ? 'fair' : SKIES[when].includes(wish) ? wish : SKIES[when][Math.floor(rand() * SKIES[when].length)]; daily = null;
       scenery.setTime(when, sky, day ? (swim.seed % 97) / 97 : rand()); sound.setTime(when, sky);
       if (day) { daily = { ...today(log) }; if (daily.day !== swim.day) swim = menaiOf(daily.day); pick(swim.lure, true); }
-      const at = SPOTS.find(s => s.id === swim.spot); water = day ? new Water(mulberry(swim.seed + daily.left), when, { ...ANGLER, meet: swim.named.filter(n => !daily.casts.some(c => c.name === n)), x: at.x, z: at.z }) : new Water(rand, when, angler(log));
+      const at = SPOTS.find(s => s.id === swim.spot), here = SPOTS.find(s => s.id === log.spot) || SPOTS[0]; water = day ? new Water(mulberry(swim.seed + daily.left), when, { ...ANGLER, meet: swim.named.filter(n => !daily.casts.some(c => c.name === n)), x: at.x, z: at.z }) : new Water(rand, when, { ...angler(log), meet: what === 'teach' ? null : aboutAt('menai', { swim: here.id, time: when, sky }).map(f => f.name), x: here.x, z: here.z });
       for (let i = 0; i < 60; i++) water.update(.1, { wind: 0, twitch: false, from: view.from() }); water.events.length = 0; view.forget(); water.sky = sky;
       ui.casts(daily);
-      if (what === 'teach') teachMe(); else { stand(SPOTS.find(s => s.id === (day ? swim.spot : log.spot)) || SPOTS[0], true, day); if (!day) water.invite(spot.x, spot.z); ready(); advise(); }
+      if (what === 'teach') teachMe(); else { stand(SPOTS.find(s => s.id === (day ? swim.spot : log.spot)) || SPOTS[0], true, day); ready(); advise(); }
     });
   };
   ui.on('start', begin);

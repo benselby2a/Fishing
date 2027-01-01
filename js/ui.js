@@ -1,4 +1,5 @@
 // The interface: title, readouts, control faces, cards and panels. It draws; js/input.js listens to the controls.
+import { PHONE } from './phonedemo.js';
 import { isSaved } from './offline.js';
 import { swimName } from './swims.js'; import { T } from './text.js';
 import { CASTS } from './daily.js'; import { both } from './dates.js'; import { hangPics, fetchPics, museumPage } from './museum.js'; import { MUSEUM } from './museumtext.js';
@@ -71,7 +72,7 @@ export function createUI(root) {
   <svg class="throwto" aria-hidden="true" hidden><path class="under"/><path class="line"/><path class="under"/><path class="head"/></svg>
   <div class="here" aria-hidden="true" hidden><b>${T.teach.here}</b>${ICONS.down}</div>
   <div class="upper">
-    <section class="teach" role="status" hidden><header><h2></h2><small></small><button data-skip></button></header><div class="say"><i class="phone" aria-hidden="true"></i><p></p></div><button class="main" data-skip>${T.teach.start}</button></section>
+    <section class="teach" role="status" hidden><header><h2></h2><small></small><button data-skip></button></header><div class="say">${PHONE}<p></p></div><button class="main" data-skip>${T.teach.start}</button></section>
     <div class="slot interest" data-part="interest"><div><div class="head"><p></p><div class="bar" role="img" aria-label="${T.interestName}"><i></i></div><b class="far"></b></div></div></div>
   </div>
   <div class="layer"></div>`;
@@ -158,14 +159,14 @@ export function createUI(root) {
       root.dataset.teach = step; root.dataset.next = ''; ui.coach(''); ui.message('');
       const s = T.teach.steps[step], last = step === 'done';
       text(el.querySelector('small'), last ? '' : T.teach.count(Math.min(n, 7))); text(el.querySelector('header button'), last ? '' : T.teach.skip);
-      text(el.querySelector('h2'), s.title); text(el.querySelector('p'), words(s)); el.querySelector('.main').hidden = !last;
-      root.classList.toggle('tilting', !byKeys() && !!root.dataset.motion && !!s.motion);
+      const moving = !byKeys() && !!root.dataset.motion && !!s.motion; text(el.querySelector('h2'), moving && s.motionTitle || s.title); text(el.querySelector('p'), words(s)); el.querySelector('.main').hidden = !last;
+      root.classList.toggle('tilting', moving); delete root.dataset.fight;
       el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
     },
     // during the fight the words follow the fish. key: a key of T.teach.fight; how: also say how to lean
     teachLine(key, how) {
-      const f = T.teach.fight[key], el = $('.teach'); root.dataset.fight = key;
-      text(el.querySelector('h2'), f); text(el.querySelector('p'), words(key === 'wind' ? T.teach.steps.fight : key === 'stop' ? T.teach.stop : T.teach.lean));
+      const tip = (key === 'left' || key === 'right') && !byKeys() && !!root.dataset.motion, f = T.teach[tip ? 'tips' : 'fight'][key], el = $('.teach'); root.dataset.fight = key; root.classList.toggle('tilting', tip);
+      text(el.querySelector('h2'), f); text(el.querySelector('p'), tip ? T.teach.tipping[key] : words(key === 'wind' ? T.teach.steps.fight : key === 'stop' ? T.teach.stop : T.teach.lean));
     },
     // way: the arrow to hold next, or '' when the ring is on the mark
     teachAim(way) { if (root.dataset.way !== way || $('.teach h2').textContent !== T.teach.ways[way || 'on']) { root.dataset.way = way; text($('.teach h2'), T.teach.ways[way || 'on']); } },

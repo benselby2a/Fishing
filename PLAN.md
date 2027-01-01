@@ -106,7 +106,7 @@ Much cheaper than a new location: the same scenery from another place, adding on
 One message, with a suggestion for each, before any code:
 1. **Where exactly**, and where you stand: bank, staging, rocks or boat.
 2. **Which fish**, and what makes it different to catch.
-3. **Theme for the legends** (the Menai has friends and family, Guernsey *Only Fools and Horses*, Norfolk *Harry Potter*), then the names, weights, favourite lure and a line about each, for approval.
+3. **Theme for the legends** (the Menai has friends and family, Guernsey *Only Fools and Horses*, Norfolk *Harry Potter*), then the names, weights, favourite lure and a line about each, for approval; and the swims, times and weather each likes (`LIKES` in `js/about.js`).
 4. **Lures:** which three, and which is the daily challenge's.
 5. **Anything a local would look for** in the view, and a photo if they have one.
 6. **When it joins the daily challenge**, and whether it is hidden from the menu until then.

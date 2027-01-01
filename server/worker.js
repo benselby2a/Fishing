@@ -43,10 +43,10 @@ export class Board extends DurableObject {
       this.sql.exec('INSERT OR REPLACE INTO fish (scenario, kind, key, name, oz, lure, spot, ts, fish) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', e.scenario, kind, key, e.name, e.oz, e.lure, e.spot, e.at, e.fish);
   }
   top() { return Object.fromEntries(SCENARIOS.map(s => [s.id, Object.fromEntries([...kindsOf(s.id), ...(s.soon ? [] : [LEGEND])].map(k => [k, this.sql.exec('SELECT name, oz, lure, spot, ts, fish, kind FROM fish WHERE scenario = ? AND kind = ? ORDER BY oz DESC, ts LIMIT ?', s.id, k, TOP).toArray()]))])); }
-  // biggest first. A day's also holds the heaviest totals, as it can be looked at that way round
+  // biggest first, and in a day's table the heavier total of two the same. A day's also holds the heaviest totals, for the menu's toast
   table(day) {
     const by = what => `key IN (SELECT key FROM best WHERE day = ? ORDER BY ${what} DESC, ts LIMIT ?)`;
-    return this.sql.exec(`SELECT name, oz, lure, spot, scenario, fish, ts, n, total, big FROM best WHERE day = ? AND (${by('oz')}${day ? ` OR ${by('total')} OR ${by('big')}` : ''}) ORDER BY oz DESC, ts`, day, day, TOP, ...(day ? [day, TOP, day, TOP] : [])).toArray();
+    return this.sql.exec(`SELECT name, oz, lure, spot, scenario, fish, ts, n, total, big FROM best WHERE day = ? AND (${by('oz')}${day ? ` OR ${by('total')} OR ${by('big')}` : ''}) ORDER BY oz DESC${day ? ', total DESC' : ''}, ts`, day, day, TOP, ...(day ? [day, TOP, day, TOP] : [])).toArray();
   }
   tables(day) { return { day: day ? this.table(day) : [], all: this.table(''), places: this.places(), top: this.top(), days: this.sql.exec("SELECT DISTINCT day FROM best WHERE day != '' ORDER BY day").toArray().map(r => r.day) }; }
   places() {
@@ -84,8 +84,8 @@ export class Board extends DurableObject {
     if (e.oz > here) this.sql.exec('INSERT OR REPLACE INTO places (scenario, key, name, oz, lure, spot, ts, fish) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', e.scenario, key, e.name, e.oz, e.lure, e.spot, e.at, e.fish);
     this.sql.exec("DELETE FROM best WHERE day != '' AND ts < ?", now - 60 * 864e5);
     if (!day && e.scenario !== HOME) return { status: 200, ok: true, rank: 1 + this.sql.exec('SELECT COUNT(*) AS n FROM places WHERE scenario = ? AND oz > ?', e.scenario, Math.max(e.oz, here)).one().n };
-    const oz = goes ? e.oz : old;
-    return { status: 200, ok: true, rank: 1 + this.sql.exec('SELECT COUNT(*) AS n FROM best WHERE day = ? AND oz > ?', day, oz).one().n };
+    const oz = goes ? e.oz : old, total = goes ? e.total : had?.total || 0;       // a day's two the same are parted by their weight together, as the page does
+    return { status: 200, ok: true, rank: 1 + this.sql.exec('SELECT COUNT(*) AS n FROM best WHERE day = ? AND (oz > ? OR day != \'\' AND oz = ? AND total > ?)', day, oz, oz, total).one().n };
   }
   remove(name) { const key = name.toLowerCase(); for (const t of ['best', 'places', 'fish']) this.sql.exec(`DELETE FROM ${t} WHERE key = ?`, key); return { ok: true }; }
 }

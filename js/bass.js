@@ -102,7 +102,7 @@ export function clearHome(from, x, z, tide) {
   return true;
 }
 export class Water {
-  // ease, craft, lady: from angler() in angler.js. meet: the names of the famous fish that are here, all within a cast of the spot at (x, z), instead of any two (three on a day's challenge)
+  // ease, craft: from angler() in angler.js. meet: the names of the famous fish that are here (js/about.js), all within a cast of the spot at (x, z), instead of any two. lady: for the tests, the chance of Big Ben as well
   constructor(rand, time = 'dawn', { ease = 0, craft = .5, lady = 0, meet = null, x = 0, z = 0 } = {}) {
     this.ease = ease; this.craft = craft; this.sky = 'fair';
     this.rand = rand; this.time = time in TIDE ? time : 'dawn'; this.tide = TIDE[this.time];
@@ -120,12 +120,6 @@ export class Water {
       const w = BEN.w + (rand() * 2 - 1) * BEN.by, f = { ...this.fish[0], id: COUNT, w, len: lengthOf(w), area: BEN.area, name: BEN.name, likes: BEN.likes, face: BEN.face, lie: null };
       this.fish.push(f); this.choose(f); f.x = f.tx; f.z = f.tz; f.y = f.ty; f.wait = 30;
     }
-  }
-  // so there is always a famous fish to try for: one of those about comes to within a cast of the spot at (x, z). One that lives there if it can, or else the lightest
-  invite(x, z) {
-    const known = this.fish.filter(f => f.name && f.name !== 'Big Ben').sort((a, b) => a.w - b.w), f = known.find(f => f.area === areaOf(x)) || known[0]; if (!f) return;
-    for (const o of known) o.haunt = null;
-    f.haunt = { x, z }; this.choose(f); f.x = f.tx; f.z = f.tz; f.y = f.ty; f.state = 'hold';
   }
   ordinary() { return lerp(1.1, 5.8, this.rand() ** lerp(2, 1.1, this.craft)); }
   say(type, o, w = 0) { this.events.push({ type, x: o.x, z: o.z, w, fish: o.w ? o : null }); if (this.events.length > 60) this.events.shift(); }

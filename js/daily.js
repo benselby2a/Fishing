@@ -1,6 +1,6 @@
 // The three cast daily challenge, once the swim of the day (and still `swim` in the code): one spot, time, weather, lure and set of fish, the same for everybody, new at midnight (UTC). No page or three.js here.
 import { SPOTS, mulberry } from './strait.js';
-import { FAMOUS, SKY, WORK } from './bass.js';
+import { FAMOUS, SKY, WORK } from './bass.js'; import { aboutAt, drawn } from './about.js';
 export const CASTS = 3;
 export const dayOf = (ms = Date.now()) => new Date(ms).toISOString().slice(0, 10);
 export function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; }
@@ -17,17 +17,18 @@ export function skyOn(day, time, r) {
   const n = Math.round((Date.parse(day) - Date.parse(DEALT)) / 864e5), weather = week(Math.floor(n / WEEK))[n % WEEK]; return { time: SKIES[time].includes(weather) ? time : 'dawn', weather };
 }
 // everybody meets the same water, however many bass they have had before
-export const ANGLER = { ease: .3, craft: .6, lady: .12 };
+export const ANGLER = { ease: .3, craft: .6 };
 // at: the spot, where the days are shared between places (js/challenge.js)
 export function swimOf(day = dayOf(), at) {
   const seed = hash('menai ' + day), n = Math.floor(Date.parse(day) / 864e5), r = mulberry(seed), times = ['dawn', 'evening', 'midday'];
   // spots and times take turns, out of step with each other, so that two days running never look the same
   const spot = at || SPOTS[n % SPOTS.length].id, { time, weather } = skyOn(day, times[(n + Math.floor(n / 3)) % 3], r);
-  // three of the famous fish are about: a very big one, a big one, and one of either. Big Ben himself, now and then, in low light. Until Boxing Day 2026 there were two
-  const one = tier => { const some = FAMOUS.filter(f => f.tier === tier); return some[Math.floor(r() * some.length)]; }, here = [one(time !== 'midday' && r() < .2 ? 2 : 1), one(0)];
-  if (day >= '2026-12-26') { const rest = FAMOUS.filter(f => f.tier < 2 && !here.includes(f)); here.push(rest[Math.floor(r() * rest.length)]); }
+  // three of the famous fish are about, by the swim, time and weather (js/about.js). Before that it went by the day: a very big one, a big one, and one of either. Big Ben himself, now and then, in low light. Until Boxing Day 2026 there were two
+  const suits = id => WORK[id].time[time] * (SKY[weather]?.[id] ?? 1);
+  const one = tier => { const some = FAMOUS.filter(f => f.tier === tier); return some[Math.floor(r() * some.length)]; }, old = drawn(day), here = !old ? aboutAt('menai', { swim: spot, time, sky: weather }) : [one(time !== 'midday' && r() < .2 ? 2 : 1), one(0)];
+  if (old && day >= '2026-12-26') { const rest = FAMOUS.filter(f => f.tier < 2 && !here.includes(f)); here.push(rest[Math.floor(r() * rest.length)]); }
   // and everybody fishes with the same lure: one that one of those likes, whichever does better in this light and weather
-  const suits = id => WORK[id].time[time] * (SKY[weather]?.[id] ?? 1), lure = here.map(f => f.likes).reduce((a, b) => (suits(b) > suits(a) ? b : a));
+  const lure = here.map(f => f.likes).reduce((a, b) => (suits(b) > suits(a) ? b : a));
   return { day, seed, spot, time, weather, casts: CASTS, named: here.map(f => f.name), lure };
 }
 // where you are in today's: { day, left, best (lb), count, casts: [{ ft, oz, name, end }] }, one for each cast made: end is 'none', 'missed', 'lost', 'snapped' or 'caught'.

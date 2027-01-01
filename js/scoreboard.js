@@ -1,10 +1,10 @@
-// The high scores, which fill the screen: every day's table (biggest, how many, and their weight together), and all time by area.
+// The high scores, which fill the screen: all time by area, and each day's challenge by the biggest fish (with how many and their weight together).
 import { swimName } from './swims.js'; import { T } from './text.js';
 import { HOME, OPEN, kindsOf, pointsText, scenarioOf, tallyOf } from './scenarios.js';
 import { challengeOf, runOf } from './challenge.js'; import { clock, date } from './dates.js';
 const M = T.menu, TOP = 25;
-// a day's scores in order: 'big' the biggest fish, 'total' everything together, 'pts' the day's own way of scoring
-export const ranked = (rows, by) => rows.map(r => ({ ...r, ...tallyOf(r) })).sort((a, b) => b[by] - a[by] || b.oz - a.oz || a.ts - b.ts).slice(0, TOP);
+// a day's scores in order: 'big' the biggest fish, then the total weight to part two the same; 'total' everything together; 'pts' the tuna's own way of scoring
+export const ranked = (rows, by) => rows.map(r => ({ ...r, ...tallyOf(r) })).sort((a, b) => b[by] - a[by] || (by === 'big' ? b.total - a.total : b.oz - a.oz) || a.ts - b.ts).slice(0, TOP);
 // the best of each name out of an area's tables, whatever the fish
 export function allTime(top, area) {
   const t = top?.[area] || {}, best = new Map(); for (const r of kindsOf(area).flatMap(k => t[k] || [])) if (!(best.get(r.name)?.oz >= r.oz)) best.set(r.name, r);
@@ -13,11 +13,11 @@ export function allTime(top, area) {
 // what a lure is called there: some places have their own name for one
 export const lureName = (area, id) => T.lureNamesAt[area]?.[id] || T.lureNames[id];
 export function createScoreboard({ root, layer, open, esc, oz, sky, field, nameForm }) {
-  let tab = 'day', by = null, area = HOME;       // by: null until you choose, for the day's own way
+  let tab = 'day', area = HOME;
   const short = n => `${Math.floor(n / 16)}\u00a0lb\u00a0${n % 16}`, chips = (name, label, list, on) => `<div class="order" role="group" aria-label="${label}">${list.map(([k, w]) => `<button data-${name}="${k}" aria-pressed="${k === on}">${w}</button>`).join('')}</div>`;
   const line = (r, i, me, cells, small) => `<li class="${r.name === me ? 'me' : ''}"><i>${i + 1}</i><b>${esc(r.name)}</b>${cells}<small>${esc(small.filter(Boolean).join(', '))}</small></li>`;
   const daily = (rows, me, order, place) => {
-    const timed = scenarioOf(place).score === 'time', on = ['big', 'n', 'total'].indexOf(order), cell = (n, i, say) => `<em class="${i === on ? 'on' : ''}" aria-label="${n ? say : ''}">${n ? (i === 1 ? n : short(n)) : '–'}</em>`;
+    const timed = scenarioOf(place).score === 'time', on = order === 'big' ? 0 : -1, cell = (n, i, say) => `<em class="${i === on ? 'on' : ''}" aria-label="${n ? say : ''}">${n ? (i === 1 ? n : short(n)) : '–'}</em>`;
     return `<div class="heads" aria-hidden="true">${M.heads.map((h, i) => `<span class="${i && i - 1 === on ? 'on' : ''}">${h}</span>`).join('')}</div><ol class="board haul">${ranked(rows, order).map((r, i) => line(r, i, me, cell(r.big, 0, oz(r.big)) + cell(r.n, 1, M.fishOf(r.n)) + cell(r.total, 2, M.inAll(oz(r.total))), [timed && pointsText(place, r.oz), r.fish, clock(r.ts)])).join('')}</ol>`;
   };
   const ever = (rows, me) => `<ol class="board">${rows.map((r, i) => line(r, i, me, `<span>${pointsText(area, r.oz)}</span>`, [r.fish || (kindsOf(area).length > 1 ? M.kinds[r.kind] : ''), lureName(area, r.lure), swimName(r.spot), r.ts && date(r.ts)])).join('')}</ol>`;
@@ -31,11 +31,11 @@ export function createScoreboard({ root, layer, open, esc, oz, sky, field, nameF
       const n = ++seq, t = await o.past(to); if (t) old[to] = t; if (shown === to && n === seq && root.dataset.modal === 'scores') draw(!t);
     };
     const today = failed => {
-      const t = o.tables, all = days(), day = shown || now(), at = all.indexOf(day), c = challengeOf(day), home = c.place === HOME, timed = scenarioOf(c.place).score === 'time', order = !timed && by || (timed ? 'pts' : 'big');
-      const list = shown ? old[shown] : t?.day, rows = list?.filter(r => (r.scenario || HOME) === c.place), ours = rows?.find(r => r.name === o.name), run = home ? o.today : { ...runOf(c), ...(o.gone && { best: 0, casts: [] }) }, casts = run.casts || [], got = casts.reduce((a, c) => a + (c.oz || 0), 0), sum = ours && tallyOf(ours);
-      const mine = !timed ? (order === 'big' ? Math.max(sum?.big || 0, Math.round((run.best || 0) * 16)) : Math.max(sum?.total || 0, got)) : ours?.oz || 0, text = mine && (timed ? pointsText(c.place, mine) : oz(mine));
+      const t = o.tables, all = days(), day = shown || now(), at = all.indexOf(day), c = challengeOf(day), home = c.place === HOME, timed = scenarioOf(c.place).score === 'time', order = timed ? 'pts' : 'big';
+      const list = shown ? old[shown] : t?.day, rows = list?.filter(r => (r.scenario || HOME) === c.place), ours = rows?.find(r => r.name === o.name), run = home ? o.today : { ...runOf(c), ...(o.gone && { best: 0, casts: [] }) }, casts = run.casts || [], sum = ours && tallyOf(ours);
+      const mine = timed ? ours?.oz || 0 : Math.max(sum?.big || 0, Math.round((run.best || 0) * 16)), text = mine && (timed ? pointsText(c.place, mine) : oz(mine));
       const arrow = (way, name) => `<button data-by="${way}" aria-label="${name}" ${all[at + way] ? '' : 'disabled'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${way < 0 ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'}"/></svg></button>`;
-      return `<div class="days">${arrow(-1, M.dayBefore)}<b aria-live="polite">${shown ? date(Date.parse(shown + 'T12:00')) : M.today}</b>${arrow(1, M.dayAfter)}</div><p class="sky">${sky(c)}</p>${timed ? `<p class="sky">${M.timed}</p>` : chips('order', M.order, Object.entries(M.orders), order)}
+      return `<div class="days">${arrow(-1, M.dayBefore)}<b aria-live="polite">${shown ? date(Date.parse(shown + 'T12:00')) : M.today}</b>${arrow(1, M.dayAfter)}</div><p class="sky">${sky(c)}</p>${timed ? `<p class="sky">${M.timed}</p>` : ''}
         ${shown ? '' : `<p class="mine">${run.left && casts.length ? M.partWay(text, run.left) : text ? M.yours(text) : M.yoursNone}</p>`}${rows ? (rows.length ? daily(rows, o.name, order, c.place) : `<p class="empty">${M.nobody}</p>`) : off(failed)}`;
     };
     const always = () => {
@@ -45,10 +45,10 @@ export function createScoreboard({ root, layer, open, esc, oz, sky, field, nameF
     const off = failed => `<p class="empty">${o.waiting && !shown || shown && !failed ? M.loading : M.offline}</p>`;
     const draw = failed => {
       const typed = layer.querySelector('.scores input'), had = typed?.value || '', here = typed && document.activeElement === typed;       // the board may arrive while you type
-      open('scores', M.scores, `<div class="tabs" role="tablist">${['day', 'all'].map(k => `<button role="tab" aria-selected="${k === tab}" data-tab="${k}">${M.tabs[k]}</button>`).join('')}</div>${tab === 'day' ? today(failed) : always()}${o.name ? '' : `<form class="name"><p>${M.nameHere}</p>${field(had, M.namePut)}<button class="main">${M.nameSave}</button></form>`}`);
+      open('scores', M.scores, `<div class="tabs" role="tablist">${['all', 'day'].map(k => `<button role="tab" aria-selected="${k === tab}" data-tab="${k}">${M.tabs[k]}</button>`).join('')}</div>${tab === 'day' ? today(failed) : always()}${o.name ? '' : `<form class="name"><p>${M.nameHere}</p>${field(had, M.namePut)}<button class="main">${M.nameSave}</button></form>`}`);
       if (!o.name) { const f = nameForm(); if (here) f.n.focus(); }
       const on = (k, f) => layer.querySelectorAll(`[data-${k}]`).forEach(b => { b.onclick = () => { f(b.dataset[k]); draw(); layer.querySelector(`[data-${k}="${b.dataset[k]}"]`)?.focus({ preventScroll: true }); }; });
-      on('tab', v => { tab = v; }); on('order', v => { by = v; }); on('area', v => { area = v; }); layer.querySelectorAll('[data-by]').forEach(b => { b.onclick = () => go(+b.dataset.by); });
+      on('tab', v => { tab = v; }); on('area', v => { area = v; }); layer.querySelectorAll('[data-by]').forEach(b => { b.onclick = () => go(+b.dataset.by); });
     };
     if (o.tab) tab = o.tab; draw(); return x => { if (root.dataset.modal === 'scores') { Object.assign(o, x, { waiting: false }); draw(); } };
   };

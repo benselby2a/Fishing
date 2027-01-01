@@ -23,8 +23,9 @@ export const menaiOf = (day = dayOf()) => swimOf(day, placeOf(day) === HOME && t
 export function challengeOf(day = dayOf()) {
   const place = placeOf(day); if (place === HOME) return { ...menaiOf(day), place };
   const seed = hash(`${place} ${day}`), r = mulberry(seed), { time, weather } = skyOn(day, ['dawn', 'midday', 'evening'][Math.floor(r() * 3)], r);
+  // weather: for who is about (js/about.js); it makes no odds to the lure, which everybody shares
   const spot = spotOf(day, place);       // near: the Dyke is narrow, so its pike are given less far to come, or it would be the easiest
-  return { day, place, spot, seed, time, weather, opts: place === 'broads' ? { casts: 3, near: spot === 'dyke' ? 1.8 : 3.6, day } : place === 'lymington' ? { casts: 3, near: 3.6, day } : place === 'reef' ? { casts: 3, near: 6, day } : place === 'falmouth' ? { fish: Math.round(240 + 420 * r()) } : {} };
+  return { day, place, spot, seed, time, weather, opts: place === 'broads' ? { casts: 3, near: spot === 'dyke' ? 1.8 : 3.6, day, weather } : place === 'lymington' ? { casts: 3, near: 3.6, day, weather } : place === 'reef' ? { casts: 3, near: 6, day, weather } : place === 'falmouth' ? { fish: Math.round(240 + 420 * r()) } : {} };
 }
 // a try at a day's challenge beforehand: the same place, light and rules, but not the same fish
 export const practiceOf = day => { const c = challengeOf(day), seed = Math.floor(Math.random() * 1e9); return { ...c, seed, practice: true, ...(c.opts?.fish && { opts: { fish: 240 + seed % 420 } }), ...(c.opts?.day && { opts: { ...c.opts, day: 'practice ' + seed } }) }; };

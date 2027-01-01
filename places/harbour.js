@@ -6,7 +6,7 @@ import { REACH } from '../js/cast.js';
 import { clamp, lerp, mulberry, smooth, wrap } from '../js/strait.js';
 import { come, did, easeOf, showing, warm } from './heed.js'; import { easier, favours, powerOf, suits } from './ratings.js';
 import { BOATS, MOUTHS, PONTOONS, SWIM, TIP, YOU, depth as deep, local, onMap, shore as bank, turned } from './lymington.js';
-import { WAYS, haunts, mulletLegendsOf } from './mulletlegends.js';
+import { WAYS } from './mulletlegends.js'; import { whoIs } from '../js/about.js';
 import { PikeFight } from './pikefight.js'; import { along, state, wash } from './ferry.js';
 export { YOU, TIP };
 
@@ -43,10 +43,9 @@ export function current(x, z) { if (SWIM !== 'outlet') return [0, 0]; const [ox,
 
 const out = o => Math.hypot(o.x - YOU.x, o.z - YOU.z), within = o => { const d = out(o); return d > 7 && d < 37 && Math.abs(Math.atan2(-(o.x - YOU.x), o.z - YOU.z)) < 1.08; };
 export const lies = () => Object.entries(SWIMS[SWIM].lies).flatMap(([at, l]) => l.map(([x, z]) => ({ x, z, at })));
-export const hasHaunt = h => haunts(SWIM)(h);
 
 export class Harbour {
-  constructor(seed = 1, { time = 'dawn', sky = null, casts = CASTS, near = null, day = null, lure = null, made = [], ease = 0 } = {}) {
+  constructor(seed = 1, { time = 'dawn', sky = null, weather = null, casts = CASTS, near = null, day = null, lure = null, made = [], ease = 0 } = {}) {
     this.ease = day ? 0 : ease; this.topIn = 4; this.most = casts; this.fixed = near; this.time = time; this.sky = sky; this.use(lure || 'spinner'); this.day = day; this.made = made.map(c => ({ ...c })); this.sure = false;
     const r = this.rand = mulberry(seed); Object.assign(this, { time, t: 0, sea: 0, wash: 0, casts: made.length, events: [], caught: [], named: [], landed: [], lure: null, bite: null, fight: null, over: false });
     this.shoals = SWIMS[SWIM].stops.map((stops, id) => { const n = Math.floor(r() * stops.length), [x, z] = stops[n]; return { id, stops, n, x, z, h: r() * 6.28, wait: r() * 6 }; });
@@ -55,7 +54,7 @@ export class Harbour {
     const [a, b] = this.shoals, spread = (i, n) => { const q = i / n * 6.283 + r() * .7, k = .45 + .75 * r(); return [Math.cos(q) * 1.45 * k, Math.sin(q) * .95 * k]; };
     [5.4, 4.5, 3.9, 3.3, 2.8, 2.3].forEach((w, i) => add(w * (.94 + r() * .12), a, spread(i, 6))); [4.1, 3.0, 2.4].forEach((w, i) => add(w * (.94 + r() * .12), b, spread(i, 3)));
     const free = lies(); { const i = Math.floor(r() * free.length); add(4.8 * (.94 + r() * .12), null, null, { lie: free.splice(i, 1)[0] }); }
-    for (const p of mulletLegendsOf(seed, hasHaunt)) {
+    for (const p of whoIs('lymington', { swim: SWIM, time, sky: weather || sky, seed, day })) {
       const own = mulberry((seed ^ p.face * 7919) >>> 0), w = p.w + (own() - .5) * .3, look = { name: p.name, face: p.face, tone: p.tone, stout: p.stout, likes: p.likes, fave: p.fave, way: WAYS[p.likes] }, at = free.filter(l => l.at === p.haunt), lie = at[Math.floor(own() * at.length)];
       if (lie) add(w, null, null, { ...look, lie }); else if (SWIMS[SWIM].lies[p.haunt]) { const o = this.fish.find(f => f.lie?.at === p.haunt), l = o.lie, to = free.find(l => l.at !== p.haunt); if (to) Object.assign(o, { lie: to, x: to.x, z: to.z }); add(w, null, null, { ...look, lie: l }); } else add(w, a, p.haunt === 'head' ? [2.1, 0] : p.haunt === 'tail' ? [-2.2, .2] : [.3, .5], look);
     }

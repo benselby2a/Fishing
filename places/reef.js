@@ -6,9 +6,9 @@ import { easier, favours, powerOf, suits } from './ratings.js'; import { come, d
 import { AVERAGE, owed } from '../js/daily.js';
 import { REACH } from '../js/cast.js';
 import { clamp, mulberry, smooth, wrap } from '../js/strait.js';
-import { BED, MID, OFF, ROCKS, clearOf, rockOff, shore } from './martins.js';
+import { BED, MID, OFF, ROCKS, SWIM, clearOf, rockOff, shore } from './martins.js';
 import { ReefFight } from './reeffight.js';
-import { PACES, reefLegendsOf } from './reeflegends.js';
+import { PACES } from './reeflegends.js'; import { whoIs } from '../js/about.js';
 export { DECK, EYE, TIMES, YOU, setSwim } from './martins.js';
 
 export const CASTS = 6, TIP = 2.2, HOME = 3;          // HOME: how near the lure comes before it is lifted out
@@ -25,7 +25,7 @@ export const weightText = w => { const oz = Math.round(w * 16); return `${Math.f
 export const lengthOf = f => .345 * Math.cbrt(f.w);
 
 export class Reef {
-  constructor(seed = 1, { time = 'dawn', sky = null, casts = CASTS, near = null, day = null, lure = null, made = [], ease = 0 } = {}) {
+  constructor(seed = 1, { time = 'dawn', sky = null, weather = null, casts = CASTS, near = null, day = null, lure = null, made = [], ease = 0 } = {}) {
     this.fixed = near; this.ease = day ? 0 : ease; this.topIn = 5; this.time = time; this.sky = sky; this.use(lure || 'soft'); const r = this.rand = mulberry(seed); Object.assign(this, { time, most: casts, day, sure: false, made: made.map(c => ({ ...c })), t: 0, casts: made.length, events: [], caught: [], named: [], landed: [], lure: null, bite: null, fight: null, over: false }); const along = r() - .5, B = BED, of = ([a, b]) => a + r() * b; this.boat = { x: MID, z: OFF };
     // reefs all along in front of you, each with fish of its own: pollack low down beside it, bass over the top of the shallow ones
     this.reefs = []; this.fish = []; for (let i = -3; i <= 3; i++) this.reefs.push({ x: i ? MID + (i + along * .4 + (r() - .5) * .45) * B.along : MID + 3.5 + along * 4, z: OFF - 11.5 - 11 * ((i & 1) ? .1 + .35 * r() : .55 + .45 * r()), r: of(B.r), up: of(B.up), flat: of(B.flat), spur: { a: r() * 6.28, d: of(B.spur), r: 1.6 + r() * 2.4, up: r() * 4.5 } }); this.bed = [r() * 6.28, r() * 6.28, .7 + r() * 1.3]; 
@@ -38,7 +38,7 @@ export class Reef {
     }
     // the three with names, each on one of the three reefs most nearly in front of you
     const own = mulberry(seed ^ 0x2f1b), next = [...this.reefs].sort((a, b) => Math.abs(a.x - MID) - Math.abs(b.x - MID)).slice(0, 3);
-    reefLegendsOf(seed).forEach((p, i) => { const q = next.splice(Math.floor(own() * next.length), 1)[0], f = this.fish.find(f => f.reef === q), a = own() * 6.28, d = q.r * (p.haunt === 'top' ? .25 : .8); Object.assign(f, { kind: p.kind, w: p.w + (own() - .5) * .7, name: p.name, haunt: p.haunt, likes: p.likes, fave: p.fave, face: p.face, tone: p.tone, stout: p.stout, dx: Math.cos(a) * d, dz: Math.sin(a) * d }); f.x = q.x + f.dx; f.z = q.z + f.dz; });
+    whoIs('reef', { swim: SWIM, time, sky: weather || sky, seed, day }).forEach((p, i) => { const q = next.splice(Math.floor(own() * next.length), 1)[0], f = this.fish.find(f => f.reef === q), a = own() * 6.28, d = q.r * (p.haunt === 'top' ? .25 : .8); Object.assign(f, { kind: p.kind, w: p.w + (own() - .5) * .7, name: p.name, haunt: p.haunt, likes: p.likes, fave: p.fave, face: p.face, tone: p.tone, stout: p.stout, dx: Math.cos(a) * d, dz: Math.sin(a) * d }); f.x = q.x + f.dx; f.z = q.z + f.dz; });
     const had = made.map(c => c.name).filter(Boolean); this.fish = this.fish.filter(f => !had.includes(f.name));      // made: casts already used up today, and the ones with names caught on them
     for (const f of this.fish) { [f.x, f.z] = clearOf(f.x, f.z, GAP); f.y = this.lies(f); }
     if (!day && ease) this.invite();

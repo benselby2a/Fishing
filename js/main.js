@@ -66,4 +66,4 @@ const updates = createUpdates({
 setTimeout(updates.look, CHECK.first); setInterval(() => { if (!document.hidden) updates.look(); }, CHECK.every); setInterval(updates.step, 1000);
 const offer = createOffer(root, updates); setInterval(() => offer(updates.offered && quiet() === 'aim' ? 'aim' : null), 250);
 document.addEventListener('visibilitychange', () => { if (document.hidden) game.pause(); else updates.look(); });
-if (query.has('debug')) Object.assign(window, { sound, game, view, renderer, scenery, scene, camera, input, THREE, menuOf: ui.menu, updates });
+if (query.has('debug')) Object.assign(window, { sound, game, view, renderer, scenery, scene, camera, input, THREE, menuOf: ui.menu, uiOf: ui, updates });

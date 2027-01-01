@@ -9,7 +9,7 @@ const N = +process.env.N || 60, DT = .05, mean = a => a.reduce((x, y) => x + y, 
 
 // (at Guernsey the true figure is .70, measured over 260 trips; the bar allows for forty being a small sample)
 // somebody who takes no notice of anything: winds at one pace, never twitches, and in a fight winds until the gauge is well up, then rests. They must have bites, and land most of them. (Once they had none at all, and every line snapped)
-{ const lazy = (G, i, aim, wind, sink) => { const g = new G(i * 13, {}), rnd = mulberry(i), o = { bites: 0, got: 0, casts: 0 }; let wait = 0, seen = 0, stop = 0;
+{ const lazy = (G, i, aim, wind, sink) => { const g = new G(i * 13, { weather: ['fair', 'mist', 'snow', 'still', 'rain', 'grey', 'windy'][i % 7] }), rnd = mulberry(i), o = { bites: 0, got: 0, casts: 0 }; let wait = 0, seen = 0, stop = 0;
     for (let k = 0; k < 20000 && !g.over; k++) { let w = 0; for (const e of g.events.splice(0)) o.bites += e.type === 'hit'; const F = g.fight;
       if (g.ready) { if ((wait += DT) > 3) { wait = 0; o.casts++; aim(g, rnd); } } else if (F) { if (F.result) { o.got += F.result === 'netted'; g.finish(); continue; } if (F.canNet) F.net(); else { seen = F.gauge > (F.safe ?? .7) + .1 && !stop ? seen + DT : 0; if (seen > .55) stop = 1.2; stop = Math.max(0, stop - DT); w = stop ? .45 : 1.1; } } else if (g.bite) { if (g.bite.t > .75) g.strike(); } else w = g.lure.t < sink && !g.lure.stuck ? 0 : g.lure.stuck ? 1.45 : wind; g.update(DT, { wind: w }); } return o; };
   const pick = (l, r) => l[Math.floor(r() * l.length)];
