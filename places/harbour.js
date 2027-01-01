@@ -18,10 +18,11 @@ export const wants = w => clamp(.50 + .072 * w, .55, 1.10), HEFT = 3;       // h
 export const cover = () => ({ kind: '', d: 99 });
 
 // where the ones that keep to themselves are to be found, and where the shoals go: they swim from one stop to another, for ever
+// draw: how far off they notice a lure, against the others, so that no swim is much the easiest
 const SWIMS = {
-  quay: { stops: [[[-6, 17], [7, 15], [12, 22], [1, 27]], [[-9, 27], [2, 32], [10, 27]]], lies: { dark: [[26.5, 18.5], [26.4, 23.4]], lights: [[23.4, 28], [21.5, 25]], boats: [[14.6, 30], [18.4, 27.8]], yachts: [[-12.6, 20.2], [-13.4, 17.6]], sergeant: [[-11.2, 21.4], [-12.6, 19]], shallows: [[7.5, 35.2], [17.5, 26.5]] } },
-  outlet: { stops: [[[-3.4, 16], [-7, 21], [1, 23], [3, 15]], [[6, 24], [10, 31], [0, 32]]], lies: { dark: [[-3.6, 12.8], [-13.4, 16]], lights: [[-16.6, 19.6], [-19.5, 22.5]], shallows: [[11.5, 10.6], [15.5, 12.5]] } },
-  bath: { stops: [[[-3, 17], [5, 15], [9, 21], [-1, 25]], [[4, 27], [0, 32], [11, 30]]], lies: { dark: [[-8.5, 13.6], [-7.4, 19]], boats: [[-19.5, 26], [-20.4, 28]], yachts: [[-13.4, 21.2], [-15.4, 23.6]], lights: [[-7.6, 27.4], [-9.6, 31.4]] } },
+  quay: { draw: 1.3, stops: [[[-11.6, 17.4], [-9.4, 20], [-7.9, 22.8], [-8.4, 25.2]], [[16.6, 18.4], [16.4, 21.2], [14, 25.4], [12.9, 28.6]]], lies: { dark: [[26.5, 18.5], [26.4, 23.4]], lights: [[22, 26.6], [20.6, 27.4]], boats: [[14.6, 30], [18.4, 27.8]], yachts: [[-12.6, 20.2], [-13.4, 17.6]], sergeant: [[-11.2, 21.4], [-12.6, 19]], shallows: [[11.9, 33.4], [17.5, 26.5]] } },
+  outlet: { stops: [[[-3, 13.7], [-4.8, 15.1], [-6.4, 16.6]], [[-11.8, 17.6], [-14.3, 18.8], [-16.3, 20.2], [-18.6, 21.7]]], lies: { dark: [[-3.6, 12.8], [-13.4, 16]], lights: [[-16.4, 18], [-21.6, 22]], shallows: [[11.5, 10.6], [15.5, 12.5]] } },
+  bath: { draw: .8, stops: [[[-7.2, 13.2], [-7.4, 15.2], [-8.4, 17.4], [-9.8, 18.6]], [[-5.6, 22.6], [-5.3, 25], [-6.8, 27.4], [-8.4, 29.6]]], lies: { dark: [[-8.5, 13.6], [-7.4, 19]], boats: [[-19.5, 26], [-20.4, 28]], yachts: [[-13.4, 21.2], [-15.4, 23.6]], lights: [[-7.6, 27.4], [-9.6, 31.4]] } },
 };
 // at the Outlet, the platform by the nearer opening and the boom round it: metres outside them
 const works = (x, z) => { const [e, n] = onMap(x, z), a = e - MOUTHS[1][0], b = n - MOUTHS[1][1], s = Math.abs(a * .75 + b * .66 + 1.5) - 3.9, d = Math.abs(a * .66 - b * .75 - 2.2) - 3; return Math.hypot(Math.max(0, s), Math.max(0, d)) + Math.min(0, Math.max(s, d)); };
@@ -71,7 +72,7 @@ export class Harbour {
   }
   track(spots) { for (const o of spots) { const s = o.shoal; if (!s) continue; const d = out(s) || 1, far = Math.min(LONG - 1, d + 2.6), k = far / d; [o.x, o.z] = push(YOU.x + (s.x - YOU.x) * k, YOU.z + (s.z - YOU.z) * k, .8); o.r = 1.25 + d * .042; } }
   mark(end, f) { const c = this.made.at(-1); if (c) { c.end = end; if (f) { c.oz = Math.round(f.w * 16); c.name = f.name || ''; } } }
-  use(id) { this.lureId = id; this.k = { ...LURE, ...LURES[id] }; this.power = powerOf('lymington', id); this.near = this.fixed ?? this.k.notice * this.power.draw * suits('lymington', id, this.time, this.sky); }
+  use(id) { this.lureId = id; this.k = { ...LURE, ...LURES[id] }; this.power = powerOf('lymington', id); this.near = this.fixed ?? this.k.notice * this.power.draw * suits('lymington', id, this.time, this.sky) * (SWIMS[SWIM].draw || 1); }
   say(type, o = {}) { this.events.push({ type, ...o }); }
   get follower() { return this.fish.filter(f => f.state === 'follow').sort((a, b) => b.keen - a.keen)[0]; }
   // the ferry, at Bath Road. Its wash scatters the shoals, though not the ones that keep to places of their own. When it has gone by, the mud it stirred up has them all feeding
@@ -151,7 +152,7 @@ export class Harbour {
   }
   take(f) { const slow = this.sure ? .3 : 0; this.sure = false; if (this.made.length) this.made.at(-1).bit = true; f.state = 'bite'; f.speed = 2; const l = this.lure; this.bite = { fish: f, t: 0, window: (1.2 + slow - f.w * .025) * this.power.window + .8 * easeOf(this.ease, f.w) }; f.x = l.x; f.z = l.z; f.y = .25; this.say('hit', { w: f.w, x: l.x, z: l.z }); }
   strike() {
-    if (this.bite) { const f = this.bite.fish; this.bite = null; if (this.power.slip > 0 && this.rand() < this.power.slip * (1 - easeOf(this.ease, f.w))) { this.lose(f); return 'slipped'; } this.lure = null; f.state = 'hooked'; for (const s of this.shoals) if (Math.hypot(s.x - f.x, s.z - f.z) < 6) this.scatter(s, f.x, f.z, 9); this.fight = new PikeFight(f, this.rand, { YOU, TIP, depth, push, shore, inside: INSIDE }); this.fight.grip = 1.05 * this.power.grip ** .1 * /* mullet have soft mouths already: the full difference would lose nearly every one */ (1 + .6 * easeOf(this.ease, f.w)); this.say('hooked', { w: f.w, name: f.name }); return 'hooked'; }
+    if (this.bite) { const f = this.bite.fish; this.bite = null; if (this.power.slip > 0 && this.rand() < this.power.slip * (1 - easeOf(this.ease, f.w))) { this.lose(f); return 'slipped'; } this.lure = null; f.state = 'hooked'; for (const s of this.shoals) if (Math.hypot(s.x - f.x, s.z - f.z) < 6) this.scatter(s, f.x, f.z, 9); this.fight = new PikeFight(f, this.rand, { YOU, TIP, depth, push, shore, inside: INSIDE, snags: SWIM === 'outlet' ? works : undefined, frees: 11 /* the bank is plain, and the boom smooth */ }); this.fight.grip = 1.05 * this.power.grip ** .1 * /* mullet have soft mouths already: the full difference would lose nearly every one */ (1 + .6 * easeOf(this.ease, f.w)); this.say('hooked', { w: f.w, name: f.name }); return 'hooked'; }
     if (this.lure && this.follower) { const f = this.follower; f.keen -= .25; if (f.keen < .1) this.flee(f, 30); return 'early'; } return 'nothing';
   }
   finish() { const F = this.fight; if (!F?.result) return null; this.fight = null; const f = F.fish, got = F.result === 'netted'; this.mark(got ? 'caught' : F.result === 'snapped' ? 'snapped' : 'lost', got ? f : null); if (got) { this.landed.push({ kind: 'mullet', w: f.w, name: f.name || '', fish: f, t: F.t, from: F.hookedAt }); this.caught.push(f.w); if (f.name) this.named.push(f.name); } this.flee(f, 200, YOU.x, YOU.z); this.end(); return { result: F.result, w: f.w, name: f.name }; }

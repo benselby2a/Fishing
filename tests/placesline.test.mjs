@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'; import { browser, ready } from './browser.mjs';
 const { page, close, root } = await browser();
 try {
-  await Promise.all(['reef', 'reef&swim=telegraph', 'reef&swim=peastacks', 'broads', 'broads&swim=dyke', 'broads&swim=boathouse', 'lymington', 'lymington&swim=outlet', 'lymington&swim=bath'].map(async at => { const n = at.split('&')[0];
+  const queue = ['reef', 'reef&swim=telegraph', 'reef&swim=peastacks', 'broads', 'broads&swim=dyke', 'broads&swim=boathouse', 'lymington', 'lymington&swim=outlet', 'lymington&swim=bath'], check = (async at => { const n = at.split('&')[0];
     const { p, bad } = await page({ width: 390, height: 700 }); await p.goto(`${root}places/index.html?place=${at}&time=dawn&q=0`); await ready(p);
     const [seen, through] = await p.evaluate(async n => {
       const { heightAt } = await import('/js/drape.js'), H = stage.place.height || heightAt; let line; scene.traverse(o => { if (o.material?.uniforms?.uSag) line = o.material.uniforms; });
@@ -17,6 +17,7 @@ try {
       return [seen, deep];
     }, n);
     assert.equal(seen, 35); assert.deepEqual(through, [], `${at}: [angle, metres out, how deep in it]`); assert.deepEqual(bad, []); await p.close();
-  }));
+  });
+  await Promise.all([1, 2, 3].map(async () => { while (queue.length) await check(queue.shift()); }));        // three at a time: nine loading at once took too long
   console.log('ok places line');
 } finally { await close(); }

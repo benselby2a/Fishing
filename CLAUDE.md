@@ -27,6 +27,7 @@ It must look and behave as the Menai Strait does. Ask the user for what is neede
 | | |
 |---|---|
 | Menai Strait rules | `js/bass.js`, `js/fight.js`, `js/strait.js` |
+| How a fish is seen to swim, and the line's end (every place) | `js/swimming.js`, tested by `tests/swimming.test.mjs` |
 | Menai Strait play and picture | `js/game.js`, `js/view.js`, `js/scenery.js` |
 | Guernsey (`reef`) | `places/reef.js`, `reeffight.js`, `reefplay.js`, `martinsview.js`, `martinsswims.js`, `pollack.js` |
 | Norfolk (`broads`) | `places/broads.js`, `pikefight.js`, `bankplay.js` (shared with Lymington), `broadsplay.js`, `broadsview.js`, `broadswims.js`, `pikemodel.js` |

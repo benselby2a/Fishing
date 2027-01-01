@@ -1,9 +1,9 @@
 // The camera, and the things that move: lure, ring, line, the fish you can see in the water and the one on the mat.
 import * as THREE from '../lib/three.module.min.js';
 import { LEDGE_Y, EYE, TIP, clamp, lerp, smooth, wrap } from './strait.js';
-import { LEAP } from './fight.js';
+import { LEAP, clear } from './fight.js';
 import { createBass, prepareBass } from './bassmodel.js';
-import { createCues } from './cues.js'; import { createMarks } from './marks.js'; import { createEntry } from './entry.js'; import { wear } from './hat.js'; import { lineTo } from './lip.js'; import { overMat, photograph } from './matcam.js';
+import { createCues } from './cues.js'; import { createMarks } from './marks.js'; import { createEntry } from './entry.js'; import { wear } from './hat.js'; import { lineTo } from './lip.js'; import { createEnd, createSwimmer, tugOf } from './swimming.js'; import { overMat, photograph } from './matcam.js';
 import { createLure } from './lures.js';
 import { createLedge } from './ledge.js';
 import { createTackle } from './tackle.js';
@@ -15,7 +15,7 @@ export function createView({ scene, camera }) {
   const ledge = createLedge(), tackle = createTackle({ scene, camera });
   scene.add(ledge.group); ledge.group.traverse(m => m.layers.enable(1));
   const me = { x: 0, z: 0, yaw: 0 }, cam = { yaw: 0, pitch: -.1, fov: 60, kick: 0 };
-  const lures = {}, bass = new Map(), target = new THREE.Vector3(), end = new THREE.Vector3(), tmp = new THREE.Vector3(), swayAt = new THREE.Vector3();
+  const lures = {}, bass = new Map(), target = new THREE.Vector3(), end = new THREE.Vector3(), tmp = new THREE.Vector3(), swayAt = new THREE.Vector3(), runs = createEnd();
   let lure = null, matFish = null, base = 60, aspect = 1, swing = 0, bend = 0, lean = 0, lift = 0, slack = .5, pose = 0, crouch = 0, knelt = false, facing = null;
   const tint = new THREE.Color(0xffa63d), low = new THREE.Vector3(), gone = new THREE.Vector3();
 
@@ -46,37 +46,38 @@ export function createView({ scene, camera }) {
   function rolling(dt) {
     for (const [f, r] of rolls) { r.t += dt; const stage = r.t < ROLL.rise ? 0 : r.t < ROLL.rise + ROLL.over ? 1 : 2; if (stage > r.stage) { r.stage = stage; const n = f.len * (stage === 1 ? .4 : -.1); r.broke?.(f.x + Math.cos(f.h) * n, f.z + Math.sin(f.h) * n, stage === 2); } if (r.t > ROLL.rise + ROLL.over + ROLL.sink) rolls.delete(f); }
   }
-  function leap(f, F) {
-    flat.y = -f.y; flat.pitch = flat.roll = 0; flat.out = false;
+  function leap(f, F, y = f.y) {
+    flat.y = -y; flat.pitch = flat.roll = 0; flat.out = false;
     const R = rolls.get(f);
     if (R && !(F?.fish === f && F.mood === 'thrash')) {
       const a = R.t - ROLL.rise, b = a - ROLL.over, high = .04 + f.len * (.05 + .10 * R.odd), up = .45 + .2 * R.odd, deep = -Math.max(.25, R.y);
       if (a < 0) { const q = ease(clamp(R.t / ROLL.rise)); flat.y = lerp(deep, -.03, q); flat.pitch = up * q; }
       else if (b < 0) { const q = a / ROLL.over; flat.out = true; flat.y = -.03 + high * 4 * q * (1 - q); flat.pitch = lerp(up, -up, ease(q)); }
-      else { const q = ease(clamp(b / ROLL.sink)); flat.y = lerp(-.03, -Math.max(.3, f.y), q); flat.pitch = lerp(-up, 0, q); }
+      else { const q = ease(clamp(b / ROLL.sink)); flat.y = lerp(-.03, -Math.max(.12, y), q); flat.pitch = lerp(-up, 0, q); }
       flat.roll = .3 * Math.sin(R.t * 3 + R.odd * 6); return flat;
     }
     if (F?.fish !== f || F.mood !== 'thrash') return flat;
     const t = F.toss - F.left, { rise, fly, sink } = LEAP, odd = (F.toss * 7.3) % 1, high = (.10 + f.len * .42) * (.45 + .75 * odd), up = .5 + .35 * odd, a = t - rise, b = a - fly;
     const shake = smooth(0, .3, t) * (1 - smooth(rise + fly, rise + fly + sink * 1.6, t));        // the head goes from side to side two or three times, no more
-    if (a < 0) { const q = ease(clamp(t / rise)); flat.y = lerp(-f.y - .22, -.05, q * q); flat.pitch = up * q; }
+    if (a < 0) { const q = ease(clamp(t / rise)); flat.y = lerp(-y, -.05, q * q) - .18 * Math.sin(Math.PI * q); flat.pitch = up * q; }
     else if (b < 0) { const q = a / fly; flat.out = true; flat.y = -.05 + high * 4 * q * (1 - q); flat.pitch = lerp(up, -up * .95, ease(q)); }
-    else { const q = clamp(b / sink), s = ease(q); flat.y = lerp(-.05, -f.y - .06, s) - .16 * Math.sin(Math.PI * q); flat.pitch = lerp(-up * .95, .08, s) + .05 * Math.sin(t * 5) * s; }
+    else { const q = clamp(b / sink), s = ease(q); flat.y = lerp(-.05, -y - .06, s) - .16 * Math.sin(Math.PI * q); flat.pitch = lerp(-up * .95, .08, s) + .05 * Math.sin(t * 5) * s; }
     flat.roll = Math.sin(t * 9.5 + odd * 6) * .26 * shake + .16 * Math.sin(t * 4.2) * smooth(0, sink, b);
     return flat;
   }
-  function showFish(water, dt) {
+  const onLine = (f, water) => { const F = water.fight; return f.state === 'landed' ? { from: from(), go: 0 } : F?.fish === f && !F.result ? { from: F.from, go: F.mood === 'thrash' ? .2 : F.stamina, room: (x, z) => clear(x, z, .9, .9) ? 2 : clear(x, z, .5, .5) ? 1 : .2 } : null; };
+  function showFish(water, dt, t) {
     for (const f of water.fish) {
       let b = bass.get(f.id);
       const near = f !== matFish?.fish && (f.y < 1.9 || rolls.has(f)) && Math.hypot(f.x - me.x, f.z - me.z) < FAR;
-      if (!near) { if (b) b.group.visible = false; if (worn?.hat && worn.fish === f) unhat(); continue; }
+      if (!near) { if (b) { b.group.visible = false; if (f.state === 'hooked') b.swim.follow(f, dt, t, f.len, onLine(f, water)); } if (worn?.hat && worn.fish === f) unhat(); continue; }
       if (b && b.w !== f.w) { if (worn?.fish === f) unhat(); b.group.removeFromParent(); b.dispose(); b = null; }       // another fish has moved in
-      if (!b) { b = createBass(f.w, { id: f.face ?? f.id + (f.changed || 0) * 31, name: f.name }); b.w = f.w; bass.set(f.id, b); scene.add(b.group); }
-      const up = leap(f, water.fight);
-      b.group.visible = true; b.group.position.set(f.x, up.y, f.z);
+      if (!b) { b = createBass(f.w, { id: f.face ?? f.id + (f.changed || 0) * 31, name: f.name }); b.w = f.w; b.swim = createSwimmer(); bass.set(f.id, b); scene.add(b.group); }
+      const S = b.swim.follow(f, dt, t, f.len, onLine(f, water)), up = leap(f, water.fight, S.y);
+      b.group.visible = true; b.group.position.set(S.x, up.y, S.z);
       const F = f.state === 'hooked' ? water.fight : null, roll = F ? clamp(1 - F.stamina * 2.5) * (1 + .45 * Math.sin(F.t * 2.3)) : 0;      // beaten, it lies over and rights itself
-      b.group.rotation.set(roll + up.roll, -f.h, up.pitch, 'YXZ');
-      b.update(dt, { speed: f.speed || 0, turn: f.turn || 0, mouth: f.state === 'hooked' ? .5 : .08, limp: 0, flap: 0 });
+      b.group.rotation.set(roll + up.roll, -S.h, up.pitch, 'YXZ');
+      b.update(dt, { speed: S.speed, turn: S.turn, mouth: f.state === 'hooked' ? .5 : .08, limp: 0, flap: 0 });
       if (worn?.fish === f) { worn.hat ||= wear(b); worn.hat.move(); }
     }
   }
@@ -133,18 +134,20 @@ export function createView({ scene, camera }) {
     if (s.mark) { const d = Math.hypot(s.mark.x - me.x, s.mark.z - me.z), u = mark.material.uniforms; mark.position.set(s.mark.x, .05, s.mark.z); mark.scale.setScalar((.35 + d * .028) * Math.max(.45, Math.tan(camera.fov * Math.PI / 360) / Math.tan(base * Math.PI / 360))); u.t.value = t; u.a.value = s.mark.a; u.col.value.set(0xffffff).lerp(tint, s.mark.warm); }
     // the rod
     const q = k(12); swing += (s.swing - swing) * k(22); bend += (s.bend - bend) * q; lean += (s.lean - lean) * k(7 + 30 * (s.snap || 0)); lift += (s.lift - lift) * k(9 + 28 * (s.snap || 0)); slack += (s.slack - slack) * k(5);
-    if (water) showFish(water, dt); const fish = water?.fight?.fish || water?.bite?.fish || s.fish, model = fish && bass.get(fish.id), seen = model?.group.visible;
-    if (seen) lineTo(model, target); else if (fish) { const up = leap(fish, water.fight), n = fish.len * .45; target.set(fish.x + Math.cos(fish.h) * n * Math.cos(up.pitch), Math.max(up.y + Math.sin(up.pitch) * n, -2.5), fish.z + Math.sin(fish.h) * n * Math.cos(up.pitch)); }
+    if (water) showFish(water, dt, t); const fish = water?.fight?.fish || water?.bite?.fish || s.fish, model = fish && bass.get(fish.id), seen = model?.group.visible;
+    if (seen) lineTo(model, target); else if (fish) { const g = model?.swim.at || fish, up = leap(fish, water?.fight), n = fish.len * .45; target.set(g.x + Math.cos(g.h) * n * Math.cos(up.pitch), Math.max(up.y + Math.sin(up.pitch) * n, -2.5), g.z + Math.sin(g.h) * n * Math.cos(up.pitch)); }
     else if (s.lure) target.set(s.lure.x, s.lure.y, s.lure.z);
     else { // hanging from the tip, swinging a little
       swayAt.lerp(tmp.copy(tackle.tip).add({ x: Math.sin(t * 1.7) * .03, y: -.55, z: Math.cos(t * 1.3) * .03 }), k(9)); target.copy(swayAt);
     }
+    runs(target, fish ? 'fish' : s.lure ? 'lure' : 'off', dt);
     // out at sea the line runs to where it meets the water over the lure, not to the lure itself, which would point it at your feet
     if (!seen && (fish || s.lure)) target.y = Math.max(target.y, -.1);
     if (!seen && s.lure && s.mode !== 'cast') target.y = Math.max(target.y, Math.min(1, heightAt(target.x, target.z) + .04));      // over a rock at the edge, not through it
     end.copy(target); if (!seen && (fish || s.lure)) end.y = Math.max(end.y, .01);      // the line stops where it meets the water, right over the lure
     const put = s.mode === 'title' || s.mode === 'release'; tackle.setVisible(pose < .4 && crouch < .3 && !put);
-    tackle.update(dt, { ground: heightAt, snap: s.snap, giving: !!water?.fight?.giving, shake: water?.fight?.mood === 'thrash', swing, lift, lean, bend, crank: s.crank, target: end, slack, aspect, fovScale: Math.tan(camera.fov * Math.PI / 360) / Math.tan(base * Math.PI / 360) });
+    const tug = seen && water?.fight ? tugOf(model.swim.at, water.fight.tension / water.fight.limit) : { bend: 0, slack: 0 };
+    tackle.update(dt, { ground: heightAt, snap: s.snap, giving: !!water?.fight?.giving, shake: water?.fight?.mood === 'thrash', swing, lift, lean, bend: clamp(bend + tug.bend), crank: s.crank, target: end, slack: slack + tug.slack, aspect, fovScale: Math.tan(camera.fov * Math.PI / 360) / Math.tan(base * Math.PI / 360) });
     { const F = water?.fight; entry(dt, tackle.leaves, end, camera.position, F ? F.tension / F.limit : 0, !put && !!(fish || s.lure) && s.mode !== 'cast' && s.mode !== 'land'); }
     if (lure) {
       lure.group.visible = !put && pose < .4 && crouch < .3; lure.group.position.copy(target);

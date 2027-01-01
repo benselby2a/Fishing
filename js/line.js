@@ -64,7 +64,8 @@ export function createLine(scene, front, top = .03) {     // front: how many poi
     leaves: V(),
     update(dt, to, loose, load, calm, ground) {
       now += dt; const far = tip.distanceTo(to); u.uTo.value.copy(to);
-      const was = slack, k = Math.max(0, loose - .05); slack += (loose - slack) * (1 - Math.exp(-dt * 10)); if (calm) slack = loose;
+      const was = slack, k = Math.max(0, loose - .05); slack += (loose - slack) * (1 - Math.exp(-dt * (loose > slack ? 3.2 : 13)));       // it falls slack slowly, as the air and water hold it, and comes tight at once
+      if (calm) slack = loose;
       // a cast line hardly dips: seen from the rod, any deep belly looks as if it drops straight into the sea at your feet
       u.uSag.value = Math.max(0, slack - .05) ** 1.7 * 1.1 * (far < 1.5 ? .12 + far * .16 : .36 * 1.5 / far + far * .022) * (1 - clamp(load * 3 - .6));
       // it lies over any rock in its way, and slides off again rather than dropping through

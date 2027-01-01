@@ -1,6 +1,6 @@
 // A hooked bass: the rod is a spring, the clutch slips, the fish pulls. No three.js here.
 // Also `glide`, which moves anything in the water without letting it ashore, on to a rock or into the pier.
-import { shore, depth, cover, current, clamp, smooth, wrap, ROCKS, PIERS } from './strait.js'; import { HALF, HARD, STEADY, effort, heeding, holds, loosen, needle, pushing, sideways, slips, squeeze, steadied, swayed, tires, throwing, widened } from './reel.js';
+import { shore, depth, cover, current, clamp, smooth, wrap, ROCKS, PIERS } from './strait.js'; import { HALF, HARD, STEADY, effort, heeding, holds, loosen, needle, pushing, sideways, slips, squeeze, steadied, swayed, tires, throwing, widened } from './reel.js'; import { swum } from './swimming.js';
 
 // slide o by (dx, dz), keeping `gap` metres from rocks that show and the pier, and `bank` from the shore. True if something was in the way
 export function glide(o, dx, dz, gap, bank = .5) {
@@ -145,7 +145,7 @@ export class Fight {
     this.vx += (ax * cap - this.vx) * k; this.vz += (az * cap - this.vz) * k;
     const ox = f.x, oz = f.z, bumped = glide(f, this.vx * dt, this.vz * dt, .15, .4);
     { const d1 = Math.hypot(f.x - this.from.x, f.z - this.from.z), most = holds(d, wind, this.stamina, dt, R.land * .8, this.heed); if (d1 > most) glide(f, (this.from.x - f.x) * (1 - most / d1), (this.from.z - f.z) * (1 - most / d1), .15, .4); }        // wound, it only ever comes in
-    if (bumped) { this.vx = (f.x - ox) / dt; this.vz = (f.z - oz) / dt; }
+    swum(f, ox, f.y, oz, dt, (x, z) => clear(x, z, .1, .3)); if (bumped) { this.vx = (f.x - ox) / dt; this.vz = (f.z - oz) / dt; }
     f.speed = Math.hypot(this.vx, this.vz);
     const face = this.stamina < .15 && this.tension > .5 ? Math.atan2(-uz, -ux) : this.want;
     f.turn = wrap(face - f.h); f.h = wrap(f.h + clamp(f.turn, -5 * dt, 5 * dt));

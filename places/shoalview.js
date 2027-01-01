@@ -1,7 +1,7 @@
 // The shoal, as you see it from above: dark backs just under the top, all facing one way, that flash silver when they turn; and the rings they leave feeding. One mesh for all of them.
 import * as THREE from '../lib/three.module.min.js';
 import { clamp } from '../js/strait.js';
-import { lengthOf } from './lymington.js';
+import { lengthOf } from './lymington.js'; import { createSwimmer } from '../js/swimming.js';
 const MOST = 14, BULGE = 1.35;            // drawn a little over life size, or a shoal thirty yards off is a few specks
 export function createShoal({ scene, stage }) {
   // a fish from above: 1 long, nose along +x
@@ -15,9 +15,9 @@ export function createShoal({ scene, stage }) {
     // show: the one that is drawn as a whole fish just now
     update(rules, dt, t, show) {
       let n = 0; for (const f of rules.fish) {
-        if (n >= MOST) break; if (f === show || f.state === 'hooked') { seen.delete(f.id); continue; } const o = seen.get(f.id) || seen.set(f.id, { phase: f.id * 2, flash: 0, a: 0 }).get(f.id);
-        o.phase += dt * (3 + 9 * f.speed); o.flash = Math.max(o.flash - dt * 2.5, f.wary > 7 && f.speed > 1.6 && Math.random() < dt * 3 || Math.random() < dt * .02 ? 1 : 0); o.a += ((f.shoal ? .58 : .32) * clamp(1.5 - f.y * .8) - o.a) * Math.min(1, dt * 2);
-        const L = lengthOf(f.w) * BULGE; M.compose(V.set(f.x, .07, f.z), Q.setFromAxisAngle(U, -f.h), S.set(L, L, L)); mesh.setMatrixAt(n, M); swim.setXYZW(n, o.phase % 6283.2, clamp(.5 + f.speed * .4, 0, 1.3), o.a, o.flash); n++;
+        if (n >= MOST) break; if (f === show || f.state === 'hooked') { seen.delete(f.id); continue; } const o = seen.get(f.id) || seen.set(f.id, { phase: f.id * 2, flash: 0, a: 0, swim: createSwimmer() }).get(f.id), w = o.swim.follow(f, dt, t, lengthOf(f.w));
+        o.phase += dt * (3 + 9 * w.speed); o.flash = Math.max(o.flash - dt * 2.5, f.wary > 7 && f.speed > 1.6 && Math.random() < dt * 3 || Math.random() < dt * .02 ? 1 : 0); o.a += ((f.shoal ? .58 : .32) * clamp(1.5 - f.y * .8) - o.a) * Math.min(1, dt * 2);
+        const L = lengthOf(f.w) * BULGE; M.compose(V.set(w.x, .07, w.z), Q.setFromAxisAngle(U, -w.h), S.set(L, L, L)); mesh.setMatrixAt(n, M); swim.setXYZW(n, o.phase % 6283.2, clamp(.5 + f.speed * .4, 0, 1.3), o.a, o.flash); n++;
         if (Math.random() < dt * (f.speed > 1.8 ? 1.2 : .05)) stage.ripple(f.x, f.z, f.speed > 1.8 ? .5 : .22);
       } mesh.count = n; mesh.instanceMatrix.needsUpdate = swim.needsUpdate = true;
     },

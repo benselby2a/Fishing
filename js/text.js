@@ -17,7 +17,7 @@ export const T = {
   aimGroup: 'Aim',
   changeLure: 'Tackle box: change lure', tackle: 'Tackle box', buttons: { menu: 'Main menu', log: 'Logbook', help: 'Help' },
   soundOn: 'Sound is on', soundOff: 'Sound is off',
-  keys: { cast: 'Space', twitch: 'T', strike: 'Enter', reel: 'R', lean: { left: 'A', right: 'D' } },
+  keys: { cast: 'Space', twitch: 'T', strike: 'Space', reel: 'R', lean: { left: 'A', right: 'D' } },
   strikeNow: 'Strike!',
 
   line: 'Line tension', fish: 'Fish strength',

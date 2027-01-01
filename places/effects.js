@@ -1,7 +1,7 @@
 // swell: how high the water can stand over its level
 // What the main game has around a cast and a fight, for the places away from the Menai Strait: the jolt and buzz of a bite, the golden glow after a perfect cast, a fish showing at the top, and a beaten one drawn in to the net.
 import { GAME } from '../js/gametext.js';
-import { clamp, lerp, smooth, wrap } from '../js/strait.js';
+import { clamp, lerp, smooth, wrap } from '../js/strait.js'; import { swimsOff } from '../js/swimming.js';
 const LOST = { reeds: 'snagged', rocks: 'frayed' }, ROLL = 1.5, DEEP = .5;       // seconds a fish takes to come up, show its back and go down, and from how far under
 export function createEffects({ stage, sound, panel, perTurn, swell = 0 }) {
   let kick = 0, golden = 0, roll = null, net = null; const buzz = ms => navigator.vibrate?.(ms);
@@ -9,14 +9,15 @@ export function createEffects({ stage, sound, panel, perTurn, swell = 0 }) {
     get kick() { return kick; }, get landing() { return !!net; },
     reset() { kick = golden = 0; roll = net = null; }, jolt(v) { kick = v; }, bite() { kick = 1; buzz(60); },
     // F: the fight, if there is one
-    step(dt, F) { if (!F || F.result) net = null; kick *= Math.exp(-dt * 7); golden = Math.max(0, golden - dt / 8); },
+    step(dt, F, you) { if (F?.result && F.result !== 'netted') swimsOff(F.fish, you, dt); if (!F || F.result) net = null; kick *= Math.exp(-dt * 7); golden = Math.max(0, golden - dt / 8); },
     // how the cast went; word: what it is beside, if anything. A perfect one gets the glow, and they do come sooner after it
     cast(c, word) { golden = 0; if (c.off) return panel.say(...c.off, 3.4); if (c.neat <= .97) return panel.say(GAME.good, word); golden = 1; sound.play('click', .5); buzz(20); panel.say(GAME.perfect, GAME.perfectMore, 2.6); },
     warm: v => Math.max(clamp(v), golden),
     // e: where one shows, and which. It rolls at the top, back out, and never leaves the water
     top(e) { roll = { f: e.fish, x: e.x, z: e.z, h: e.fish.h, t: 0, wet: false }; },
-    rolling(dt, t, model) {
-      if (!roll) return; const R = roll, q = (R.t += dt) / ROLL; if (q >= 1) { roll = null; return; }
+    // busy: the one being drawn already, if any, which is then not rolling as well
+    rolling(dt, t, model, busy) {
+      if (roll && roll.f === busy) roll = null; if (!roll) return; const R = roll, q = (R.t += dt) / ROLL; if (q >= 1) { roll = null; return; }
       const m = model(R.f), G = m.group, up = Math.sin(Math.PI * q), go = (q - .5) * 1.1; G.visible = true; G.position.set(R.x + Math.cos(R.h) * go, swell + lerp(-DEEP, .03, up), R.z + Math.sin(R.h) * go); G.rotation.set(0, -R.h, .5 * Math.cos(Math.PI * q), 'YXZ'); m.update(dt, { speed: 1.4, turn: .2 });
       if (!R.wet && q > .4) { R.wet = true; const k = clamp(.35 + R.f.w * .03, .4, 1); stage.splash(R.x, R.z, k); stage.ripple(R.x, R.z, k); sound.play('slurp', .5 * smooth(40, 8, R.far ?? 20)); } if (q > .75 && !R.last) { R.last = true; stage.ripple(R.x, R.z, .8); }
     },
