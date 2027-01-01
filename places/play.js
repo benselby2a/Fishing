@@ -86,7 +86,7 @@ else {
   if (likeHome) ui.guide = W.guide;
   ui.advice = () => { if (likeHome) { const g = game.rules; if (!on || !g.ready && !g.lure) return false; ui.showTips(tips(true)); return true; } if (on && !held) { wait(true); panel.card({ title: W.title, sub: W.sub, rows: W.how, button: WORDS.leave.on }, () => { panel.card(null); wait(false); }); } return true; };
   const flipSound = soundButton(settings, sound, ui); panel.input.on('button', b => { if (b === 'menu') pause(); if (b === 'lures' && choosing && on && !held && (game.rules.ready || game.rules.lure)) ui.showLures(lures.map(l => ({ ...l, ...RATINGS[name][l.id] })), lureId); if (b === 'sound') flipSound(); });
-  if (choosing) { root.dataset.lures = ''; const use = id => { if (id !== lureId && game.rules?.lure) game.rules.end(); lureId = id; ui.setLure(lures.find(l => l.id === id)); game.setLure(id); }; use(lureId); ui.on('lure', id => { use(id); keepLure(name, id); ui.closePanel(); }); }
+  if (choosing) { root.dataset.lures = ''; const use = id => { if (id !== lureId && game.rules?.lure) game.rules.end(); lureId = id; ui.setLure(lures.find(l => l.id === id)); game.setLure(id); }; use(lureId); ui.on('lure', id => { use(id); keepLure(name, id); ui.closePanel(); }); ui.on('tie', id => { use(id); keepLure(name, id); }); }
   // the end. The day's challenge goes on the board; anything else is just for you
   // (a free trip only ends in tests, where it has six casts)
   const finish = () => {

@@ -113,6 +113,7 @@ export function createUI(root) {
   }
   layer.addEventListener('click', e => { if (e.target.closest('[data-close]') || e.target.classList.contains('scrim')) close(); });
   addEventListener('keydown', e => { if (e.key === 'Escape' && panel) { e.preventDefault(); close(); } });
+  const bars = l => `<span class="bars">${Object.entries(T.strengths).filter(([k]) => l[k]).map(([k, n]) => `<span role="img" aria-label="${T.outOf(l[k], n)}"><i>${n}</i><u>${'<s></s>'.repeat(l[k])}${'<s class="no"></s>'.repeat(5 - l[k])}</u></span>`).join('')}</span>`;
   const choices = (list, current, row, name) => list.map(o => `<button class="choice ${o.id === current ? 'on' : ''}" data-id="${esc(o.id)}" ${o.id === current ? 'aria-current="true"' : ''}>${row(o)}</button>`).join('');
   const choose = event => layer.querySelectorAll('[data-id]').forEach(b => { b.onclick = () => { const id = b.dataset.id; close(); emit(event, id); }; });
   const idOf = v => v && typeof v === 'object' ? v.id : v;
@@ -236,16 +237,18 @@ export function createUI(root) {
       b.innerHTML = on ? ICONS.sound : ICONS.mute; b.setAttribute('aria-label', s); b.title = s;
     },
     showLures(list, current) {
-      open('lures', T.lures, choices(list, idOf(current), l => `<span class="pic">${LURE_PICS[l.id]?.() || ''}</span><span class="words"><b>${esc(l.name)}</b><small>${esc(l.tip)}</small><span class="bars">${Object.entries(T.strengths).filter(([k]) => l[k]).map(([k, n]) => `<span role="img" aria-label="${T.outOf(l[k], n)}"><i>${n}</i><u>${'<s></s>'.repeat(l[k])}${'<s class="no"></s>'.repeat(5 - l[k])}</u></span>`).join('')}</span><small class="work">${esc(l.how || '')}</small></span>`));
+      open('lures', T.lures, choices(list, idOf(current), l => `<span class="pic">${LURE_PICS[l.id]?.() || ''}</span><span class="words"><b>${esc(l.name)}</b><small>${esc(l.tip)}</small>${bars(l)}<small class="work">${esc(l.how || '')}</small></span>`));
       choose('lure');
     },
     // before each trip: where, with what, and how. o: from advise() in game.js
     showTips(o) {
-      const M = T.tips, row = (k, v) => `<div><dt>${k}</dt><dd>${v}</dd></div>`;
-      const s = o.swim, who = (o.fish || []).map(f => `<li><b>${esc(f.name)}</b><i>${M.about(f.lb)}</i><span>${esc(f.about)}</span></li>`).join('');
-      open('tips', o.title || (s ? T.menu.swim : M.title), `<p class="when">${esc(o.place)}. ${esc(o.when)}</p>${s ? `<p class="intro">${s.name ? `<b>${esc(s.name)}.</b> ` : ''}${esc(s.place)} ${esc(s.sky)} ${M.casts(s.casts, o.kind)}</p>` : ''}${who ? `<h3>${M.who}</h3><ul class="who">${who}</ul>` : ''}<dl>${row(M.where, esc(o.where) + (o.named ? ' <b>' + esc(M.named(o.named)) + '</b>' : ''))}${row(s && !o.title ? M.set : o.own ? M.yours : M.lure, `<span class="hotlure"><span class="pic">${(LURE_PICS[o.lure.id]?.() || '').replace(/(id="|url\(#|href="#)/g, '$1tip-')}</span><b>${esc(o.lure.name)}</b></span>${esc(o.how)}`)}${s ? '' : row(M.big, o.big || M.lean)}</dl>
-        <div class="acts"><button class="main" data-lure="${o.using ? '' : o.lure.id}">${o.using ? (o.begun ? M.goOn : M.go) : M.use(o.lure.name)}</button>${o.using ? '' : `<button class="how" data-lure="">${M.keep(o.keep)}</button>`}${o.again ? `<button class="how full" data-full-help>${M.full}</button>` : ''}</div>`);
-      layer.querySelectorAll('.tips [data-lure]').forEach(b => { b.onclick = () => { const id = b.dataset.lure; if (id) emit('lure', id); else close(); }; });
+      const M = T.tips, pic = id => (LURE_PICS[id]?.() || '').replace(/(id="|url\(#|href="#)/g, '$1tip-'), row = (k, v) => `<div><dt>${k}</dt><dd>${v}</dd></div>`;
+      const s = o.swim, who = (o.fish || []).map(f => `<li><b>${esc(f.name)}</b><i>${M.about(f.lb)}</i><span>${esc(f.about)}</span>${f.fave ? `<small>${M.fave} <b>${esc(f.fave)}</b></small>` : ''}</li>`).join('');
+      open('tips', o.title || (s ? T.menu.swim : M.title), `<p class="when">${esc(o.place)}. ${esc(o.when)}</p>${s ? `<p class="intro">${s.name ? `<b>${esc(s.name)}.</b> ` : ''}${esc(s.place)} ${esc(s.sky)} ${M.casts(s.casts, o.kind)}</p>` : ''}${who ? `<h3>${M.who}</h3><ul class="who">${who}</ul>` : ''}${o.lures ? `<fieldset class="row for-lure"><legend>${M.yours}</legend><div>${o.lures.map(l => `<button data-tie="${l.id}" aria-label="${esc(l.name)}">${pic(l.id)}</button>`).join('')}</div><div class="about"></div></fieldset>` : ''}<dl>${row(M.where, esc(o.where) + (o.named ? ' <b>' + esc(M.named(o.named)) + '</b>' : ''))}${o.lures ? '' : row(s && !o.title ? M.set : M.yours, `<span class="hotlure"><span class="pic">${pic(o.lure.id)}</span><b>${esc(o.lure.name)}</b></span>${esc(o.lure.how)}`)}${s ? '' : row(M.big, o.big || M.lean)}</dl>
+        <div class="acts"><button class="main" data-go-on>${o.begun ? M.goOn : M.go}</button>${o.again ? `<button class="how full" data-full-help>${M.full}</button>` : ''}</div>`);
+      layer.querySelector('[data-go-on]').onclick = () => close();
+      const ties = [...layer.querySelectorAll('[data-tie]')], tied = id => { const l = o.lures.find(l => l.id === id); ties.forEach(b => b.setAttribute('aria-pressed', b.dataset.tie === id)); layer.querySelector('.for-lure .about').innerHTML = `<b>${esc(l.name)}</b><small>${esc(l.tip)}</small>${bars(l)}<small class="work">${esc(l.how)}</small>`; };
+      ties.forEach(b => { b.onclick = () => { tied(b.dataset.tie); emit('tie', b.dataset.tie); }; }); if (ties.length) tied(o.lure.id);
     },
     // now: { hand, graphics, CHOICES }, from settings.js. fish: there is one on, or what else would be lost by leaving. from the main menu, main: { name, gone }: whose scores can be taken off, and whether they just have been
     showPause(now, fish, main) {

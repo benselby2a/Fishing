@@ -4,7 +4,7 @@ import { GOOD } from '../js/gametext.js';
 import { AVERAGE, owed } from '../js/daily.js';
 import { REACH } from '../js/cast.js';
 import { clamp, lerp, mulberry, smooth, wrap } from '../js/strait.js';
-import { come, did, easeOf, showing, warm } from './heed.js'; import { powerOf, suits } from './ratings.js';
+import { come, did, easeOf, showing, warm } from './heed.js'; import { easier, favours, powerOf, suits } from './ratings.js';
 import { BOATS, MOUTHS, PONTOONS, SWIM, TIP, YOU, depth as deep, local, onMap, shore as bank, turned } from './lymington.js';
 import { WAYS, haunts, mulletLegendsOf } from './mulletlegends.js';
 import { PikeFight } from './pikefight.js'; import { along, state, wash } from './ferry.js';
@@ -56,7 +56,7 @@ export class Harbour {
     [5.4, 4.5, 3.9, 3.3, 2.8, 2.3].forEach((w, i) => add(w * (.94 + r() * .12), a, spread(i, 6))); [4.1, 3.0, 2.4].forEach((w, i) => add(w * (.94 + r() * .12), b, spread(i, 3)));
     const free = lies(); { const i = Math.floor(r() * free.length); add(4.8 * (.94 + r() * .12), null, null, { lie: free.splice(i, 1)[0] }); }
     for (const p of mulletLegendsOf(seed, hasHaunt)) {
-      const own = mulberry((seed ^ p.face * 7919) >>> 0), w = p.w + (own() - .5) * .3, look = { name: p.name, face: p.face, tone: p.tone, stout: p.stout, likes: p.likes, way: WAYS[p.likes] }, at = free.filter(l => l.at === p.haunt), lie = at[Math.floor(own() * at.length)];
+      const own = mulberry((seed ^ p.face * 7919) >>> 0), w = p.w + (own() - .5) * .3, look = { name: p.name, face: p.face, tone: p.tone, stout: p.stout, likes: p.likes, fave: p.fave, way: WAYS[p.likes] }, at = free.filter(l => l.at === p.haunt), lie = at[Math.floor(own() * at.length)];
       if (lie) add(w, null, null, { ...look, lie }); else if (SWIMS[SWIM].lies[p.haunt]) { const o = this.fish.find(f => f.lie?.at === p.haunt), l = o.lie, to = free.find(l => l.at !== p.haunt); if (to) Object.assign(o, { lie: to, x: to.x, z: to.z }); add(w, null, null, { ...look, lie: l }); } else add(w, a, p.haunt === 'head' ? [2.1, 0] : p.haunt === 'tail' ? [-2.2, .2] : [.3, .5], look);
     }
     for (const f of this.fish) if (f.shoal) { const [x, z] = this.slotOf(f); f.x = x; f.z = z; f.h = f.shoal.h; }
@@ -64,7 +64,7 @@ export class Harbour {
     if (!day && ease) { const f = this.fish.filter(f => !f.name && f.shoal === a).sort((a, b) => a.w - b.w)[0]; f.rash = true; }        // for somebody new: a small one in no mood to be careful
   }
   slotOf(f) { const s = f.shoal, c = Math.cos(s.h), n = Math.sin(s.h), [a, b] = f.slot; return push(s.x + c * a - n * b, s.z + n * a + c * b, .35); }
-  wants(f) { return Math.max(.3, wants(f.w) + (f.way?.keen || 0) - .14 * easeOf(this.ease, f.w) - (f.rash ? .15 : 0)); }
+  wants(f) { return Math.max(.3, wants(f.w) + (f.way?.keen || 0) - easier(f, this.lureId) - .14 * easeOf(this.ease, f.w) - (f.rash ? .15 : 0)); }
   show(dt) { if ((this.topIn -= dt) > 0) return; const r = this.rand; this.topIn = showing(r, this.time !== 'midday') * .7; const all = this.fish.filter(f => f.state === 'hold' && !f.wary && within(f)), f = all[Math.floor(r() * all.length)]; if (f) this.say('top', { x: f.x, z: f.z, fish: f }); }
   // up to three places to aim for: just past each shoal, and by one of the places the solitary ones like. track() keeps the first two with the shoal as it moves
   spots() {
@@ -144,7 +144,7 @@ export class Harbour {
   tempt(f, dt) {
     const l = this.lure, r = this.rand, d = Math.hypot(f.x - l.x, f.z - l.z);
     if (f.state === 'hold') {
-      const near = this.near * (f.way?.shiny && this.lureId !== 'jig' ? f.way.shiny : 1); if (f.wary || d > near || this.follower) return; const rate = .028 * (f.name ? 1.5 : 1) * come(l) * (1 + .8 * easeOf(this.ease, f.w)) * (l.cast > .97 && l.t < 10 ? 1.4 : .85 + .3 * l.cast) * (.08 + l.action ** 2) * (this.time === 'midday' ? .8 : 1) * (this.feeding ? 1.7 : 1) / (1 + (d / (near * .45)) ** 4);
+      const near = this.near * (f.way?.shiny && this.lureId !== 'jig' ? f.way.shiny : 1); if (f.wary || d > near || this.follower) return; const rate = .028 * favours(f, this.lureId) * (f.name ? 1.5 : 1) * come(l) * (1 + .8 * easeOf(this.ease, f.w)) * (l.cast > .97 && l.t < 10 ? 1.4 : .85 + .3 * l.cast) * (.08 + l.action ** 2) * (this.time === 'midday' ? .8 : 1) * (this.feeding ? 1.7 : 1) / (1 + (d / (near * .45)) ** 4);
       if (r() < 1 - Math.exp(-rate * dt)) { f.state = 'follow'; f.keen = .15 + r() * .1; f.bold = .25 + r() * .45; this.say('follow', { w: f.w, name: f.name, x: f.x, z: f.z }); } return;
     }
     if (f.state !== 'follow') return; const away = .4 + 1 * (1 - f.keen); this.swim(f, l.x - Math.cos(l.h) * away, l.z - Math.sin(l.h) * away, l.y + .1, d > 2.5 ? 2.6 : 1.7, dt, 4);

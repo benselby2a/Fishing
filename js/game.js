@@ -140,6 +140,7 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
     ui.closePanel(); sound.play('click', .5); if (mode === 'aim') return pick(id);
     if (id === lureId) return; pick(id); water.lift(); ready();
   });
+  ui.on('tie', id => { if (!daily && mode === 'aim') pick(id); });          // from the card before a trip, which stays up
   ui.on('panel', open => { paused = open; sound.hush(open && mode !== 'title');        // the main menu keeps its water and birds
     if (!open && mode === 'title' && board?.waiting) setTimeout(() => { if (!paused && mode === 'title') askOnce(); }, 700);      // the first fish came on the last cast of the day
     if (open) { sound.reel(0); sound.drag(0); } });
@@ -203,12 +204,11 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
   ui.on('start', begin);
   // what a local would tell you, before the first cast. The water is stepped once so that it knows where you stand
   function advise(again) {
-    const had = daily ? daily.casts.map(c => c.name) : [], on = lureId, t = (mode === 'aim' || again && mode === 'retrieve') && !lesson.on && tipFor(water, { x: view.me.x, z: view.me.z, yaw: spot.yaw }, view.from(), had);
+    const had = daily ? daily.casts.map(c => c.name) : [], t = (mode === 'aim' || again && mode === 'retrieve') && !lesson.on && tipFor(water, { x: view.me.x, z: view.me.z, yaw: spot.yaw }, view.from(), had);
     if (!t) { if (!again) say(spot.name, spot.about); return false; }
-    const lure = LURES.find(l => l.id === (daily ? lureId : t.lure));
     const about = daily ? swim.named : water.fish.filter(f => f.name && (f.haunt || f.name === t.named)).map(f => f.name);
-    ui.showTips({ again, begun: again || daily && daily.casts.length > 0, place: spot.name, when: T.menu.skies[water.time][water.sky], lure, using: on === lure.id, where: GAME.lies(t.kind, t.side, Math.round(t.away * 3.281 / 10) * 10, Math.round(t.depth * 3.281)), named: t.named, how: lure.how, keep: LURES.find(l => l.id === on).name,
-      swim: daily && { casts: daily.left, name: spot.name, place: GAME.swims[spot.id], sky: GAME.weather[water.sky] }, fish: about.map(n => { const f = FAMOUS.find(f => f.name === n); return { name: n, lb: Math.round(f.w), about: GAME.famousFish[n] }; }) });
+    ui.showTips({ again, begun: again || daily && daily.casts.length > 0, place: spot.name, when: T.menu.skies[water.time][water.sky], lure: LURES.find(l => l.id === lureId), lures: !daily && !again && LURES, where: GAME.lies(t.kind, t.side, Math.round(t.away * 3.281 / 10) * 10, Math.round(t.depth * 3.281)), named: t.named,
+      swim: daily && { casts: daily.left, name: spot.name, place: GAME.swims[spot.id], sky: GAME.weather[water.sky] }, fish: about.map(n => { const f = FAMOUS.find(f => f.name === n); return { name: n, lb: Math.round(f.w), about: GAME.famousFish[n], fave: !daily && T.lureNames[f.likes] }; }) });
     return true;
   }
   ui.advice = () => advise(true);

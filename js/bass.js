@@ -29,6 +29,8 @@ const KEEN = { notice: 1.05, near: 1.75, gain: .85 };
 export const needs = (w, ease = 0) => .26 + .017 * Math.min(w, 5) + .3 * smooth(5, 8.5, w) + .017 * Math.max(0, w - 9) - (w < 5 ? .1 * ease : 0);
 // the ones everybody on the Strait knows. One of tier 0 and one of tier 1 are about on any trip; tier 2, the biggest, only sometimes and in low light. Add new ones at the end: a
 // fish's place in the list gives it its looks
+// how much oftener a fish with a name comes to look at its favourite lure. The rest go by what the lure is like
+export const FAVOUR = 1.25;
 export const FAMOUS = [
   { w: 10.4, name: 'Cheeky Charlie', area: 2, likes: 'shad', tier: 0 }, { w: 11.2, name: 'Jumping Jojo', area: 1, likes: 'minnow', tier: 0 }, { w: 12, name: 'Tall Paul', area: 2, likes: 'metal', tier: 0 },
   { w: 13.2, name: 'Mighty Jude', area: 2, likes: 'soft', tier: 1 }, { w: 14, name: 'Terrible Trevor', area: 2, likes: 'metal', tier: 1 }, { w: 15.2, name: 'Fierce Louise', area: 1, likes: 'surface', tier: 1 },
@@ -326,7 +328,7 @@ export class Water {
   free(f) { return !f.wary && (f.state === 'hold' || f.state === 'cruise' || f.state === 'chase'); }
   taste(f) {
     const l = this.lure, W = WORK[l.id], deep = smooth(1.8, 3.2, depth(f.x, f.z));
-    const old = smooth(5, 9, f.w), own = f.likes ? (f.likes === l.id ? f.w > 16.4 ? 2 : 1.3 : .6) : 1, small = f.w < 5 ? 1 + 2 * this.ease : 1;
+    const old = smooth(5, 9, f.w), own = f.likes ? (f.w > 16.4 ? 1.6 : 1.04) * (f.likes === l.id ? FAVOUR : 1) : 1, small = f.w < 5 ? 1 + 2 * this.ease : 1;
     return own * small * (l.neat > .97 && this.held.t < 8 ? 1.3 : 1) * lerp(1, .15 + .75 * l.neat, old) * W.time[this.time] * (SKY[this.sky]?.[l.id] ?? 1) * lerp(1, W.deep, deep) * (f.lie?.kind === 'weed' ? W.cover : 1) / (1 + (f.w / 8.5) ** 2.5) * (f.state === 'chase' ? 1.8 : 1);
   }
   follow(f, keen) { f.rash = f.w >= 6 && this.rand() < .3;       // now and then a big one forgets itself, whoever you are

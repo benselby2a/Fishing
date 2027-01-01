@@ -1,14 +1,14 @@
 // The main menu and what opens from it: the daily challenge, high scores, your name for the board, the day's result, and the toast of who is winning.
 import { T } from './text.js';
-import { ICONS, LURE_PICS } from './icons.js';
-import { swimAt, swimsAt } from './swims.js'; import { RATINGS } from '../places/ratings.js'; import { WORDS } from '../places/words.js'; import { keepTrip, lastTrip } from './save.js';
-import { leaveFor } from './veil.js'; import { LURES } from './bass.js'; import { CASTS, SKIES } from './daily.js';
+import { ICONS } from './icons.js';
+import { swimAt, swimsAt } from './swims.js'; import { RATINGS } from '../places/ratings.js'; import { keepTrip, lastTrip } from './save.js';
+import { leaveFor } from './veil.js'; import { CASTS, SKIES } from './daily.js';
 import { COMMIT, TIME } from './version.js';
 import { OPEN, HOME, scenarioOf } from './scenarios.js'; import { challengeOf, dayAfter, runOf } from './challenge.js'; import { createScoreboard, lureName, ranked } from './scoreboard.js'; import { createDayCard } from './daycard.js';
 
 const M = T.menu, SHOWS = 5200;      // how long each line of the toast stays up, in ms
 export function createMenu({ root, layer, emit, open, close, esc, lbText, setMode, byKeys }) {
-  const $ = q => root.querySelector(q), oz = n => lbText(n / 16); let turning = 0, board = null, line = 0, shown = null; const chosen = lastTrip(), luresAt = loc => loc === HOME ? LURES : WORDS[loc].lures; if (!OPEN.some(s => s.id === chosen.loc)) chosen.loc = HOME; const dayCard = createDayCard();
+  const $ = q => root.querySelector(q), oz = n => lbText(n / 16); let turning = 0, board = null, line = 0, shown = null; const chosen = lastTrip(); if (!OPEN.some(s => s.id === chosen.loc)) chosen.loc = HOME; const dayCard = createDayCard();
   // the other places have a page to themselves, and come back to this one
   const off = to => leaveFor('places/index.html?' + to), title = id => scenarioOf(id).name;
   // today's challenge, if it is away from the Menai Strait, with how far you have got
@@ -78,25 +78,25 @@ export function createMenu({ root, layer, emit, open, close, esc, lbText, setMod
       open('whichhand', M.whichHand, `<p>${M.whichWhy}</p><div class="hands">${['left', 'right'].map(h => `<button data-hand="${h}">${phone(h)}<span>${M.hands[h]}</span></button>`).join('')}</div>`);
       layer.querySelectorAll('[data-hand]').forEach(b => { b.onclick = () => { emit('set', 'hand', b.dataset.hand); close(); then(); }; });
     },
-    // before going fishing: the place, then the swim there, when, and which of that place's lures. Last time's choices are already made
+    // before going fishing: the place, then the swim there, and when. The lure is picked on the card that comes next. Last time's choices are already made
     trip(o, loc = chosen.loc) {
-      const now = { loc, time: chosen.time, sky: chosen.sky, place: o.spot, lure: o.lure }, ats = { [HOME]: o.spot }, using = { ...chosen.lures, [HOME]: o.lure }, one = (kind, id, inner, label = '') => `<button data-${kind}="${id}" aria-pressed="${now[kind] === id}"${label && ` aria-label="${esc(label)}"`}>${inner}</button>`;
-      const row = (kind, title, list, note = true) => `<fieldset class="row for-${kind}"><legend>${title}</legend><div>${list}</div>${note ? `<p>${esc(notes(kind))}</p>` : ''}</fieldset>`, notes = kind => { if (kind === 'loc') return M.locations[now.loc][1]; if (kind === 'time') return now.loc !== HOME ? '' : T.times.find(t => t.id === now.time).tide; if (kind === 'place') return swimAt(now.loc, now.place).about; const l = luresAt(now.loc).find(l => l.id === now.lure); return `${l.name}. ${l.tip}`; };
+      const now = { loc, time: chosen.time, sky: chosen.sky, place: o.spot }, ats = { [HOME]: o.spot }, one = (kind, id, inner, label = '') => `<button data-${kind}="${id}" aria-pressed="${now[kind] === id}"${label && ` aria-label="${esc(label)}"`}>${inner}</button>`;
+      const row = (kind, title, list, note = true) => `<fieldset class="row for-${kind}"><legend>${title}</legend><div>${list}</div>${note ? `<p>${esc(notes(kind))}</p>` : ''}</fieldset>`, notes = kind => { if (kind === 'loc') return M.locations[now.loc][1]; if (kind === 'time') return now.loc !== HOME ? '' : T.times.find(t => t.id === now.time).tide; return swimAt(now.loc, now.place).about; };
       open('trip', T.go, `${row('loc', M.loc, OPEN.map(s => one('loc', s.id, `<span>${M.locations[s.id][0]}</span>`, s.name)).join(''))}<div class="swims">${row('place', M.where, '')}</div>${row('time', M.when, T.times.map(t => one('time', t.id, `${ICONS[t.id]}<span>${t.name}</span>`)).join(''))}${row('sky', M.sky, Object.entries(M.skyNames).map(([id, n]) => one('sky', id, `<span>${n}</span>`)).join(''), false)}
-        <div class="home">${row('lure', M.with, '')}</div><button class="main" data-start>${T.teach.start}</button>`);
+        <button class="main" data-start>${T.teach.start}</button>`);
       const press = b => { b.onclick = () => {
-        const kind = Object.keys(b.dataset)[0], box = b.closest('.row'); now[kind] = b.dataset[kind]; if (kind === 'place') ats[now.loc] = now.place; if (kind === 'lure') using[now.loc] = now.lure; box.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); if (kind !== 'sky') box.querySelector('p').textContent = notes(kind); if (kind === 'loc') here(); if (kind === 'time') can();
+        const kind = Object.keys(b.dataset)[0], box = b.closest('.row'); now[kind] = b.dataset[kind]; if (kind === 'place') ats[now.loc] = now.place; box.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); if (kind !== 'sky') box.querySelector('p').textContent = notes(kind); if (kind === 'loc') here(); if (kind === 'time') can();
       }; };
-      // the swims and lures are those of the place
+      // the swims are those of the place
       const fill = (kind, html) => { const box = layer.querySelector('.for-' + kind); box.querySelector('div').innerHTML = html; box.querySelector('p').textContent = notes(kind); box.querySelectorAll('button').forEach(press); };
-      const here = () => { const lures = luresAt(now.loc); now.place = swimAt(now.loc, ats[now.loc] || chosen.swims[now.loc]).id; now.lure = (lures.find(l => l.id === using[now.loc]) || lures[0]).id;
-        fill('place', swimsAt(now.loc).map(s => one('place', s.id, `<span>${s.short}</span>`, s.name)).join('')); fill('lure', lures.map(l => one('lure', l.id, LURE_PICS[l.id]().replace(/(id="|url\(#|href="#)/g, '$1trip-'), l.name)).join('')); layer.querySelector('.for-time p').textContent = notes('time'); };
+      const here = () => { now.place = swimAt(now.loc, ats[now.loc] || chosen.swims[now.loc]).id;
+        fill('place', swimsAt(now.loc).map(s => one('place', s.id, `<span>${s.short}</span>`, s.name)).join('')); layer.querySelector('.for-time p').textContent = notes('time'); };
       // not every weather comes at every time: mist needs a low sun
       const can = () => { const l = [...layer.querySelectorAll('.for-sky button')], may = b => b.dataset.sky === 'any' || SKIES[now.time].includes(b.dataset.sky); for (const b of l) { b.disabled = !may(b); if (b.disabled && now.sky === b.dataset.sky) now.sky = 'any'; } for (const b of l) b.setAttribute('aria-pressed', b.dataset.sky === now.sky); };
       layer.querySelectorAll('.row button').forEach(press); here(); can();
       layer.querySelector('[data-start]').onclick = () => {
-        const skies = SKIES[now.time], sky = now.sky === 'any' ? skies[Math.floor(Math.random() * skies.length)] : now.sky; chosen.sky = now.sky; chosen.time = now.time; chosen.loc = now.loc; if (now.loc !== HOME) { chosen.swims[now.loc] = now.place; chosen.lures[now.loc] = now.lure; } keepTrip(chosen); if (now.loc !== HOME) return off(new URLSearchParams({ place: now.loc, swim: now.place, time: now.time, sky, lure: now.lure }));
-        close(); emit('start', { mode: 'free', time: now.time, sky, place: now.place, lure: now.lure });
+        const skies = SKIES[now.time], sky = now.sky === 'any' ? skies[Math.floor(Math.random() * skies.length)] : now.sky; chosen.sky = now.sky; chosen.time = now.time; chosen.loc = now.loc; if (now.loc !== HOME) chosen.swims[now.loc] = now.place; keepTrip(chosen); if (now.loc !== HOME) return off(new URLSearchParams({ place: now.loc, swim: now.place, time: now.time, sky }));
+        close(); emit('start', { mode: 'free', time: now.time, sky, place: now.place });
       };
     },
     scores(o) { menu.redraw = showScores(o); },

@@ -5,7 +5,7 @@ import { T } from '../js/text.js';
 import { MUSEUM } from '../js/museumtext.js';
 import { PIKES } from './pikelegends.js';
 import { goodSpots, depth as depthB, YOU as STAGING } from './broads.js';
-import { WORDS } from './words.js'; import { hotLure } from './ratings.js'; import { MULLETS } from './mulletlegends.js'; import { depth as depthL } from './harbour.js';
+import { WORDS } from './words.js'; import { RATINGS } from './ratings.js'; import { MULLETS } from './mulletlegends.js'; import { depth as depthL } from './harbour.js';
 const FT = 3.281, side = a => a < -.3 ? 'left' : a > .3 ? 'right' : 'ahead';
 const place = (you, s, deep) => [WORDS.locals[side(Math.atan2(s.x - you.x, you.z - s.z))], Math.round(Math.hypot(s.x - you.x, s.z - you.z) * FT / 10) * 10, Math.round(deep * FT)];
 const PLACES = {
@@ -29,8 +29,8 @@ export function locals(name, g, { today = null, time, sky, had = [], lure = null
     rows: [[M.where, where], lure ? [M.lure, lure.how, lure.id, lure.name] : [L.how, W.tell_], [M.big, W.big]] };
 }
 // the same for the main game's own card, showTips in js/ui.js. left: casts still to make, on a challenge. again: asked for while fishing
-export function tipsFor(name, g, { today = null, time, sky, swim, had = [], lure: on, left, again }) {      // on: the lure in use. The one for the conditions is offered in its place, but not in a challenge
-  const W = WORDS[name], lure = today ? on : W.lures.find(l => l.id === hotLure(name, time, sky)), P = today?.practice, { who, where, at } = PLACES[name](g, W), seen = at && g.fish.find(f => f.name && !had.includes(f.name) && Math.hypot(f.x - at.x, f.z - at.z) < 6);
-  return { title: P ? WORDS.practice.title : '', kind: W.guide.kind, place: swim ? `${swim.name}, ${W.title}` : W.title, when: T.menu.skies[time]?.[sky] || '', lure, own: !!P, using: lure === on, keep: on.name, how: lure.how, where, named: seen?.name, big: W.big, again, begun: again || !!today && left < g.most,
-    swim: today && { casts: left, name: swim?.name, place: P ? WORDS.practice.why : !swim?.about || name === 'lymington' || swim === swimAt(name) ? W.place : swim.about, sky: WORDS.sky[sky] || '' }, fish: who.map(f => ({ name: f.name, lb: f.lb, about: f.about })) };
+export function tipsFor(name, g, { today = null, time, sky, swim, had = [], lure: on, left, again }) {      // on: the lure in use. Before a free trip any of them can be picked; a challenge has one for everybody
+  const W = WORDS[name], lures = W.lures.map(l => ({ ...l, ...RATINGS[name][l.id] })), lure = lures.find(l => l.id === on.id), P = today?.practice, { who, where, at } = PLACES[name](g, W), seen = at && g.fish.find(f => f.name && !had.includes(f.name) && Math.hypot(f.x - at.x, f.z - at.z) < 6);
+  return { title: P ? WORDS.practice.title : '', kind: W.guide.kind, place: swim ? `${swim.name}, ${W.title}` : W.title, when: T.menu.skies[time]?.[sky] || '', lure, lures: !today && !again && lures, where, named: seen?.name, big: W.big, again, begun: again || !!today && left < g.most,
+    swim: today && { casts: left, name: swim?.name, place: P ? WORDS.practice.why : !swim?.about || name === 'lymington' || swim === swimAt(name) ? W.place : swim.about, sky: WORDS.sky[sky] || '' }, fish: who.map(f => ({ name: f.name, lb: f.lb, about: f.about, fave: !today && lures.find(l => l.id === g.fish.find(o => o.name === f.name).fave).name })) };
 }

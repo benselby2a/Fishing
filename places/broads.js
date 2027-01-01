@@ -1,6 +1,6 @@
 // The Norfolk Broads: pike, on a big lure from a staging among the reeds. The rules only, no three.js. Metres; the water is y = 0, +x east, +z ahead.
 // The game: put it along the reeds, work it left and right, and see what comes behind it. Some of the big ones take out in the water; the rest only at your feet, on the turn of a figure of eight. Three of those have names (pikelegends.js).
-import { powerOf, suits } from './ratings.js'; import { come, did, easeOf, showing, warm } from './heed.js';
+import { easier, favours, powerOf, suits } from './ratings.js'; import { come, did, easeOf, showing, warm } from './heed.js';
 import { AVERAGE, owed } from '../js/daily.js';
 import { REACH } from '../js/cast.js';
 import { clamp, lerp, mulberry, smooth, wrap } from '../js/strait.js';
@@ -31,7 +31,7 @@ export const goodDepth = (bed, time) => (time === 'midday' ? [bed * .42, bed * .
 export const cover = (x, z) => ({ kind: 'weed', d: Math.min(...WEED.map(w => Math.hypot(x - w.x, z - w.z) - w.r)) });
 // the figure of eight. How long there should be between turns is in BEATS, in pikelegends.js: steady, but for some of the fish with names
 // lead: how long before the best moment the player is told which way, since it takes a thumb about half a second
-export const BOLD = .55;        // how many of the big ones that follow would take out in the water. The rest want a figure of eight
+export const BOLD = .55;        // how many of the big ones that follow would take out in the water. More of those with names, to their favourite lure. The rest want a figure of eight
 export const EIGHT = { from: 2.7, stall: 2.1, most: 9, lead: .4 };
 export const wants = w => clamp(.52 + .024 * w, .55, 1.12);          // how keen before it takes: the big ones need more than a straight wind will ever give
 
@@ -60,18 +60,18 @@ export class Broads {
     // the three biggest are ones with names, each somewhere that it likes and that you can reach
     legendsOf(seed).forEach((p, i) => { const own = mulberry((seed ^ p.face * 7919) >>> 0), f = this.fish[i], to = LIES.filter(l => l.at === p.haunt && within(l) && !this.fish.some(o => o.name && o.lie === l)), l = to[Math.floor(own() * to.length)], o = this.fish.find(o => o.lie === l);
       if (o && o !== f) Object.assign(o, { x: f.lie.x, z: f.lie.z, lie: f.lie });          // whatever was there is turned out
-      Object.assign(f, { w: p.w + (own() - .5) * .7, name: p.name, face: p.face, tone: p.tone, stout: p.stout, beat: p.beat, x: l.x, z: l.z, lie: l }); });
+      Object.assign(f, { w: p.w + (own() - .5) * .7, name: p.name, face: p.face, tone: p.tone, stout: p.stout, beat: p.beat, fave: p.fave, x: l.x, z: l.z, lie: l }); });
     const had = made.map(c => c.name).filter(Boolean); this.fish = this.fish.filter(f => !had.includes(f.name));      // made: casts already used up today, and the ones with names caught on them
     if (!day && ease) this.invite();
   }
   // for somebody new: a small one lies at the first good place, and is in no mood to be careful
   invite() { const s = goodSpots(this)[0], f = s && this.fish.filter(f => !f.name).sort((a, b) => a.w - b.w)[0], l = s && LIES.filter(l => !this.fish.some(o => o !== f && o.lie === l)).sort((a, b) => Math.hypot(a.x - s.x, a.z - s.z) - Math.hypot(b.x - s.x, b.z - s.z))[0]; if (l) Object.assign(f, { x: l.x, z: l.z, lie: l, rash: true }); }
-  wants(f) { return Math.max(.3, wants(f.w) - .14 * easeOf(this.ease, f.w) - (f.rash ? .15 : 0)); }
+  wants(f) { return Math.max(.3, wants(f.w) - easier(f, this.lureId) - .14 * easeOf(this.ease, f.w) - (f.rash ? .15 : 0)); }
   // now and then one swirls after something small, where you could cast to it
   show(dt) { if ((this.topIn -= dt) > 0) return; const r = this.rand; this.topIn = showing(r, this.time !== 'midday'); const all = this.fish.filter(f => f.state === 'hold' && !f.wary && within(f)), f = all[Math.floor(r() * all.length)]; if (f) this.say('top', { x: f.x, z: f.z, fish: f }); }
   // how the last cast went, as in js/daily.js
   mark(end, f) { const c = this.made.at(-1); if (c) { c.end = end; if (f) { c.oz = Math.round(f.w * 16); c.name = f.name || ''; } } }
-  use(id) { this.reach = REACH.broads[id] ?? 38; this.k = { ...LURE, ...LURES[id] }; this.power = powerOf('broads', id); this.near = this.fixed ?? this.k.notice * this.power.draw * suits('broads', id, this.time, this.sky) * (WATER.near || 1); }
+  use(id) { this.lureId = id; this.reach = REACH.broads[id] ?? 38; this.k = { ...LURE, ...LURES[id] }; this.power = powerOf('broads', id); this.near = this.fixed ?? this.k.notice * this.power.draw * suits('broads', id, this.time, this.sky) * (WATER.near || 1); }
   say(type, o = {}) { this.events.push({ type, ...o }); }
   get follower() { return this.fish.filter(f => f.state === 'follow').sort((a, b) => b.keen - a.keen)[0]; }
   get ready() { return !this.over && !this.lure && !this.fight && !this.bite; }
@@ -134,7 +134,7 @@ export class Broads {
   }
   tempt(f, dt) {
     const l = this.lure, r = this.rand, d = Math.hypot(f.x - l.x, f.z - l.z);
-    if (f.state === 'hold') { if (f.wary || d > this.near || this.follower) return; const rate = 1.25 * come(l) * (1 + .8 * easeOf(this.ease, f.w)) * (l.cast > .97 && l.t < 10 ? 1.4 : .85 + .3 * l.cast) * (.08 + l.action ** 2) * (1 + .4 * l.neat) * (this.time === 'midday' ? .8 : 1) / (1 + (d / (this.near * .45)) ** 4); if (r() < 1 - Math.exp(-rate * dt)) { f.state = 'follow'; f.keen = .15 + r() * .1; f.bold = r() < BOLD && .3 + r() * .4; this.say('follow', { w: f.w, name: f.name, x: f.x, z: f.z }); } return; }
+    if (f.state === 'hold') { if (f.wary || d > this.near || this.follower) return; const rate = 1.25 * favours(f, this.lureId) * come(l) * (1 + .8 * easeOf(this.ease, f.w)) * (l.cast > .97 && l.t < 10 ? 1.4 : .85 + .3 * l.cast) * (.08 + l.action ** 2) * (1 + .4 * l.neat) * (this.time === 'midday' ? .8 : 1) / (1 + (d / (this.near * .45)) ** 4); if (r() < 1 - Math.exp(-rate * dt)) { f.state = 'follow'; f.keen = .15 + r() * .1; f.bold = r() < BOLD * favours(f, this.lureId) && .3 + r() * .4; this.say('follow', { w: f.w, name: f.name, x: f.x, z: f.z }); } return; }
     const away = .5 + 1.1 * (1 - f.keen); this.swim(f, l.x - Math.cos(l.h) * away, l.z - Math.sin(l.h) * away, l.y + .1, d > 2.5 ? 2.6 : 1.7, dt, 4);
     f.keen = Math.min(this.most_(f), f.keen + (l.action > this.k.warm ? (l.action - this.k.warm + .02) * .24 * warm(l) : (l.action - this.k.warm) * .42) * dt);
     if (f.keen <= 0 || d > 11) { this.say('left', { w: f.w, name: f.name, why: l.advice }); this.flee(f, 14); } else if (f.keen >= this.wants(f) && d < 2) this.take(f);

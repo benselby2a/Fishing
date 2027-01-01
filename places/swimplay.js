@@ -23,7 +23,7 @@ export const playWith = kit => function play({ stage, scene, camera, panel, soun
   const you = { x: YOU.x, z: YOU.z }, from = { x: YOU.x, z: YOU.z + TIP * K.ahead }, aiming = createAim({ scene, camera, panel, sound, you, y: K.up, ahead: K.ahead }), fx = createEffects({ stage, sound, panel, perTurn: K.PER_TURN, swell: K.up > .1 ? .2 : undefined });
   const rod = createRod(), tw = createTwitch(), target = new THREE.Vector3(), fish = new Map(), end = createEnd(), deep = K.depth || ((g, x, z) => R.depth(x, z)); let g, spots = null, due = 0, crank = 0, castAt = 10, near = 20, fly = 0, thrown = null, late = [], done = 0, struck = 0, lure = null, lureId = K.first;
   const chart = createDepthChart(ui.root.querySelector('.interest > div'), T.depth, { depth: (x, z) => deep(g, x, z), cover: R.cover || (() => ({ d: 9 })) });
-  const setLure = id => { if (lure && id === lureId) return; if (lure) scene.remove(lure.group); lureId = id; lure = createLure(id); lure.group.scale.setScalar(K.lure); scene.add(lure.group); g?.use(id); }; setLure(lureId);
+  const setLure = id => { if (lure && id === lureId) return; if (lure) scene.remove(lure.group); lureId = id; lure = createLure(id); lure.group.scale.setScalar(K.lure); scene.add(lure.group); g?.use(id); spots = null; }; setLure(lureId);
   const model = f => { if (!fish.has(f.id)) { const m = createFish(K.kind, K.model(f), f.face || f.id + 1, f); m.swim = createSwimmer(); scene.add(m.group); fish.set(f.id, m); } return fish.get(f.id); };
   const tools = { stage, sound, panel, fx };
   function happen(e, F, slipped) {
