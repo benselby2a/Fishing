@@ -92,10 +92,10 @@ export function createMenu({ root, layer, emit, open, close, esc, lbText, setMod
       const here = () => { now.place = swimAt(now.loc, ats[now.loc] || chosen.swims[now.loc]).id;
         fill('place', swimsAt(now.loc).map(s => one('place', s.id, `<span>${s.short}</span>`, s.name)).join('')); layer.querySelector('.for-time p').textContent = notes('time'); };
       // not every weather comes at every time: mist needs a low sun
-      const can = () => { const l = [...layer.querySelectorAll('.for-sky button')], may = b => b.dataset.sky === 'any' || SKIES[now.time].includes(b.dataset.sky); for (const b of l) { b.disabled = !may(b); if (b.disabled && now.sky === b.dataset.sky) now.sky = 'any'; } for (const b of l) b.setAttribute('aria-pressed', b.dataset.sky === now.sky); };
+      const can = () => { const l = [...layer.querySelectorAll('.for-sky button')], may = b => SKIES[now.time].includes(b.dataset.sky); for (const b of l) { b.disabled = !may(b); if (b.disabled && now.sky === b.dataset.sky) now.sky = 'fair'; } for (const b of l) b.setAttribute('aria-pressed', b.dataset.sky === now.sky); };
       layer.querySelectorAll('.row button').forEach(press); here(); can();
       layer.querySelector('[data-start]').onclick = () => {
-        const skies = SKIES[now.time], sky = now.sky === 'any' ? skies[Math.floor(Math.random() * skies.length)] : now.sky; chosen.sky = now.sky; chosen.time = now.time; chosen.loc = now.loc; if (now.loc !== HOME) chosen.swims[now.loc] = now.place; keepTrip(chosen); if (now.loc !== HOME) return off(new URLSearchParams({ place: now.loc, swim: now.place, time: now.time, sky }));
+        const sky = now.sky; chosen.sky = sky; chosen.time = now.time; chosen.loc = now.loc; if (now.loc !== HOME) chosen.swims[now.loc] = now.place; keepTrip(chosen); if (now.loc !== HOME) return off(new URLSearchParams({ place: now.loc, swim: now.place, time: now.time, sky }));
         close(); emit('start', { mode: 'free', time: now.time, sky, place: now.place });
       };
     },

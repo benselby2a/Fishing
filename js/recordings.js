@@ -1,10 +1,10 @@
 // The real recordings in sounds/ (who made them: sounds/CREDITS.md; how they were cut: tools/build_sounds.py).
 // Fetched without holding anything up. Until one is here, or if it never comes, sound.js uses its own made-up version.
-export const SHOTS = { plop: 4, splash: 3, big: 3, slurp: 3, swish: 2, snap: 1, gull: 2, oyster: 2 };       // how many takes of each
+export const SHOTS = { plop: 4, splash: 3, slurp: 3, swish: 2, snap: 1, gull: 2, oyster: 2 };       // how many takes of each
 export const LOOPS = { drag: 1.619, lap: 14.8 };        // seconds in one turn of the loop, as build_sounds.py says
 const LEAD = .15, SLOT = .1, CLICKS = 8;                 // spare at both ends of a loop; the reel's single clicks are this far apart in one file
 const takes = n => SHOTS[n] === 1 ? [n] : Array.from({ length: SHOTS[n] }, (_, i) => n + (i + 1));
-export const FILES = ['clicks', 'drag', ...['plop', 'splash', 'swish', 'slurp', 'big', 'snap'].flatMap(takes), 'lap', ...['gull', 'oyster'].flatMap(takes)];     // the most wanted first
+export const FILES = ['clicks', 'drag', ...['plop', 'splash', 'swish', 'slurp', 'snap'].flatMap(takes), 'lap', ...['gull', 'oyster'].flatMap(takes)];     // the most wanted first
 
 // where the sound begins: MP3 puts a little silence in front, and not every browser takes it off again
 export function onset(d, part = .03) {

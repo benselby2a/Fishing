@@ -7,7 +7,7 @@ import { clamp, lerp, mulberry, smooth, wrap } from '../js/strait.js';
 import { come, did, easeOf, showing, warm } from './heed.js'; import { easier, favours, powerOf, suits } from './ratings.js';
 import { BOATS, MOUTHS, PONTOONS, SWIM, TIP, YOU, depth as deep, local, onMap, shore as bank, turned } from './lymington.js';
 import { WAYS } from './mulletlegends.js'; import { whoIs } from '../js/about.js';
-import { PikeFight } from './pikefight.js'; import { along, state, wash } from './ferry.js';
+import { PikeFight } from './pikefight.js';
 export { YOU, TIP };
 
 export const CASTS = 6, LONG = 38;
@@ -47,7 +47,7 @@ export const lies = () => Object.entries(SWIMS[SWIM].lies).flatMap(([at, l]) => 
 export class Harbour {
   constructor(seed = 1, { time = 'dawn', sky = null, weather = null, casts = CASTS, near = null, day = null, lure = null, made = [], ease = 0 } = {}) {
     this.ease = day ? 0 : ease; this.topIn = 4; this.most = casts; this.fixed = near; this.time = time; this.sky = sky; this.use(lure || 'spinner'); this.day = day; this.made = made.map(c => ({ ...c })); this.sure = false;
-    const r = this.rand = mulberry(seed); Object.assign(this, { time, t: 0, sea: 0, wash: 0, casts: made.length, events: [], caught: [], named: [], landed: [], lure: null, bite: null, fight: null, over: false });
+    const r = this.rand = mulberry(seed); Object.assign(this, { time, t: 0, casts: made.length, events: [], caught: [], named: [], landed: [], lure: null, bite: null, fight: null, over: false });
     this.shoals = SWIMS[SWIM].stops.map((stops, id) => { const n = Math.floor(r() * stops.length), [x, z] = stops[n]; return { id, stops, n, x, z, h: r() * 6.28, wait: r() * 6 }; });
     const add = (w, shoal, slot, o = {}) => this.fish.push({ id: this.fish.length, w, heft: w * HEFT, shoal, slot, state: 'hold', name: '', keen: 0, wary: 0, h: r() * 6.28, speed: 0, turn: 0, y: .5, x: shoal?.x ?? o.lie.x, z: shoal?.z ?? o.lie.z, ...o }); this.fish = [];
     // two shoals, side by side and nose to tail, and the three with names, some of them in the first shoal
@@ -75,12 +75,6 @@ export class Harbour {
   use(id) { this.reach = REACH.lymington[id] ?? LONG; this.lureId = id; this.k = { ...LURE, ...LURES[id] }; this.power = powerOf('lymington', id); this.near = this.fixed ?? this.k.notice * this.power.draw * suits('lymington', id, this.time, this.sky) * (SWIMS[SWIM].draw || 1); }
   say(type, o = {}) { this.events.push({ type, ...o }); }
   get follower() { return this.fish.filter(f => f.state === 'follow').sort((a, b) => b.keen - a.keen)[0]; }
-  // the ferry, at Bath Road. Its wash scatters the shoals, though not the ones that keep to places of their own. When it has gone by, the mud it stirred up has them all feeding
-  sail(dt) {
-    if (SWIM !== 'bath') return; const was = state(this.sea), now = state(this.sea += dt); this.wash = wash(this.sea); if (now === was) return; const idle = !this.fight && !this.bite;
-    if (now === 'wash') { const [x, z] = local(...along(0)); for (const s of this.shoals) this.scatter(s, x, z, 11); } else if (now && idle) this.say(now);
-  }
-  get feeding() { return SWIM === 'bath' && state(this.sea) === 'feeding'; }
   get ready() { return !this.over && !this.lure && !this.fight && !this.bite; }
   get interest() {
     if (this.bite) return 1; const l = this.lure, f = this.follower; if (f) return clamp(f.keen / this.wants(f)); if (!l) return 0;
@@ -118,7 +112,7 @@ export class Harbour {
     for (const f of this.fish) { f.wary = Math.max(0, f.wary - dt); if (f.state !== 'hold') continue; if (f.wary > 7) { this.swim(f, ...f.dart, 1, 3, dt, 5); continue; } const [x, z] = f.shoal ? this.slotOf(f) : [f.lie.x, f.lie.z]; this.swim(f, x + .16 * Math.sin(this.t * .7 + f.id * 2), z + .16 * Math.cos(this.t * .6 + f.id), .42 + .05 * (f.id % 4), f.wary ? 1.3 : .8, dt); if (f.speed < .12) f.h = wrap(f.h + clamp(wrap((f.shoal ? f.shoal.h : 1.5 + f.id) - f.h), -.8 * dt, .8 * dt)); }
   }
   update(dt, { wind = 0, twitch = 0, lean = 0 } = {}) {
-    dt = Math.min(dt, .1); if (!(dt > 0)) return; this.sail(dt); if (this.over) return; this.t += dt; this.roam(dt);
+    dt = Math.min(dt, .1); if (!(dt > 0)) return; if (this.over) return; this.t += dt; this.roam(dt);
     if (this.fight) { const F = this.fight; F.lean = lean || twitch * .8; F.update(dt, wind); this.events.push(...F.events.splice(0)); return; }
     if (this.bite) { const b = this.bite, f = b.fish; b.t += dt; if (b.t > b.window) { this.bite = null; this.lose(f); } return; }
     if (!this.follower) this.show(dt); if (this.lure) this.working(dt, wind, twitch);
@@ -143,7 +137,7 @@ export class Harbour {
   tempt(f, dt) {
     const l = this.lure, r = this.rand, d = Math.hypot(f.x - l.x, f.z - l.z);
     if (f.state === 'hold') {
-      const near = this.near * (f.way?.shiny && this.lureId !== 'jig' ? f.way.shiny : 1); if (f.wary || d > near || this.follower) return; const rate = .028 * favours(f, this.lureId) * (f.name ? 1.5 : 1) * come(l) * (1 + .8 * easeOf(this.ease, f.w)) * (l.cast > .97 && l.t < 10 ? 1.4 : .85 + .3 * l.cast) * (.08 + l.action ** 2) * (this.time === 'midday' ? .8 : 1) * (this.feeding ? 1.7 : 1) / (1 + (d / (near * .45)) ** 4);
+      const near = this.near * (f.way?.shiny && this.lureId !== 'jig' ? f.way.shiny : 1); if (f.wary || d > near || this.follower) return; const rate = .028 * favours(f, this.lureId) * (f.name ? 1.5 : 1) * come(l) * (1 + .8 * easeOf(this.ease, f.w)) * (l.cast > .97 && l.t < 10 ? 1.4 : .85 + .3 * l.cast) * (.08 + l.action ** 2) * (this.time === 'midday' ? .8 : 1) / (1 + (d / (near * .45)) ** 4);
       if (r() < 1 - Math.exp(-rate * dt)) { f.state = 'follow'; f.keen = .15 + r() * .1; f.bold = .25 + r() * .45; this.say('follow', { w: f.w, name: f.name, x: f.x, z: f.z }); } return;
     }
     if (f.state !== 'follow') return; const away = .4 + 1 * (1 - f.keen); this.swim(f, l.x - Math.cos(l.h) * away, l.z - Math.sin(l.h) * away, l.y + .1, d > 2.5 ? 2.6 : 1.7, dt, 4);

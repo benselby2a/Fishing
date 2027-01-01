@@ -1,5 +1,8 @@
 // What the game says as you fish. The interface's own words are in text.js.
 import { weightText } from './bass.js';
+// what is said as a fish swims off: a different one from last time. The second half is smaller, underneath
+export const BACK = [['Off it goes,', 'with a story nobody will believe'], ['Away it swims,', 'mildly inconvenienced'], ['Away it goes,', 'with its dignity mostly intact'], ['Home it swims,', 'to be vague about its afternoon'], ['Off it slips,', 'having had better days'], ['Back it goes,', 'and not a word to the others']];
+let turn = Math.floor(Math.random() * BACK.length);
 export const GAME = {
   perfect: 'Perfect cast', perfectMore: 'Not a splash. Fish close by take notice', parted: ['The line\u2019s parted', 'Never wind against a snag. Twitch it free.'], big: 'Something big is behind it', refused: 'A big one turned away',
   why: { slower: 'Too fast for it. Wind slower.', faster: 'Too slow. Keep it moving.', pause: 'It wanted a pause.', twitch: 'It wanted a twitch.', good: 'So close. Cast tight to cover and try again.', home: 'It ran out of water. Cast further, or work it slower.', snag: 'The lure caught up.' },
@@ -28,7 +31,7 @@ export const GAME = {
   tide: { dawn: 'Dawn, flood', midday: 'Midday, slack', evening: 'Evening, ebb' },
   facts: ['Bass grow slowly. A big one is older than most boats here.', 'They hunt sandeels, crabs and prawns, often in water barely over their backs.', 'Mind the first back fin and the gill covers: both are sharp.',
     'The biggest bass are nearly all females.', 'Bass spawn out at sea in late winter and spring, and the young grow up in estuaries.', 'Small ones are called schoolies, because they swim in shoals. Old ones hunt alone.'],
-  back: 'Off it goes',
+  get back() { return BACK[turn = (turn + 1 + Math.floor(Math.random() * (BACK.length - 1))) % BACK.length]; },
   title: w => w >= 10 ? 'Double-figure lunker' : w >= 8 ? 'Lunker' : w >= 5 ? 'A proper bass' : w >= 3 ? 'A decent bass' : w >= 1.9 ? 'Bass' : 'Schoolie',
 };
 // how a cast of this power, 0..1, went for force: '' about right, or 'soft' or 'hard'. GOOD: how far off the middle is still right, as the green on the gauge shows

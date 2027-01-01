@@ -170,6 +170,7 @@ The user has had to report it again and again: the Menai, the Broads, the Outlet
 |---|---|
 | Wires, rails, masts, ropes, poles | `Lines` (`js/softline.js`), as on the Menai bridge, or `Craft.thin` and `Craft.spar` (`places/boatshape.js`) on a boat: lines whose edges are blended, and a solid copy in layer 2 for the water to reflect. Never a thin solid tube or box against the sky |
 | Bars, frames, gutters, balconies | No thinner than `PX * off(...)` (`places/houses.js`): far off, fewer and thicker |
+| One thing over another: a cover over its frame, canvas, hatches | Outside it on every side, and by more the further off. `tests/boats.test.mjs` finds any two pieces of a boat that share a plane, which a picture of a whole harbour is too coarse to show. A new kind of boat goes in its `KINDS` |
 | Panes, signs and boards on a wall | Stand them off it by more the further away they are (`.02 + .0007 * D`), or the two fight for the same pixels |
 | Patterns worked out in a shader (brick, tiles, planks) | Fade them out by `fwidth`, never by distance. `dress()` does that to the noise (`SOFT` in `js/air.js`) |
 | Pictures on walls and roofs | Mipmaps, always (`townskin.js`) |

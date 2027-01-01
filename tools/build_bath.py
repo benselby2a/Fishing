@@ -1,4 +1,4 @@
-# Writes places/bathmap.js from OpenStreetMap: the buildings round Bath Road, Lymington, the marsh across the river, the beacons and the ferry's way. (C) OpenStreetMap contributors, ODbL.
+# Writes places/bathmap.js from OpenStreetMap: the buildings round Bath Road, Lymington, the marsh across the river and the beacons. (C) OpenStreetMap contributors, ODbL.
 # python3 -I tools/build_bath.py out.js a.osm b.osm ... , each from https://api.openstreetmap.org/api/0.6/map?bbox=west,south,east,north . Metres from 50.7588 N 1.5360 W, east and north, as in build_lymington.py
 import sys, math, json, xml.etree.ElementTree as E
 LA, LO, K = 50.7588, -1.5360, 111320; C = K * math.cos(math.radians(LA)); nodes = {}; ways = {}; tags = {}
@@ -18,7 +18,6 @@ def box(p):        # the smallest rectangle round a building: middle, half its l
 flat = lambda l: [[round(x, 1), round(y, 1)] for x, y in l]; OWN = ('Royal Lymington Yacht Club', 'Lymington Harbour Commissioners')       # built by hand, in bathroad.js
 homes = [box(pts(i)) for t, i in ways.values() if 'building' in t and len(pts(i)) > 3 and t['building'] not in ('shed', 'garage', 'garages', 'greenhouse') and t.get('name') not in OWN]; homes = sorted((b for b in homes if b[2] > 2.2 and math.hypot(b[0] - 524, b[1] + 452) < 420), key=lambda b: b[1])
 marsh = [flat(pts(i)) for t, i in ways.values() if t.get('natural') == 'wetland' and t.get('tidal') == 'yes' and min(math.hypot(x - 524, y + 452) for x, y in pts(i)) < 600]
-ferry = flat(next(pts(i) for t, i in ways.values() if t.get('route') == 'ferry' and 'Wightlink' in t.get('name', '')))[::-1]; ferry = [p for p in ferry if p[1] > -1300]
 posts = [[*flat([nodes[k]])[0], 1 if 'port' in str(t) else 0] for k, t in tags.items() if t.get('seamark:type') == 'beacon_lateral' and math.hypot(nodes[k][0] - 524, nodes[k][1] + 452) < 600]
-open(sys.argv[1], 'w').write('// Written by tools/build_bath.py from OpenStreetMap (C) OpenStreetMap contributors, ODbL. Metres east and north of Town Quay. Don\'t open or edit.\n' + '\n'.join('export const %s = %s;' % (n, json.dumps(v, separators=(',', ':'))) for n, v in (('HOMES', homes), ('MARSH', marsh), ('FERRY', ferry), ('POSTS', posts))) + '\n')
-print(len(homes), 'buildings,', [len(m) for m in marsh], 'marsh points,', len(ferry), 'ferry', ferry[:3], posts)
+open(sys.argv[1], 'w').write('// Written by tools/build_bath.py from OpenStreetMap (C) OpenStreetMap contributors, ODbL. Metres east and north of Town Quay. Don\'t open or edit.\n' + '\n'.join('export const %s = %s;' % (n, json.dumps(v, separators=(',', ':'))) for n, v in (('HOMES', homes), ('MARSH', marsh), ('POSTS', posts))) + '\n')
+print(len(homes), 'buildings,', [len(m) for m in marsh], 'marsh points,', posts)

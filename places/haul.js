@@ -45,7 +45,7 @@ export function createHaul({ stage, scene, camera, renderer, panel, tackle, soun
       if (now.gone < .01) { clear(); scene.add(model.group); const p = camera.getWorldPosition(new THREE.Vector3()); now.from = now.at.clone(); now.at.copy(p); now.h = look; renderer.shadowMap.needsUpdate = true; }
       const g = now.gone += dt, off = Math.max(0, g - .9), out = 2.6 + .4 * g + .9 * off * off, a = now.h + .10 * g, G = model.group; now.pose = Math.max(0, now.pose - dt / .7);
       G.visible = g > .35; G.position.set(now.at.x - Math.sin(a) * out, (name === 'reef' ? .10 : -.01) - .16 * off * off, now.at.z - Math.cos(a) * out); G.rotation.set(0, a + Math.PI / 2 + .18, 0, 'YXZ'); model.update(dt, { speed: .5 + g * .5, turn: .3 }); hat.move();
-      if (g > .35 && !now.wet) { now.wet = true; stage.splash(G.position.x, G.position.z, .09); stage.ripple(G.position.x, G.position.z, .6); sound.play('plop', .6); } if (g > .9 && !now.last) { now.last = true; stage.splash(G.position.x, G.position.z, .2); stage.ripple(G.position.x, G.position.z, .5); sound.play('splash', .7); ui.message(GAME.back); }
+      if (g > .35 && !now.wet) { now.wet = true; stage.splash(G.position.x, G.position.z, .09); stage.ripple(G.position.x, G.position.z, .6); sound.play('plop', .6); } if (g > .9 && !now.last) { now.last = true; stage.splash(G.position.x, G.position.z, .2); stage.ripple(G.position.x, G.position.z, .5); sound.play('splash', .7); ui.message(...GAME.back); }
       camera.rotation.x = lerp(camera.rotation.x, -.62, smooth(0, .5, g) * smooth(2.8, 2.1, g)); if (now.pose) overMat(camera, { ...seen(), at: now.from }, camera.aspect, smooth(0, 1, now.pose)); if (g > 2.8) drop();
     },
     skip() { if (!now) return; ui.showCatch(null); drop(); },

@@ -299,7 +299,7 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
       if (air && rand() < .5) scenery.drip?.(fish.x, .2 + fish.len * .25, fish.z, 1, fish.len * .7);
     } else if (mode === 'release') {                    // held in the water until it kicks, then away
       water.update(dt, { wind: 0, twitch: false, from }); const f = caught;
-      if (!freed) { f.speed = .5 + since * .5; f.y = .1 + since * .06; if (since > .9) { freed = true; water.release(f); scenery.splash(f.x - Math.cos(f.h) * f.len * .5, f.z - Math.sin(f.h) * f.len * .5, .09); sound.play('splash', .7); say(GAME.back, ''); } }
+      if (!freed) { f.speed = .5 + since * .5; f.y = .1 + since * .06; if (since > .9) { freed = true; water.release(f); scenery.splash(f.x - Math.cos(f.h) * f.len * .5, f.z - Math.sin(f.h) * f.len * .5, .09); sound.play('splash', .7); say(...GAME.back); } }
       s.follow = { x: f.x, y: -.1, z: f.z }; s.zoom = .5; if (since > 2.7) { caught = null; ready(); if (mode === 'aim') askOnce(); }
     } else if (mode === 'land') {
       const p = view.from(), d = toNet(dt, p); s.follow = { x: caught.x, y: 0, z: caught.z }; s.zoom = .7; s.lift = lerp(.8, .2, clamp(d / 3)); s.bend = .55; s.lure = { x: caught.x, y: 0, z: caught.z, h: 0, speed: 0 }; s.fish = caught;

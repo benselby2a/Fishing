@@ -9,7 +9,7 @@ const BEDS = {        // how loud each part of the background is
 };
 const RAIN = .20, GUSTY = 2.4;        // how loud rain is, and how much louder the wind in a stiff breeze
 const CLICKS = 9, TEETH = 22;     // clicks in one turn of the handle: made up, and recorded
-const LEVEL = { plop: 2, splash: .5, big: 1.1, slurp: 1.3, swish: .6, snap: 1.4, gull: .3, oyster: .3, click: .13, purr: .05, drag: .6, lap: .55 };      // evens out the recordings
+const LEVEL = { plop: 2, splash: .34, slurp: 1.3, swish: .6, snap: 1.4, gull: .3, oyster: .3, click: .13, purr: .05, drag: .6, lap: .55 };      // evens out the recordings
 const rnd = (a, b) => a + Math.random() * (b - a);
 
 export function createSound(given) {      // given: an audio context to use instead (the tests render to a file)
@@ -50,7 +50,7 @@ export function createSound(given) {      // given: an audio context to use inst
   // ---- one-off sounds ----
   const splash = (to, t, size) => {
     puff(to, t, { f: [2600, 900, 500], q: .5, env: [[.012, .5], [.09 + .1 * size, .2], [.35 + .6 * size, 0]] });
-    puff(to, t, { type: 'lowpass', f: [700, 180], env: [[.02, .7 * size], [.16 + .2 * size, .2 * size], [.5 + .5 * size, 0]] });
+    puff(to, t, { f: [800, 420], q: .6, env: [[.02, .35 * size], [.16 + .2 * size, .1 * size], [.5 + .4 * size, 0]] });
     puff(to, t + .1, { type: 'highpass', f: [3200, 5200], buf: hiss, env: [[.05, .05 + .06 * size], [.3 + .5 * size, .02], [.6 + .8 * size, 0]] });
     for (let i = 0; i < 3 + 7 * size; i++) { const f = rnd(500, 1700); tone(to, t + rnd(.12, .4 + .7 * size), { f: [f, f * 1.6], env: [[.004, .07], [.05, 0]] }); }
   };
@@ -62,11 +62,10 @@ export function createSound(given) {      // given: an audio context to use inst
     },
     plop(to, t) { tone(to, t, { f: [240, 720], env: [[.008, .5], [.05, .3], [.11, 0]] }); tone(to, t + .07, { f: [420, 1050], env: [[.006, .14], [.07, 0]] }); splash(gain(.3, to), t + .01, .1); },
     splash(to, t) { splash(to, t, .4); },
-    bigsplash(to, t) { tone(to, t, { f: [130, 48], env: [[.02, .7], [.3, 0]] }); splash(to, t, 1); splash(gain(.4, to), t + .28, .6); },
+    bigsplash(to, t) { tone(to, t, { f: [260, 700], env: [[.008, .3], [.11, 0]] }); splash(to, t, .5); splash(gain(.4, to), t + .2, .3); },
     strike(to, t) { tone(to, t, { f: [150, 52], env: [[.006, .85], [.1, .5], [.34, 0]] }); puff(to, t, { f: [1500, 3600], q: 2, env: [[.03, .4], [.17, 0]] }); tone(to, t + .03, { type: 'triangle', f: [330, 392], env: [[.01, .1], [.25, 0]] }); },
     twitch(to, t) { puff(to, t, { f: [900, 2400], q: 2.2, env: [[.03, .28], [.12, 0]] }); },
     net(to, t) { splash(gain(.6, to), t, .3); puff(to, t + .25, { f: [600, 1500, 700], q: 1, env: [[.1, .3], [.5, 0]] }); for (let i = 0; i < 12; i++) { const f = rnd(700, 1900); tone(to, t + rnd(.4, 1.3), { f: [f, f * 1.5], env: [[.004, .06], [.05, 0]] }); } },
-    ferry(to, t) { const lp = filter('lowpass', 210, .7, to); for (const [f, v] of [[41, .5], [43.3, .42], [82, .2]]) tone(lp, t, { type: 'sawtooth', f: [f, f * 1.01], env: [[1.2, v], [3.4, v], [5, 0]] }); puff(to, t, { type: 'lowpass', f: [260, 340, 240], q: .5, env: [[1.4, .30], [3.4, .30], [5, 0]] }); },      // big engines going by, and the water they shift
     snap(to, t) { puff(to, t, { type: 'highpass', f: [1800, 900], buf: hiss, env: [[.002, .6], [.04, .1], [.09, 0]] }); tone(to, t, { type: 'triangle', f: [620, 210], env: [[.003, .4], [.12, .12], [.4, 0]] }); },
     slurp(to, t) { puff(to, t, { f: [350, 1300, 420], q: 3, env: [[.05, .7], [.13, .3], [.26, 0]] }); tone(to, t + .13, { f: [150, 420], env: [[.012, .5], [.13, 0]] }); splash(gain(.35, to), t + .1, .25); },
     fanfare(to, t) {     // four soft horn notes and an open chord, then done
@@ -90,18 +89,18 @@ export function createSound(given) {      // given: an audio context to use inst
   };
 
   // ---- the same from the recordings: each says whether it had one to play. v: how loud, which for water is also how big ----
-  function take(name, to, t, { rate = 1, vol = 1, vary = .05, low = 0 } = {}) {
+  function take(name, to, t, { rate = 1, vol = 1, vary = .05, low = 0, high = 0 } = {}) {
     const h = real.take(name); if (!h) return false;
     const s = c.createBufferSource(); s.buffer = h.buf; s.playbackRate.value = rate * rnd(1 - vary, 1 + vary);
-    s.connect(gain(vol * LEVEL[name], low ? filter('lowpass', low, .3, to) : to)); s.start(t, h.at); return true;
+    s.connect(gain(vol * LEVEL[name], low ? filter('lowpass', low, .3, to) : high ? filter('highpass', high, .3, to) : to)); s.start(t, h.at); return true;
   }
-  const size = v => 1.16 - .26 * v;       // small ones are higher and shorter
+  const size = v => 1.3 - .22 * Math.min(1, v), THIN = 260;       // small ones are higher and shorter. THIN: no splash has anything under this in it, Hz: a fish is no depth charge
   const REAL = {
     plop: (to, t, v) => take('plop', to, t, { rate: size(v) * .92 }),
-    splash: (to, t, v) => take('splash', to, t, { rate: size(v) }),
-    bigsplash(to, t, v) { if (!take('big', to, t, { rate: size(v) + .06 })) return false; take('splash', to, t + .02, { vol: .55, rate: .92 }); take('slurp', to, t + rnd(.7, 1), { vol: .4 }); return true; },
+    splash: (to, t, v) => take('splash', to, t, { rate: size(v), high: THIN }),
+    bigsplash(to, t, v) { if (!take('splash', to, t, { vol: 1.15, rate: size(v) - .04, high: THIN })) return false; take('plop', to, t + .03, { vol: .45, rate: 1 }); take('slurp', to, t + rnd(.5, .8), { vol: .4 }); return true; },
     slurp: (to, t) => take('slurp', to, t, { rate: .95, vary: .09 }),
-    net(to, t) { if (!take('splash', to, t, { vol: .6, rate: 1.05 })) return false; take('slurp', to, t + .3, { vol: .5 }); take('slurp', to, t + .8, { vol: .4, rate: 1.1 }); return true; },
+    net(to, t) { if (!take('splash', to, t, { vol: .7, rate: 1.2, high: THIN })) return false; take('slurp', to, t + .3, { vol: .5 }); take('slurp', to, t + .8, { vol: .4, rate: 1.1 }); return true; },
     whoosh(to, t) { if (!take('swish', to, t, { rate: .8 })) return false; puff(to, t + .1, { f: [4200, 3000, 2100], q: 5, buf: hiss, env: [[.12, .09], [.7, .045], [1.3, 0]] }); return true; },       // and the line running out
     twitch: (to, t) => take('swish', to, t, { rate: 1.45, vol: .45 }),
     strike(to, t) { if (!take('swish', to, t, { rate: 1.05 })) return false; tone(to, t, { f: [150, 52], env: [[.006, .6], [.1, .35], [.34, 0]] }); return true; },

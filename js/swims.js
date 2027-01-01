@@ -16,7 +16,7 @@ export const SWIMS = {
   lymington: [
     { id: 'quay', name: 'Town Quay', short: 'Town Quay', about: 'Off the pontoon, looking back at the Ship Inn. Mind the ropes.' },
     { id: 'outlet', name: 'The Outlet', short: 'Outlet', about: 'Where the river comes under the road. Let the current carry it.' },
-    { id: 'bath', name: 'Bath Road', short: 'Bath Road', about: 'Open river, where the ferry goes by. Cast between its washes.' },
+    { id: 'bath', name: 'Bath Road', short: 'Bath Road', about: 'Open river off the long pontoon, with mullet round the moorings.' },
   ],
 };
 export const swimsAt = place => (SWIMS[place] || []).filter(s => !s.soon);

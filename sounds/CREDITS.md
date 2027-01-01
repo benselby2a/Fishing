@@ -7,7 +7,6 @@ Real recordings, cut to length, made mono, cleaned of rumble and hiss, and evene
 | `clicks`, `drag` | "R18-19-Fishing Reel Spins", Red Library: Machines 2, USC Cinema / Sunset Editorial Collection. Single clicks picked out; the spinning joined into a loop | CC0 1.0 | https://archive.org/details/Red_Library_Machines_2 |
 | `splash1` | "R23-09-Water Splashes", Red Library: Water 1, USC Cinema / Sunset Editorial Collection | CC0 1.0 | https://archive.org/details/Red_Library_Water_1 |
 | `splash2`, `splash3` | "R27-11-Water Splash Into and Out of Tub", Red Library: Water 2, USC Cinema / Sunset Editorial Collection | CC0 1.0 | https://archive.org/details/Red_Library_Water_2 |
-| `big1`, `big2`, `big3` | "R23-45-Jumping Into Water", Red Library: Water 2, USC Cinema / Sunset Editorial Collection | CC0 1.0 | https://archive.org/details/Red_Library_Water_2 |
 | `plop1` | "Umultowo, Poznan, Polska - fishing" (a friend casting a rod into the river), Maciej Janasik, radio aporee | Public Domain Mark 1.0 | https://archive.org/details/aporee_61394_70611 |
 | `plop2`, `plop3`, `slurp1`, `slurp2`, `slurp3` | "Easy lapping of waves on the rocks-birds, White Sea, Russia", Nikolaj Terent'ev, radio aporee | CC BY 3.0 | https://archive.org/details/aporee_24924_28918 |
 | `plop4` | "G54-04-Pier Lap", Gold Tape: 53 54 Water, USC Cinema / Sunset Editorial Collection | CC0 1.0 | https://archive.org/details/GOLD_TAPE_53_54_Water |
