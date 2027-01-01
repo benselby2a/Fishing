@@ -284,7 +284,7 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
     } else if (mode === 'fight') {
       const f = water.fight; f.lean = input.lean; water.update(dt, { wind, twitch: false, from });
       const fish = f.fish; s.follow = { x: fish.x, y: 0, z: fish.z }; s.zoom = f.mood === 'thrash' ? 1 : .7; s.lean = input.lean; s.lift = .1 + f.tension / f.limit * .12; s.slack = Math.max(f.tension < .3 ? .4 : 0, f.loose * .8); s.bend = clamp(.1 + f.tension / f.limit * .9);
-      if (f.mood !== 'thrash') s.mark = { x: fish.x, z: fish.z, a: .55, warm: 0 };
+      if (f.mood !== 'thrash') s.mark = { x: fish.x, z: fish.z, a: .9, fish: true };
       ui.level(input.level); ui.tension(f.gauge, f.stamina, f.green, RIG.hot, wind > .1); ui.fishOut(near = Math.max(1, feet(fishBy(f.dist, f.dist, HOME_AT, castAt)))); sound.drag(f.giving ? clamp((f.tension / f.limit - .55) * 2.2, .15, 1) : 0);
       if ((wake += dt * (.5 + fish.speed)) > .5) { wake = 0; if (fish.y < 1) scenery.ripple(fish.x, fish.z, clamp(.7 - fish.y * .6, .1, .7)); }
       // the arrows stay until the run has straightened out, so that they do not flicker

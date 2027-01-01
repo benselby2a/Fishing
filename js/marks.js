@@ -3,6 +3,7 @@ import * as THREE from '../lib/three.module.min.js';
 // y: how far over the water they lie; through: seen even behind a wave, where there is a swell
 // lying on the water. through: shown as if it were a little nearer, so that a swell doesn't hide it, but anything standing in front does
 export const NEARER = through => `varying vec2 p; void main() { p = position.xz; vec4 v = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * v; ${through ? 'vec4 n = projectionMatrix * vec4(v.xyz * .86, 1.); gl_Position.z = n.z / n.w * gl_Position.w;' : ''} }`;
+export const FISH = [1, .80, .10];       // the ring over a hooked fish: yellow, as it is to look on the screen. Over a lure it is white, and warms as they take an interest
 export function createMarks(scene, y = .06, through = false) {
   const ring = new THREE.Mesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, depthTest: false, uniforms: { col: { value: new THREE.Color() }, t: { value: 0 } },

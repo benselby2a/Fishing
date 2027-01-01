@@ -2,7 +2,7 @@
 // Too soft a flick falls short of it, too hard goes past. And where the lure is, once it is out.
 import * as THREE from '../lib/three.module.min.js';
 import { createCues } from '../js/cues.js';
-import { createMarks } from '../js/marks.js';
+import { FISH, createMarks } from '../js/marks.js';
 import { GAME } from '../js/gametext.js'; import { NEAR, OUT, START, swing, thrown } from '../js/cast.js';
 import { clamp } from '../js/strait.js';
 const feet = m => Math.round(m * 3.281);
@@ -26,7 +26,7 @@ export function createAim({ scene, camera, panel, sound, you, y = .06, ahead = 1
     // the line is out: no ring or circles. o: { x, z, warm: 0..1, a, near: how much closer you look (eye.js) } where the lure or fish is, or null
     out(dt, t, o) {
       if (shown !== null) { panel.ui.power(shown); shown = null; } ring.visible = false; cues(null, null, you, dt, t); mark.visible = !!o; if (!o) return; const d = Math.hypot(o.x - you.x, o.z - you.z), u = mark.material.uniforms;
-      mark.position.set(o.x, o.y ?? y, o.z); mark.scale.setScalar((.35 + d * .028) * Math.max(.45, o.near || 1)); u.t.value = t; u.a.value = o.a ?? .8; u.col.value.set(0xffffff).lerp(warm, o.warm || 0);
+      mark.position.set(o.x, o.y ?? y, o.z); mark.scale.setScalar((.35 + d * .028) * Math.max(.45, o.near || 1)); u.t.value = t; u.a.value = o.a ?? .8; if (o.fish) u.col.value.fromArray(FISH); else u.col.value.set(0xffffff).lerp(warm, o.warm || 0);
     },
     feet,
   };

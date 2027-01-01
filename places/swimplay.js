@@ -90,7 +90,7 @@ export const playWith = kit => function play({ stage, scene, camera, panel, soun
         follow: ring ? { ...ring, y: 0 } : going || (at ? { x: you.x + (at.x - you.x) * close, y: 0, z: at.z } : null) });
       if (!g.ready && at && !fly && !F && !e) aiming.at.a = clamp(Math.atan2((you.x - at.x) * K.ahead, Math.max(.8, (at.z - you.z) * K.ahead)), -1.15, 1.15);          // the next cast starts from where you are looking
       // ---- what the screen says
-      if (!g.ready) aiming.out(dt, t, at && !fly && far > 3.4 && F?.mood !== 'walk' ? { x: at.x, z: at.z, a: F ? .55 : .8, warm: !F && l ? fx.warm(g.follower || e ? g.interest * 1.2 : 0) : 0, near: eye.scale() } : null);
+      if (!g.ready) aiming.out(dt, t, at && !fly && far > 3.4 && F?.mood !== 'walk' ? { x: at.x, z: at.z, a: F ? .9 : .8, fish: !!F, warm: !F && l ? fx.warm(g.follower || e ? g.interest * 1.2 : 0) : 0, near: eye.scale() } : null);
       const side = e?.side ? -e.side : 0, now = side && e.run > e.best[0] - EIGHT.lead; ui.snag(l?.stuck && !F ? 'both' : now ? side : 0, !l?.stuck);
       if (l && !F) { const a = l.advice; ui.interest(g.interest, a, K.tell(g, a, now ? side : 0)); chart.show({ from, x: l.x, z: l.z, y: l.y, cast: castAt, best: bed => K.best(g, bed, time) }, dt); ui.far(near = aiming.feet(left = outBy(far, K.home, castAt))); } else chart.show(null);
       if (on) {

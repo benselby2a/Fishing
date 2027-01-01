@@ -4,7 +4,7 @@ import * as THREE from '../lib/three.module.min.js';
 import { LEDGE_Y, EYE, TIP, clamp, lerp, smooth, wrap } from './strait.js';
 import { LEAP, clear } from './fight.js';
 import { createBass, prepareBass } from './bassmodel.js';
-import { createCues } from './cues.js'; import { createMarks } from './marks.js'; import { createEntry } from './entry.js'; import { wear } from './hat.js'; import { lineTo } from './lip.js'; import { createEnd, createSwimmer, shownAt, tugOf } from './swimming.js'; import { overMat, photograph } from './matcam.js';
+import { createCues } from './cues.js'; import { FISH, createMarks } from './marks.js'; import { createEntry } from './entry.js'; import { wear } from './hat.js'; import { lineTo } from './lip.js'; import { createEnd, createSwimmer, shownAt, tugOf } from './swimming.js'; import { overMat, photograph } from './matcam.js';
 import { createLure } from './lures.js';
 import { createLedge } from './ledge.js';
 import { createTackle } from './tackle.js';
@@ -118,7 +118,7 @@ export function createView({ scene, camera }) {
       ring.material.uniforms.col.value.set(!s.ring.ok ? 0xff6a4d : s.on ? 0x9ff0ae : 0xffd79a);
     }
     mark.visible = !!s.mark;
-    if (s.mark) { const d = Math.hypot(s.mark.x - me.x, s.mark.z - me.z), u = mark.material.uniforms; mark.position.set(s.mark.x, .05, s.mark.z); mark.scale.setScalar((.35 + d * .028) * Math.max(.45, cam.scale(camera.fov))); u.t.value = t; u.a.value = s.mark.a; u.col.value.set(0xffffff).lerp(tint, s.mark.warm); }
+    if (s.mark) { const d = Math.hypot(s.mark.x - me.x, s.mark.z - me.z), u = mark.material.uniforms; mark.position.set(s.mark.x, .05, s.mark.z); mark.scale.setScalar((.35 + d * .028) * Math.max(.45, cam.scale(camera.fov))); u.t.value = t; u.a.value = s.mark.a; if (s.mark.fish) u.col.value.fromArray(FISH); else u.col.value.set(0xffffff).lerp(tint, s.mark.warm); }
     // the rod
     const { swing, bend, lean, lift, slack } = hands.settle(dt, s);
     if (water) showFish(water, dt, t); const fish = water?.fight?.fish || water?.bite?.fish || s.fish, model = fish && bass.get(fish.id), seen = model?.group.visible;
