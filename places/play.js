@@ -32,7 +32,8 @@ window.fishes = async (names, d = 1, yaw = 0, pitch = -.05) => { look(yaw, pitch
 if (q.has('look') || !play) look();
 else {
   await step('tackle');
-  const root = document.querySelector('#ui'), panel = createPanel({ canvas: renderer.domElement, root, place: name }), { ui } = panel, sound = createSound(), tackle = createTackle({ scene, camera, order: 21 }), eyeAt = new THREE.Vector3(), entry = createEntry(scene, { ...(name === 'reef' && { y: .28, through: true }), drip: stage.drip });
+  const root = document.querySelector('#ui'), panel = createPanel({ canvas: renderer.domElement, root, place: name }), { ui } = panel, sound = createSound(), tackle = createTackle({ scene, camera, order: 21 }), eyeAt = new THREE.Vector3(), high = name === 'reef' ? .28 : .03, entry = createEntry(scene, { y: high, ...(name === 'reef' && { through: true }), drip: stage.drip });
+  tackle.surface = high;
   // one lost: about how big, unless it was nothing much
   const gotAway = f => (f.w > 4 && R.weightText && KINDS[name] ? GAME.away(f.w, awayFrom(load(), KINDS[name], f.w)) : '');
   const game = play({ stage, scene, camera, panel, sound, tackle, time, gotAway, eye }), W = WORDS[name], haul = createHaul({ stage, scene, camera, renderer, panel, tackle, sound, name, R, daily: today && !today.practice }); let t = 3, on = false, state = null; sound.setTime(time, sky);
@@ -56,8 +57,9 @@ else {
     if (on && haul.on) { see(dt, true); tackle.setVisible(false); haul.update(dt, t, facing()); if (!haul.on && !quick && !game.over && book?.askNow()) ui.menu.askName('', true, false, KINDS[name]); }
     else if (on) {
       state = game.update(dt, t); note(); log(); panel.clear(); see(dt); tackle.setVisible(!state.hidden);
-      if (state.target) entry(dt, tackle.leaves, state.target, camera.getWorldPosition(eyeAt), state.pull, !state.hidden && !!state.wet);
-      if (!state.hidden) tackle.update(dt, { ground: stage.place.height || heightAt, aspect: camera.aspect, fovScale: eye.scale(camera.fov), ...state }); if (game.over && !haul.on) { on = false; quiet(); panel.setMode('title'); finish(); }
+      if (!state.hidden) tackle.update(dt, { ground: stage.place.height || heightAt, aspect: camera.aspect, fovScale: eye.scale(camera.fov), ...state });
+      if (state.target) entry(dt, tackle.leaves, state.target, camera.getWorldPosition(eyeAt), state.pull, !state.hidden && !!state.wet, tackle.enters);
+      if (game.over && !haul.on) { on = false; quiet(); panel.setMode('title'); finish(); }
     }
     tell(dt); if (show) stage.update(dt, t); else stage.place.update?.(dt, t, camera);
   };

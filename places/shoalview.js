@@ -16,7 +16,7 @@ export function createShoal({ scene, stage }) {
     update(rules, dt, t, show) {
       let n = 0; for (const f of rules.fish) {
         if (n >= MOST) break; if (f === show || f.state === 'hooked') { seen.delete(f.id); continue; } const o = seen.get(f.id) || seen.set(f.id, { phase: f.id * 2, flash: 0, a: 0, swim: createSwimmer() }).get(f.id), w = o.swim.follow(f, dt, t, lengthOf(f.w));
-        o.phase += dt * (3 + 9 * w.speed); o.flash = Math.max(o.flash - dt * 2.5, f.wary > 7 && f.speed > 1.6 && Math.random() < dt * 3 || Math.random() < dt * .02 ? 1 : 0); o.a += ((f.shoal ? .58 : .32) * clamp(1.5 - f.y * .8) - o.a) * Math.min(1, dt * 2);
+        o.phase += dt * (3 + 9 * w.speed); o.flash = Math.max(o.flash - dt * 2.5, f.wary > 7 && f.speed > 1.6 && Math.random() < dt * 3 || Math.random() < dt * .02 ? 1 : 0); o.a += ((f.shoal ? .29 : .16) * clamp(1.5 - f.y * .8) - o.a) * Math.min(1, dt * 2);
         const L = lengthOf(f.w) * BULGE; M.compose(V.set(w.x, .07, w.z), Q.setFromAxisAngle(U, -w.h), S.set(L, L, L)); mesh.setMatrixAt(n, M); swim.setXYZW(n, o.phase % 6283.2, clamp(.5 + f.speed * .4, 0, 1.3), o.a, o.flash); n++;
         if (Math.random() < dt * (f.speed > 1.8 ? 1.2 : .05)) stage.ripple(f.x, f.z, f.speed > 1.8 ? .5 : .22);
       } mesh.count = n; mesh.instanceMatrix.needsUpdate = swim.needsUpdate = true;

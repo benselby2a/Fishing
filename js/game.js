@@ -13,7 +13,7 @@ import { HOME } from './scenarios.js';
 import { T } from './text.js';
 import { createPostcard } from './postcard.js';
 import { GAME } from './gametext.js'; import { NEAR, OUT, REACH as FAR, START, flying, goesIn, perfect, said, swing, thrown } from './cast.js';
-import { createTwitch } from './eye.js';
+import { createTwitch } from './eye.js'; import { fishBy, outBy } from './swimming.js';
 import { createTutorial, SPOT, LURE } from './tutorial.js';
 
 const REACH = FAR.menai;
@@ -65,7 +65,7 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
     else { if (mode === 'strike') go('retrieve'); if (r === 'early' || r === 'slipped') mark('missed'); if (r === 'early') say(GAME.early, GAME.earlyMore); else if (r === 'slipped') say(GAME.slipped, GAME.slippedMore); else twitchNow = true; }
   }
   const feet = m => Math.round(m * 3.281);
-  let golden = 0, castAt = 0, bout = 0, hookedAt = 0, freed = false, down = false;
+  let golden = 0, castAt = 0, near = 0, bout = 0, hookedAt = 0, freed = false, down = false;
   function lost(why) { const f = water.fight.fish; water.release(f); mark('lost'); const most = gotAway(log, f.w); say(GAME.lost[why][0], f.w > 4 ? GAME.away(f.w, most) + ' ' + GAME.lost[why][1] : GAME.lost[why][1], f.w > 4 ? 3.4 : 2.6); sound.play(why === 'snapped' || why === 'frayed' ? 'snap' : 'slurp', .8); view.kick(.5); go('lost'); }
   // beaten, and drawn the last few feet to the net at about the pace it was being wound
   let netted = 0, reeled = 0;       // reeled: how far the handle has gone round by itself, in radians
@@ -75,7 +75,7 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
     f.x += dx * k; f.z += dz * k; f.y = lerp(f.y, .04, go); if (d > .3) f.h = wrap(f.h + wrap(Math.atan2(dz, dx) - f.h) * go);
     if (!netted && (d < .25 || since > 5)) { netted = since; sound.play('net', .8); scenery.splash(f.x, f.z, .2); view.kick(.4); }
     const turns = netted ? 0 : f.speed / PER_TURN; reeled += turns * 2 * Math.PI * dt; sound.reel(turns);      // the reel keeps going until it is in the net
-    ui.fishOut(netted ? 0 : Math.max(1, feet(d))); return d;
+    ui.fishOut(near = netted ? 0 : Math.max(1, Math.min(near, feet(d)))); return d;
   }
   function land() {
     const pace = water.fight.fish.speed || .8; bout = since; caught = water.land() || water.fight.fish; caught.speed = Math.min(1.5, pace); netted = 0; go('land');
@@ -277,7 +277,7 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
         chart = { from, x: l.x, z: l.z, y: l.y, cast: castAt, best: bed => goodDepth(l.id, bed, water.low, water.sky) }; s.mark = { x: l.x, z: l.z, a: .8, warm: Math.max(clamp(water.interest * 1.2), golden) }; golden = Math.max(0, golden - dt / 8);        // gold while a perfect cast still draws them
         if ((wake += dt * (.3 + l.speed)) > .35 && l.y < .35) { wake = 0; scenery.ripple(l.x, l.z, .12 + dart * .3); }
       }
-      if ((hud += dt) > .1) { hud = 0; ui.interest(water.interest, l && l.advice === 'good' && !water.followed && l.stir > .25 ? 'cover' : l?.advice || 'good'); if (l) ui.far(feet(Math.max(0, Math.hypot(l.x - from.x, l.z - from.z) - HOME_AT) * castAt / Math.max(1, castAt - HOME_AT))); }
+      if ((hud += dt) > .1) { hud = 0; ui.interest(water.interest, l && l.advice === 'good' && !water.followed && l.stir > .25 ? 'cover' : l?.advice || 'good'); if (l) ui.far(near = feet(outBy(Math.hypot(l.x - from.x, l.z - from.z), HOME_AT, castAt))); }
       if (water.bite && mode === 'retrieve') go('strike'); else if (!water.bite && mode === 'strike') go('retrieve');
       if (water.parted) { const l = water.lure; scenery.ripple(l.x, l.z, .8); water.lift(); water.parted = null; mark('snapped'); view.kick(.5); sound.play('snap', .8); say(...GAME.parted, 2.6); go('lost'); }
       else if (water.home) { ui.far(0); water.lift(); ready(); }
@@ -285,7 +285,7 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
       const f = water.fight; f.lean = input.lean; water.update(dt, { wind, twitch: false, from });
       const fish = f.fish; s.follow = { x: fish.x, y: 0, z: fish.z }; s.zoom = f.mood === 'thrash' ? 1 : .7; s.lean = input.lean; s.lift = .1 + f.tension / f.limit * .12; s.slack = Math.max(f.tension < .3 ? .4 : 0, f.loose * .8); s.bend = clamp(.1 + f.tension / f.limit * .9);
       if (f.mood !== 'thrash') s.mark = { x: fish.x, z: fish.z, a: .55, warm: 0 };
-      ui.level(input.level); ui.tension(f.gauge, f.stamina, f.green, RIG.hot, wind > .1); ui.fishOut(Math.max(1, feet(f.dist))); sound.drag(f.giving ? clamp((f.tension / f.limit - .55) * 2.2, .15, 1) : 0);
+      ui.level(input.level); ui.tension(f.gauge, f.stamina, f.green, RIG.hot, wind > .1); ui.fishOut(near = Math.max(1, feet(fishBy(f.dist, f.dist, HOME_AT, castAt)))); sound.drag(f.giving ? clamp((f.tension / f.limit - .55) * 2.2, .15, 1) : 0);
       if ((wake += dt * (.5 + fish.speed)) > .5) { wake = 0; if (fish.y < 1) scenery.ripple(fish.x, fish.z, clamp(.7 - fish.y * .6, .1, .7)); }
       // the arrows stay until the run has straightened out, so that they do not flicker
       needs = f.mood === 'run' && Math.abs(f.side) > (needs ? .2 : .4) ? -Math.sign(f.side) : 0; { const stuck = !needs && f.snagged; ui.lean(stuck ? 'both' : needs, stuck ? Math.abs(input.lean) > .3 : needs * input.lean > .3, undefined, !stuck && f.heed < -.6); }

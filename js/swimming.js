@@ -1,5 +1,5 @@
 // A fish swims: wherever the rules put it, and whatever pulls or pushes it, it gets there through the water and never jumps. No three.js.
-import { clamp, smooth, wrap } from './strait.js';
+import { clamp, lerp, smooth, wrap } from './strait.js';
 
 // fast: metres a second that a hooked fish can go; rise: up or down; lost: one not yet hooked that is further off than this has come from somewhere else; deep: it is then seen to come up from this much further down; gone: seconds unseen before the same goes for it
 const SWIMS = { fast: 3.4, rise: 2.6, lost: 2.6, deep: 1.2, gone: .4 };
@@ -42,6 +42,15 @@ export function createSwimmer() {
 }
 // what that does to the rod and the line: bent a little further each time it turns away from you, and a little slack as it comes back
 export const tugOf = (at, tension) => ({ bend: clamp(at.away, -.6, 1.2) * .09, slack: clamp(-at.away - .3) * .22 * (1 - clamp(tension)) });
+
+// how deep a hooked fish is drawn, metres. Near the top, or the line, running down to its mouth, would go in far short of it and it would look half as far off as it is. tip: how high the rod's tip is;
+// real: how deep it is; y: how deep it would be drawn; hides: in deep water, how far down one can no longer be seen. That one comes up into sight from where it is
+export const shownAt = (y, real, tip, hides) => lerp(Math.min(y, .2 * clamp(tip, .5, 2)), y, hides ? smooth(.45 * hides, .95 * hides, real) : 0);
+// how far out a lure or a fish is said to be: the whole cast where it lands, and nothing where it is lifted out. The same sum for both, so that the number doesn't jump when one takes the other
+// far: metres from where the cast is measured; home: how near a lure comes before it is lifted out; cast: how long the cast was
+export function outBy(far, home, cast) { const x = Math.max(0, far - home); return x + home * clamp(x / Math.max(1, cast - home)) ** 2; }
+// one on the line, by the sum above, but never much less than it looks from the rod's tip, gap metres off
+export const fishBy = (far, gap, home, cast) => Math.max(outBy(far, home, cast), gap * .8);
 
 // a lost one goes off and down, rather than hanging where the hook came out
 export function swimsOff(f, from, dt) { const away = Math.atan2(f.z - from.z, f.x - from.x); f.h = wrap(f.h + clamp(wrap(away - f.h), -4 * dt, 4 * dt)); f.speed = 2.4; f.x += Math.cos(f.h) * 1.6 * dt; f.z += Math.sin(f.h) * 1.6 * dt; f.y += 1.3 * dt; }

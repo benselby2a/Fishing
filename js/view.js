@@ -4,7 +4,7 @@ import * as THREE from '../lib/three.module.min.js';
 import { LEDGE_Y, EYE, TIP, clamp, lerp, smooth, wrap } from './strait.js';
 import { LEAP, clear } from './fight.js';
 import { createBass, prepareBass } from './bassmodel.js';
-import { createCues } from './cues.js'; import { createMarks } from './marks.js'; import { createEntry } from './entry.js'; import { wear } from './hat.js'; import { lineTo } from './lip.js'; import { createEnd, createSwimmer, tugOf } from './swimming.js'; import { overMat, photograph } from './matcam.js';
+import { createCues } from './cues.js'; import { createMarks } from './marks.js'; import { createEntry } from './entry.js'; import { wear } from './hat.js'; import { lineTo } from './lip.js'; import { createEnd, createSwimmer, shownAt, tugOf } from './swimming.js'; import { overMat, photograph } from './matcam.js';
 import { createLure } from './lures.js';
 import { createLedge } from './ledge.js';
 import { createTackle } from './tackle.js';
@@ -74,7 +74,7 @@ export function createView({ scene, camera }) {
       if (!near) { if (b) { b.group.visible = false; if (f.state === 'hooked') b.swim.follow(f, dt, t, f.len, onLine(f, water)); } if (worn?.hat && worn.fish === f) unhat(); continue; }
       if (b && b.w !== f.w) { if (worn?.fish === f) unhat(); b.group.removeFromParent(); b.dispose(); b = null; }       // another fish has moved in
       if (!b) { b = createBass(f.w, { id: f.face ?? f.id + (f.changed || 0) * 31, name: f.name }); b.w = f.w; b.swim = createSwimmer(); bass.set(f.id, b); scene.add(b.group); }
-      const S = b.swim.follow(f, dt, t, f.len, onLine(f, water)), up = leap(f, water.fight, S.y);
+      const S = b.swim.follow(f, dt, t, f.len, onLine(f, water)), pulled = f.state === 'hooked'; b.down = pulled ? (b.down ?? S.y) + (shownAt(S.y, S.y, tackle.tip.y, 1.9) - (b.down ?? S.y)) * Math.min(1, dt * 3) : S.y; const up = leap(f, water.fight, b.down);
       b.group.visible = true; b.group.position.set(S.x, up.y, S.z);
       const F = f.state === 'hooked' ? water.fight : null, roll = F ? clamp(1 - F.stamina * 2.5) * (1 + .45 * Math.sin(F.t * 2.3)) : 0;      // beaten, it lies over and rights itself
       b.group.rotation.set(roll + up.roll, -S.h, up.pitch, 'YXZ');
@@ -135,7 +135,7 @@ export function createView({ scene, camera }) {
     const put = s.mode === 'title' || s.mode === 'release'; tackle.setVisible(pose < .4 && crouch < .3 && !put);
     const tug = seen && water?.fight ? tugOf(model.swim.at, water.fight.tension / water.fight.limit) : { bend: 0, slack: 0 };
     tackle.update(dt, { ground: heightAt, snap: s.snap, giving: !!water?.fight?.giving, shake: water?.fight?.mood === 'thrash', swing, lift, lean, bend: clamp(bend + tug.bend), crank: s.crank, target: end, slack: slack + tug.slack, aspect, fovScale: cam.scale(camera.fov) });
-    { const F = water?.fight; entry(dt, tackle.leaves, end, camera.position, F ? F.tension / F.limit : 0, !put && !!(fish || s.lure) && s.mode !== 'cast' && s.mode !== 'land'); }
+    { const F = water?.fight; entry(dt, tackle.leaves, end, camera.position, F ? F.tension / F.limit : 0, !put && !!(fish || s.lure) && s.mode !== 'cast' && s.mode !== 'land', tackle.enters); }
     if (lure) {
       lure.group.visible = !put && pose < .4 && crouch < .3; lure.group.position.copy(target);
       const d = target.distanceTo(camera.position); lure.group.scale.setScalar(1 + clamp((d - 3) / 9) * .9);

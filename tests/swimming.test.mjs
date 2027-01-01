@@ -1,6 +1,6 @@
 // node tests/swimming.test.mjs : a hooked fish swims, at every place and on every swim. It is never moved in a jump, never goes backwards and never spins where it is, in the rules or as it is seen; and the line's end never jumps either
 import assert from 'node:assert/strict';
-import { Fight, clear } from '../js/fight.js'; import { SPOTS, mulberry } from '../js/strait.js'; import { createEnd, createSwimmer, swum } from '../js/swimming.js';
+import { Fight, clear } from '../js/fight.js'; import { SPOTS, mulberry } from '../js/strait.js'; import { createEnd, createSwimmer, outBy, shownAt, swum } from '../js/swimming.js';
 import { Reef, setSwim as setReef } from '../places/reef.js'; import { ReefFight } from '../places/reeffight.js'; import { rockOff } from '../places/martins.js';
 import { PikeFight } from '../places/pikefight.js'; import * as B from '../places/broads.js'; import * as H from '../places/harbour.js'; import { setSwim as setTown } from '../places/lymington.js'; import { swimsAt } from '../js/swims.js';
 const DT = 1 / 60, out = (p, yaw, far) => ({ x: p.x - Math.sin(yaw) * far, z: p.z - Math.cos(yaw) * far }), ids = place => swimsAt(place).map(s => s.id);
@@ -23,4 +23,7 @@ for (const [place, P] of Object.entries(PLACES)) for (const swim of P.swims) { P
 { const S = createSwimmer(), f = { x: 0, y: .5, z: 0, h: 0, speed: 1 }, on = { from: { x: -12, z: 0 }, go: 1 }; for (let i = 0; i < 120; i++) { f.x += 1.5 * DT; S.follow(f, DT, i * DT, .8, on); } let side = 0; for (let i = 0; i < 180; i++) { f.x -= .6 * DT; S.follow(f, DT, 2 + i * DT, .8, on); side = Math.max(side, Math.abs(S.at.z)); } assert(side > .25, `round in a curve ${side.toFixed(2)} m wide`); }
 { const f = { x: 9, y: 5, z: 0 }; swum(f, 0, 1, 0, .1); assert(f.x < .35 && f.y < 1.3); }
 { const end = createEnd(); let last = end({ x: 0, y: 0, z: 20 }, 'lure', DT).z; for (let i = 0; i < 60; i++) { const z = end({ x: 0, y: 1, z: 2 }, 'off', DT).z; assert(Math.abs(z - last) < 3.5); last = z; } assert(Math.abs(last - 2) < .01); }
+// how far out it is said to be: the whole cast where it lands, nothing where it is lifted out, and always less the nearer it is. One on the line is drawn near the top, so that the line goes in close to it
+for (const [home, cast] of [[2.2, 9], [4.4, 18], [5.2, 24]]) { assert(Math.abs(outBy(cast, home, cast) - cast) < 1e-9); assert.equal(outBy(home, home, cast), 0); for (let d = home; d < cast + 6; d += .25) assert(outBy(d + .25, home, cast) > outBy(d, home, cast)); }
+for (const tip of [.9, 1.5]) for (const y of [.3, 1, 2]) assert(tip / (tip + shownAt(y, y, tip)) > .8, 'the line goes in at least four fifths of the way to the fish'); assert.equal(shownAt(1.9, 1.9, 1.5, 1.9), 1.9);
 console.log('ok');

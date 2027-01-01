@@ -1,7 +1,8 @@
 // Keeps a copy of the game on the phone, so that it plays with no signal. Registered by js/offline.js.
-// Nobody may be left on an old version. When a page is opened it asks the site which version is there: if that is the one kept, or there is no getting through, the page and all it loads come from the copy; if not, from the site.
+// When a page is opened it asks the site which version is there: if that is the one kept, or there is no getting through, the page and all it loads come from the copy. If there is a new one, only the files that have changed are fetched, the copy is made up to date, and the page opens from that:
+// so it is always all of one version. If they don't all come in time, or the site is still changing over, it opens the old one, whole, and js/update.js restarts it once the new one is there.
 // A copy is only taken up once every file of it has come and has the right fingerprint (js/version.js). To be rid of it all one day, publish a sw.js that deletes the caches and calls registration.unregister().
-const META = 'cfc-meta', COPY = 'cfc-copy-', WAIT = 3000, base = new URL('./', self.location).href, at = f => base + f;
+const META = 'cfc-meta', COPY = 'cfc-copy-', WAIT = 2000, FETCH = 8000, base = new URL('./', self.location).href, at = f => base + f;
 const print = async buf => [...new Uint8Array(await crypto.subtle.digest('SHA-256', buf))].slice(0, 8).map(b => b.toString(16).padStart(2, '0')).join('');
 const parse = t => { try { const j = n => JSON.parse(new RegExp(`${n} = (\\{[^}]*\\})`).exec(t)[1]); return { build: /BUILD = '(\w+)'/.exec(t)[1], files: { ...j('FILES'), ...j('EXTRAS') } }; } catch { return null; } };
 // what is remembered between one waking of this worker and the next: 'now', the copy in use, and for each page open, which copy it runs on ('' for the site)
@@ -19,7 +20,9 @@ async function live(ms) {
 
 async function open(e, f) {
   const now = await recall('now'), v = now && await live(WAIT);
-  if (now && (!v || v.build === now.build)) { const r = await kept(now.cache, f); if (r) { await note('page-' + e.resultingClientId, now.cache); return r; } }
+  let use = now;
+  if (now && v && v.build !== now.build) { await Promise.race([bring(v), new Promise(done => setTimeout(done, FETCH))]); use = await recall('now'); }
+  if (use) { const r = await kept(use.cache, f); if (r) { await note('page-' + e.resultingClientId, use.cache); return r; } }
   await note('page-' + e.resultingClientId, '');
   try { const r = await fetch(e.request.url, { cache: 'no-cache' }); return r.redirected ? fetch(e.request) : r; }
   catch (why) { const r = now && await kept(now.cache, f); if (!r) throw why; await note('page-' + e.resultingClientId, now.cache); return r; }
@@ -37,12 +40,12 @@ addEventListener('fetch', e => {
 });
 
 // brings the copy up to date, going on from wherever it had got to. The files kept already, and those the browser still has, are not downloaded again
-let busy = null;
-async function save() {
-  const v = await live(20000), now = await recall('now'); if (!v) return !!now; if (now?.key === v.key) return true;
-  const name = COPY + v.key, copy = await caches.open(name), old = now && await caches.open(now.cache), queue = Object.keys(v.files); let bad = false;
-  await Promise.all(Array.from({ length: 4 }, async () => { while (queue.length && !bad) { const f = queue.shift(); if (await copy.match(at(f))) continue; let right = null;
-    for (const get of [() => old?.match(at(f)), () => fetch(at(f)), () => fetch(at(f), { cache: 'reload' })]) { try { const r = await get(); if (r?.ok) { const buf = await r.arrayBuffer(); if (await print(buf) === v.files[f]) { right = new Response(buf, { headers: { 'Content-Type': r.headers.get('Content-Type') || '' } }); break; } } } catch { /* try the next way */ } }
+let busy = null; const bring = v => (busy ||= save(v).catch(() => false).finally(() => { busy = null; }));
+async function save(known) {
+  const v = known || await live(20000), now = await recall('now'); if (!v) return !!now; if (now?.key === v.key) return true;
+  const name = COPY + v.key, copy = await caches.open(name), old = now && await caches.open(now.cache), was = old && parse(await (await old.match(at('js/version.js')))?.text())?.files || {}, queue = Object.keys(v.files); let bad = false;
+  await Promise.all(Array.from({ length: 8 }, async () => { while (queue.length && !bad) { const f = queue.shift(); if (await copy.match(at(f))) continue; let right = was[f] === v.files[f] && await old.match(at(f)) || null;       // not changed: it was checked when it first came
+    if (!right) for (const get of [() => fetch(at(f)), () => fetch(at(f), { cache: 'reload' }), () => fetch(at(f + '?v=' + v.files[f]), { cache: 'no-store' })]) { try { const r = await get(); if (r?.ok) { const buf = await r.arrayBuffer(); if (await print(buf) === v.files[f]) { right = new Response(buf, { headers: { 'Content-Type': r.headers.get('Content-Type') || '' } }); break; } } } catch { /* try the next way */ } }
     if (right) await copy.put(at(f), right); else bad = true; } }));
   if (bad) return !!now;               // no signal, or the site is still changing over: another time
   await copy.put(at('js/version.js'), new Response(v.text, { headers: { 'Content-Type': 'text/javascript' } })); await note('now', { build: v.build, key: v.key, cache: name });
@@ -52,5 +55,5 @@ async function save() {
   for (const c of await caches.keys()) if (c.startsWith(COPY) && !used.has(c)) await caches.delete(c);
   return true;
 }
-addEventListener('message', e => { if (e.data !== 'save') return; busy ||= save().catch(() => false).finally(() => { busy = null; }); e.waitUntil(busy.then(ok => e.source?.postMessage({ saved: ok }))); });
+addEventListener('message', e => { if (e.data !== 'save') return; e.waitUntil(bring().then(ok => e.source?.postMessage({ saved: ok }))); });
 addEventListener('install', () => skipWaiting()); addEventListener('activate', e => e.waitUntil(clients.claim()));

@@ -10,12 +10,12 @@ export function parse(text) {
 const print = async buf => [...new Uint8Array(await crypto.subtle.digest('SHA-256', buf))].slice(0, 8).map(b => b.toString(16).padStart(2, '0')).join('');
 
 // free(late) says whether a restart would lose nothing; late once it has waited a while. go() restarts
-export function createUpdates({ free, go, get = (...a) => fetch(...a), now = Date.now, store = globalThis.sessionStorage, mine = { build: BUILD, files: FILES } }) {
+export function createUpdates({ free, go, get = (...a) => fetch(...a), now = Date.now, store = globalThis.sessionStorage, mine = { build: BUILD, files: FILES }, copied = () => !!globalThis.navigator?.serviceWorker?.controller }) {
   let asked = -Infinity, busy = false, ready = null, since = 0, gone = false, last = null, no = null;
   try { last = JSON.parse(store.getItem(KEY)); } catch { /* private browsing */ }
-  // has the browser swap its copies for the new ones. false if any is not the one it should be: the site is still changing over
+  // has the browser swap its copies for the new ones: only those that have changed, where the phone keeps a copy of the rest (sw.js). false if any is not the one it should be: the site is still changing over
   async function bring(next) {
-    const want = Object.keys(next.files).filter(f => !/^(lib|sounds)\//.test(f) || next.files[f] !== mine.files[f]);
+    const want = Object.keys(next.files).filter(f => !copied() && !/^(lib|sounds)\//.test(f) || next.files[f] !== mine.files[f]);
     const right = await Promise.all(want.map(async f => { const r = await get(f, { cache: 'reload' }); return r.ok && await print(await r.arrayBuffer()) === next.files[f]; }));
     if (!right.every(Boolean)) return false;
     const r = await get('js/version.js', { cache: 'reload' }); if (!r.ok || parse(await r.text())?.build !== next.build) return false;

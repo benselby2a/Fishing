@@ -24,8 +24,6 @@ export const playReef = playWith({ R: { DECK, EYE, TIP, YOU, lengthOf, weightTex
   over: p => (off(p.x, p.z) < 0 || strays().some(([x, z, q]) => Math.hypot(p.x - x, p.z - z) < q * 1.3) ? { bad: 'rock', text: GAME.on_.rock } : { text: '' }),
   aboard(g, you, from, stage, t) { Object.assign(you, g.you); from.x = you.x; from.z = you.z - TIP; boat = you.z; stage.place.at.set(g.boat.x, g.boat.z); if (t !== undefined) stage.place.ride(t); },
   from: F => (F.side && F.mood !== 'rest' ? -Math.sign(F.right) : 0), shakes: F => (F.mood === 'dive' && !F.warn ? .5 : 0),
-  // it starts from what the lure read, and only ever means how far out
-  outOf: (F, near, feet) => feet(Math.max(0, F.dist - LINE.net)) * (F.scale ??= Math.max(12, near) / Math.max(6, feet(F.hookedAt - LINE.net))),
   coach(F, landing) { const dive = F.mood === 'dive'; return landing ? '' : F.loose > .6 ? GAME.slackLine : F.warn > 0 ? dive ? W.about : W.off_ : dive ? F.off < .8 ? W.low : '' : GAME[coaching(F, false, F.mood === 'run')]; },
   on: {
     hit(e, { stage, sound, fx }) { fx.bite(); sound.play('strike', .8); stage.splash(e.x, e.z, .4); },

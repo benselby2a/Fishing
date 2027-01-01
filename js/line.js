@@ -10,7 +10,7 @@ const FAR = 48, DROPS = 36, WET = 3.5;        // points from the tip to the lure
 export function createLine(scene, front, top = .03) {     // front: how many points lie between the reel and the rod's tip; top: an end no higher than this is in the water
   const n = front + FAR, at = new Float32Array(n * 4), idx = []; for (let i = 0; i < n; i++) { at.set([i, -1, i, 1], i * 4); if (i < n - 1) idx.push(i * 2, i * 2 + 1, i * 2 + 3, i * 2, i * 2 + 3, i * 2 + 2); }
   const g = new THREE.BufferGeometry(); g.setAttribute('aAt', new THREE.BufferAttribute(at, 2)); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 6), 3)); g.setIndex(idx);
-  const u = { uPts: { value: Array.from({ length: front }, () => V()) }, uTo: { value: V() }, uSag: { value: 0 }, uOver: { value: new Float32Array(FAR + 1) }, uHum: { value: V() }, uView: { value: V(800, 400, 1) }, uColor: { value: new THREE.Color(.92, .96, .76) }, uSunCol: shared.uSunCol, uSun: shared.uSun };
+  const u = { uPts: { value: Array.from({ length: front }, () => V()) }, uTo: { value: V() }, uSag: { value: 0 }, uOver: { value: new Float32Array(FAR + 1) }, uHum: { value: V() }, uView: { value: V(800, 400, 1) }, uColor: { value: new THREE.Color(.92, .96, .76) }, uCut: { value: -99 }, uSunCol: shared.uSunCol, uSun: shared.uSun };
   const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: u,
     vertexShader: `attribute vec2 aAt; uniform vec3 uPts[${front}]; uniform vec3 uTo, uView, uHum; uniform float uSag, uOver[${FAR + 1}]; varying float vSide, vFade, vFar, vRun; varying vec3 vWay, vAt;
       vec3 spot(float i) { if (i < ${front}. - .5) return uPts[int(i)];
@@ -24,8 +24,8 @@ export function createLine(scene, front, top = .03) {     // front: how many poi
         c.xy += vec2(-d.y, d.x) * aAt.y * wide / uView.xy * c.w; gl_Position = c;
         if (aAt.x < ${front - 1}. - .5) gl_Position.z = (c.z + c.w) * .08 - c.w; }`,
     // a thread shines where it lies square to halfway between eye and sun; the braid's twist breaks that into glints
-    fragmentShader: `uniform vec3 uColor, uSunCol, uSun; varying float vSide, vFade, vFar, vRun; varying vec3 vWay, vAt;
-      void main() { float a = 1. - smoothstep(2. - vFade - .25, 1., abs(vSide)); vec3 T = normalize(vWay), E = normalize(cameraPosition - vAt), H = normalize(E + uSun);
+    fragmentShader: `uniform vec3 uColor, uSunCol, uSun; uniform float uCut; varying float vSide, vFade, vFar, vRun; varying vec3 vWay, vAt;
+      void main() { if (vAt.y < uCut) discard; float a = 1. - smoothstep(2. - vFade - .25, 1., abs(vSide)); vec3 T = normalize(vWay), E = normalize(cameraPosition - vAt), H = normalize(E + uSun);
         float s = dot(T, H), l = dot(T, uSun), twist = .5 + .5 * sin(vRun * 61. + sin(vRun * 23.) * 2.), shine = exp(-s * s * 60.) * mix(.25, 1., twist * twist) + exp(-s * s * 900.) * 2.2 * twist;
         vec3 lit = uColor * (.34 + .56 * uSunCol * sqrt(max(1. - l * l, 0.))) * (.90 + .10 * vSide) + uSunCol * shine * .55;
         gl_FragColor = vec4(lit, a * min(1., mix(.94, .84, smoothstep(3., 30., vFar)) + .35 * shine));
@@ -57,11 +57,12 @@ export function createLine(scene, front, top = .03) {     // front: how many poi
   }
   scene.add(mesh, drops);
   const T = Array.from({ length: FAR + 1 }, (_, i) => 1 - (1 - i / FAR) ** 1.35), Y = new Float32Array(FAR + 1), over = new Float32Array(FAR + 1);      // as in the shader
-  const tip = u.uPts.value[front - 1], p = V(), q = V(); let slack = .5, under = false, wet = 0, hum = 0, drip = 0;
+  const tip = u.uPts.value[front - 1], p = V(), q = V(), meets = V(); let slack = .5, under = false, wet = 0, hum = 0, drip = 0;
   return { points: u.uPts.value, color: u.uColor.value,
     // once `points` are set, in the world. to: the far end; load 0..1: how hard it is pulled; calm: no surprises on this frame
     // ground: how high what it may lie on stands at (x, z), if not the rocks of js/drape.js. leaves: where the last clear stretch of it begins: the tip, or the edge it hangs from
-    leaves: V(),
+    // surface: how high the rings round it are drawn (js/entry.js); the line stops there. enters: where that is, or null if it is not in the water
+    leaves: V(), surface: .03, enters: null,
     update(dt, to, loose, load, calm, ground) {
       now += dt; const far = tip.distanceTo(to); u.uTo.value.copy(to);
       const was = slack, k = Math.max(0, loose - .05); slack += (loose - slack) * (1 - Math.exp(-dt * (loose > slack ? 3.2 : 13)));       // it falls slack slowly, as the air and water hold it, and comes tight at once
@@ -72,6 +73,8 @@ export function createLine(scene, front, top = .03) {     // front: how many poi
       const sag = u.uSag.value, lies = u.uOver.value; for (let i = 0; i <= FAR; i++) { const t = T[i], y = tip.y + (to.y - tip.y) * t; Y[i] = Math.max(y - sag * 4 * t * (1 - t), Math.min(y, .006)); }
       const met = mesh.visible && far > .8 && drape(tip, to, T, Y, over, ground), fall = calm ? 0 : Math.exp(-dt * 9); for (let i = 0; i <= FAR; i++) lies[i] = Math.max(met ? over[i] : 0, lies[i] * fall);
       this.leaves.copy(tip); if (met) { this.leaves.lerp(to, corner.t); this.leaves.y = corner.y; }
+      let dips = -1; const cut = this.surface; if (to.y < cut) for (let i = FAR - 1; i >= 0 && dips < 0; i--) if (Y[i] + lies[i] > cut) dips = i;
+      this.enters = null; if (dips >= 0) { const a = Y[dips] + lies[dips], b = Y[dips + 1] + lies[dips + 1], t = T[dips] + (T[dips + 1] - T[dips]) * clamp((a - cut) / Math.max(a - b, 1e-6)); this.enters = meets.lerpVectors(tip, to, t); meets.y = cut; } u.uCut.value = dips >= 0 ? cut : -99;
       // it snaps tight: a hum, and what water it was carrying flies off
       const snap = dt > 0 && !calm ? (was - slack) / dt : 0; if (snap > .9 && far > 2 && hum < .3) { hum = 1; for (let i = 0; i < 12; i++) { p.lerpVectors(tip, to, (.02 + .5 * r() * r())); if (p.y > .03) shed(p, .02, .5, .0055); } }
       hum *= Math.exp(-dt * 5); q.subVectors(to, tip); u.uHum.value.set(q.z, 0, -q.x).normalize().multiplyScalar(.022 * hum * hum * Math.cos(now * 71)); u.uHum.value.y = .012 * hum * hum * Math.sin(now * 63);

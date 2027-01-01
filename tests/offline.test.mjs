@@ -24,10 +24,12 @@ try {
   // back up, and nothing new: it all comes from the copy
   site.how = 'up'; await p.goto('about:blank'); await new Promise(r => setTimeout(r, 200)); site.asked = []; await start(p, root); assert.deepEqual(site.asked.filter(f => !/version\.js|sw\.js/.test(f)), [], 'nothing downloaded twice');
   // a new version is there at once, whole, though the browser and the copy both still have the old one; and then it is the one kept
-  release(2); await p.goto('about:blank'); await start(p, root); assert.deepEqual(await on(), ['build2', 2], 'the new version, the first time it is opened'); await saved('the second');
+  release(2); await p.goto('about:blank'); site.asked = []; await start(p, root); assert.deepEqual(await on(), ['build2', 2], 'the new version, the first time it is opened'); assert.deepEqual([...new Set(site.asked.filter(f => !/version\.js|sw\.js/.test(f)))], ['js/dates.js'], 'only what has changed is fetched'); await saved('the second');
   await until(`caches.open('cfc-meta').then(async c => (await (await c.match(new URL('~now', location.href))).json()).build === 'build2')`, 'the second is not the one kept'); site.how = 'down'; await p.reload(); await ready(p); assert.deepEqual(await on(), ['build2', 2], 'and with no signal');
   // while the site is still changing over, the old copy is kept whole
   site.how = 'up'; const late = release(3, false); site.changed['js/version.js'] = String(site.changed['js/version.js']).replace("'build2'", "'build3'").replace(/("js\/dates\.js": ")\w+/, '$1' + sha(late)); assert.equal(await p.evaluate(`new Promise(done => { navigator.serviceWorker.addEventListener('message', e => done(e.data.saved)); navigator.serviceWorker.ready.then(r => r.active.postMessage('save')); })`), true);
-  site.how = 'down'; await p.reload(); await ready(p); assert.deepEqual(await on(), ['build2', 2], 'half a new version is never used');
+  await p.goto('about:blank'); await start(p, root); assert.deepEqual(await on(), ['build2', 2], 'half a new version is never used, with a signal');
+  site.how = 'down'; await p.reload(); await ready(p); assert.deepEqual(await on(), ['build2', 2], 'nor without');
+  site.how = 'up'; site.changed['js/dates.js'] = late; await p.goto('about:blank'); await start(p, root); assert.deepEqual(await on(), ['build3', 3], 'and the whole of it, once it is there');
   assert.deepEqual(bad.filter(m => !/Failed to load resource|ERR_|CORS policy|service worker/i.test(m)), []); console.log('ok offline');
 } finally { await close(); server.closeAllConnections(); server.close(); }
