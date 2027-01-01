@@ -74,7 +74,7 @@ export const T = {
   },
   toGo: n => `${n} ft out`, fishOut: n => n ? `${n} ft out` : 'At the net',
   depth: { top: 'On top', down: n => `${n} ft down`, on: ', on the bottom', off: n => `, ${n} ft off the bottom`, short: n => `Depth: ${n} ft` },
-  tips: { title: 'Word from the locals', full: 'Full help', who: 'Who’s about today', about: lb => `about ${lb} lb`, casts: (n, kind = 'bass') => n < 1 ? 'This is your last cast.' : n === 1 ? 'One cast left, so make it count.' : `You have ${n} casts${n < 8 ? ' left' : ''}, and the biggest ${kind} counts.`, where: 'Where', fave: 'Favourite lure:', yours: 'Your lure', set: 'Today’s lure', how: 'How', big: 'For a big one', lean: 'When it runs one way, lean the other. Keep winding slowly.', named: n => `${n} has been seen there.`, go: 'Start fishing', goOn: 'Continue Fishing' },
+  tips: { title: 'Word from the locals', full: 'Full help', who: 'Who’s about today', about: lb => `about ${lb} lb`, casts: (n, kind = 'bass') => n < 1 ? 'This is your last cast.' : n === 1 ? 'One cast left, so make it count.' : `You have ${n} casts${n < 8 ? ' left' : ''}, and the biggest ${kind} counts.`, where: 'Where', fave: 'Favourite<em> lure</em>:', yours: 'Your lure', set: 'Today’s lure', how: 'How', big: 'For a big one', lean: 'When it runs one way, lean the other. Keep winding slowly.', go: 'Start fishing', goOn: 'Continue Fishing' },
   strengths: { draw: 'Attracts', set: 'Hooks', keep: 'Holds' }, outOf: (n, w) => `${w}: ${n} out of 5`,
   offer: { ready: 'Update ready', restart: 'Restart', dismiss: 'Not now' },
   pause: {

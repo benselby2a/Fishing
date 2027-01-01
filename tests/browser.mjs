@@ -17,3 +17,13 @@ export async function browser() {
 }
 export const ready = async p => { await p.waitForFunction('window.ready', null, { timeout: 70000 }); await p.evaluate('window.blind = window.still = true'); };
 export const start = async (p, url) => { await p.goto(url); await ready(p); };
+// the card before you fish fits every phone, either way up, with nothing to scroll
+export async function fits(p, name) {
+  const was = p.viewportSize(), bad = [];
+  for (const [width, height] of [[393, 760], [393, 660], [375, 553], [320, 568], [844, 390], [667, 331]]) {
+    await p.setViewportSize({ width, height }); const over = () => p.evaluate(`Math.max(0, ...[...document.querySelectorAll('.tips, .tips *')].map(e => /auto|scroll/.test(getComputedStyle(e).overflowY) ? e.scrollHeight - e.clientHeight : 0))`);
+    let n; for (let i = 0; i < 20 && (n = await over()) > 1; i++) await p.waitForTimeout(100);       // the page is told of its new size a moment later
+    if (n > 1) bad.push(`${width}x${height} by ${n}`);
+  }
+  await p.setViewportSize(was); if (bad.length) throw Error(`${name}: the card needs scrolling at ${bad.join(', ')}`);
+}
