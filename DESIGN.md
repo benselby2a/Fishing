@@ -151,7 +151,7 @@ Nothing in `js/` knows about it, and it only imports from `js/`, so work here ne
 - Guernsey's land (`places/martinsview.js`) keeps only the triangles the anchored boat can see; its grass is read from the rock's own picture, not worked out for each pixel.
 - High scores (`js/scoreboard.js`) fill the screen. Two sections, All time and Daily. Daily: that day's challenge by biggest fish, the heavier total winning a tie, and no buttons to sort it another way (the user's rule). All time: by area, whatever the fish; the server also keeps each name's best of each (`fish` table in `server/worker.js`). A place marked `soon` in `js/scenarios.js` (Falmouth) is on no menu, daily or table.
 - A fish with a name is a surprise until it is landed, everywhere: before that it is only "a big one", as is any other big fish.
-- **Nothing may shimmer** (the user has had to say so for each new place). Detail finer than a pixel comes and goes as you turn. `tests/shimmer.test.mjs` holds every place to a limit; `node tools/shimmer.mjs <place> <swim> <folder>` draws where it is. When adding scenery: list it in `PLACES` there; no bar, rail or frame thinner than `PX * off(...)` (`places/houses.js`), so far ones are fewer and thicker; stand panes and boards off the wall by more the further away they are, or the two flicker; patterns worked out in a shader fade out by `fwidth`, never by distance (`dress()` does that to the noise by itself, see `SOFT` in `js/air.js`); leaves, twigs and reeds go through `feathered`; wires, rails and masts are made with `Craft.thin` and `Craft.spar` (`places/boatshape.js`), whose edges are blended.
+- **Nothing may shimmer**: see "Shimmering" below.
 - `js/entry.js` draws where the line goes into the water: fine rings, a wake as it is drawn along, drops when a fish pulls. The line itself says where it meets the height the rings are drawn at (`enters` in `js/line.js`) and is cut off there, so it always ends in the middle of them. The line stops at the surface over the lure, and at the other places is drawn after the water (`order`), or the water paints over it.
 - `js/daycard.js` makes the poster that Share sends from the day's summary: the challenge, and the best three on today's board so far (`board.rows`); nothing about how you did. Its views (`pics/day-<place>-<swim>-<time>.webp`, 864 by 1080) are screenshots of the game, so a new place or swim needs three.
 - Advice while fishing is only ever in the yellow pill (`.lean` in `js/ui.js`: `coach`, `lean`), with or without arrows. Don't add white text saying the same. The word on the gauge says how the line is, never what to do.
@@ -162,3 +162,23 @@ Nothing in `js/` knows about it, and it only imports from `js/`, so work here ne
 - How many feet out a lure or fish is said to be comes from `outBy` and `fishBy` (`js/swimming.js`), the same sum for both in every place, and a hooked fish is drawn near the top (`shownAt`): the line runs to its mouth, and to a deep one it would go in far short of the number on the screen.
 - **A fish swims** (`js/swimming.js`, for every fish): in the rules `swum` holds a hooked one to a speed it could swim at; on the screen `createSwimmer` has it only ever go forwards, turn in curves and weave on the line, keeping close to where the rules have it. Never draw a fish at `f.x, f.z` straight from the rules. The line goes slack slowly and tight at once, and `createEnd` takes its end across from lure to fish.
 - **Fights** (`js/reel.js`, for every fish): while you wind it only ever comes in, slowly when fresh; it goes out only when you stop. Winding against its pull squeezes the green to half its width, and to a quarter just before it is lost. In Norfolk and at Guernsey, within reach of the net, winding wears out what fight is left (`spent`), so it is never stuck at your feet. A pike's strength keeps it off (`HOLD` in `places/pikefight.js`): it comes only as near as it is worn out, so the fight is out in the water, about half a minute for 5 lb and a minute for 18 lb. One hooked at your feet tears off first, whether you wind or not. The screen says which way to sweep a pike `EIGHT.lead` before the best moment, as a thumb takes half a second.
+
+## Shimmering
+The user has had to report it again and again: the Menai, the Broads, the Outlet, the town's buildings, the masts. It is never one bug. **Anything finer than a pixel comes and goes as you turn**, so every new thin, far or patterned thing brings it back unless it is made one of these ways:
+
+| What | How to make it |
+|---|---|
+| Wires, rails, masts, ropes, poles | `Craft.thin` or `Craft.spar` (`places/boatshape.js`, `SOFTLINE`): lines whose edges are blended. Never a thin solid tube or box against the sky |
+| Bars, frames, gutters, balconies | No thinner than `PX * off(...)` (`places/houses.js`): far off, fewer and thicker |
+| Panes, signs and boards on a wall | Stand them off it by more the further away they are (`.02 + .0007 * D`), or the two fight for the same pixels |
+| Patterns worked out in a shader (brick, tiles, planks) | Fade them out by `fwidth`, never by distance. `dress()` does that to the noise (`SOFT` in `js/air.js`) |
+| Pictures on walls and roofs | Mipmaps, always (`townskin.js`) |
+| Leaves, twigs, reeds | `feathered` (`js/air.js`) |
+
+**Before showing the user any new scenery, or anything changed in it:**
+1. Put the swim in `PLACES` (`tools/shimmer.mjs`), and give it limits in `MOST` (`tests/shimmer.test.mjs`).
+2. Run `node tools/shimmer.mjs <place> <swim> <folder>` and look at the pictures: on the right, whatever is bright flickers. Look at what you added, not only the numbers: a mast is too small to move them.
+3. Something thin against the sky gets a check of its own, like the quay's masts.
+4. Never raise a limit to get a pass. When something is put right, bring its limit down.
+
+**When the user reports some:** first find it with the tool. If the tool shows nothing, the check has a gap (a swim, a height or a direction it doesn't look in): close that gap in the same piece of work, then fix what it shows. Mend the shared way of making the thing, not the one object, and look for the same thing in the other places.

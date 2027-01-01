@@ -17,6 +17,7 @@ It must look and behave as the Menai Strait does. Ask the user for what is neede
 - To change part of a long line, replace a short unique piece of it by script; don't print the whole.
 
 ## Checking
+- **New or changed scenery must not shimmer** (the user has reported it many times). Read "Shimmering" in `DESIGN.md` before making any, and run `tools/shimmer.mjs` and look at its pictures before calling it done.
 - `node tests/run.mjs`: only what your changes touch (it follows the imports). `all` for everything, `quick` for no browser, or names.
 - Don't run two lots at once, or edit files while they run. For one long run, start it in the background.
 - Browser tests use `tests/browser.mjs`, which runs the game without drawing it. Only `page`, `placespage`, `placessky-*`, `shimmer-*` and `loading` draw.
