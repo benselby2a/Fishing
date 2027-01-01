@@ -9,8 +9,8 @@ export const FROM = '2026-12-26', PLACES = OPEN.map(s => s.id);
 const DAY = 864e5, number = (day, from) => Math.floor((Date.parse(day) - Date.parse(from)) / DAY); export const dayAfter = (day, n = 1) => dayOf(Date.parse(day) + n * DAY);
 // every so many days go round all the places. A place added would change which place every day is at, days gone by too: so it starts a new line here, from the day it joins, with the first round's order.
 // Start one as a round ends, and not with the place of the day before.
-// swims: the swim there on each round, over and over, so it comes from the date alone and is the same for everybody. Days before had each place's first. A swim added to a list moves days gone by too: start a new line for it
-export const TOURS = [{ from: FROM, first: ['reef', 'broads', 'menai'] }, { from: '2027-01-01', first: ['lymington', 'reef', 'menai', 'broads'], swims: { menai: ['bridge', 'church', 'swellies'], lymington: ['quay', 'outlet'], reef: ['telegraph', 'peastacks', 'lighthouse'], broads: ['dyke', 'boathouse', 'staging'] } }];
+// swims: the swim there on each round, over and over, so it comes from the date alone and is the same for everybody. Days before had each place's first. A swim can only be added to the end of a list before its first time round is over. After that it would move days gone by: start a new line
+export const TOURS = [{ from: FROM, first: ['reef', 'broads', 'menai'] }, { from: '2027-01-01', first: ['lymington', 'reef', 'menai', 'broads'], swims: { menai: ['bridge', 'church', 'swellies'], lymington: ['quay', 'outlet', 'bath'], reef: ['telegraph', 'peastacks', 'lighthouse'], broads: ['dyke', 'boathouse', 'staging'] } }];
 // they go in an order of their own; and never the same place two days running
 const order = (t, block) => { if (!block) return t.first; const r = mulberry(hash((t === TOURS[0] ? 'round ' : `${t.from} round `) + block)), l = [...t.first]; for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; };
 // the last of a round is never moved, so each round can look back at the one before without going further

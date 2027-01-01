@@ -1,7 +1,7 @@
 // How much the scenery shimmers as you pan. The same view is drawn again and again at a phone's size of pixel, each time nudged by part of a pixel; then the nudges are taken back out. Whatever
 // still differs is detail too fine for a pixel, coming and going as you turn. Two surfaces fighting for the same pixels are found by telling depths apart better, which should change nothing
 // node tools/shimmer.mjs lymington quay [dir] : numbers for each view, and pictures of the worst in dir. tests/shimmer.test.mjs holds every place to MOST
-export const PLACES = [['menai'], ['broads', 'staging'], ['reef', 'lighthouse'], ['lymington', 'quay'], ['lymington', 'outlet']];
+export const PLACES = [['menai'], ['broads', 'staging'], ['reef', 'lighthouse'], ['lymington', 'quay'], ['lymington', 'outlet'], ['lymington', 'bath']];
 // in the page: looks along a row of yaws, and gives each one's share of pixels that flicker, in percent, and of those fought over
 export const MEASURE = async ({ yaws, W = 320, H = 200, pitch = .03, keep = false }) => {
   const r = renderer, gl = r.getContext(), size = r.getSize(new THREE.Vector2()), ratio = r.getPixelRatio(), near = camera.near, out = [], tall = 1350, wide = 640, N = W * H, NUDGE = [[0, 0], [.5, .13], [-.38, .38], [.25, -.5], [-.13, -.25], [.38, .25], [-.5, -.13], [.13, .5]]; r.setPixelRatio(1); r.setSize(W, H, false);

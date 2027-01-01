@@ -1,0 +1,36 @@
+// Bath Road, Lymington: what is only to be seen from there. The yacht club on its corner of the wall, the salt marsh across the river, the beacons that mark the channel, and the Isle of Wight along the horizon.
+import * as THREE from '../lib/three.module.min.js';
+import { NOISE, Shape, dress, fbm } from '../js/air.js';
+import { frosted } from '../js/frost.js';
+import { clamp, lerp, smooth } from '../js/strait.js';
+import { MARSH, POSTS } from './bathmap.js';
+import { roof, slab, window1 } from './houses.js';
+import { flat, front } from './quayhouses.js';
+import { QUAY, local, onMap } from './lymington.js';
+
+const inside = (l, e, n) => { let d = 1e9, wet = false; for (let i = 0, j = l.length - 1; i < l.length; j = i++) { const [ax, ay] = l[j], [bx, by] = l[i], u = bx - ax, v = by - ay; if ((ay > n) !== (by > n) && e < ax + (n - ay) / v * u) wet = !wet; const k = clamp(((e - ax) * u + (n - ay) * v) / (u * u + v * v || 1)); d = Math.min(d, Math.hypot(e - ax - u * k, n - ay - v * k)); } return wet ? d : -d; };
+// the marsh: low and flat, cut by creeks, a bank of bare mud at its edge and dead grass on top
+export function marsh(scene) {
+  const s = new Shape(), STEP = 5, [x0, x1, n0, n1] = [560, 1010, -640, -140], W = Math.round((x1 - x0) / STEP) + 1, H = Math.round((n1 - n0) / STEP) + 1; for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const e = x0 + i * STEP, n = n0 + j * STEP, b = Math.max(...MARSH.map(l => inside(l, e, n))), [x, z] = local(e, n), creek = Math.abs(fbm(e * .017, 3, n * .017, 3) - .5); s.v(x, b < -6 ? -1.5 : lerp(-.5, .62, smooth(-4, 7, b)) - .75 * (1 - smooth(.008, .035, creek)) * smooth(2, 14, b) + .16 * (fbm(e * .09, 1, n * .09, 2) - .5), z, 0, 1, 0); }
+  for (let j = 0; j < H - 1; j++) for (let i = 0; i < W - 1; i++) { const k = j * W + i; s.i.push(k, k + 1, k + W, k + 1, k + W + 1, k + W); }
+  const m = new THREE.Mesh(s.build(true), frosted(dress(new THREE.MeshStandardMaterial({ roughness: .95, vertexColors: true, side: THREE.DoubleSide }), { fragHead: NOISE, surf: 'vec3 P = vMurkPos; float n = tfbm(P.xz * .035, 512.), f = tfbm(P.xz * .16, 512.); diffuseColor.rgb = mix(mix(vec3(.070, .060, .044), vec3(.115, .098, .070), f), mix(vec3(.135, .125, .055), vec3(.255, .205, .105), n * .65 + f * .35), smoothstep(.16, .46, P.y + (f - .5) * .14));' }), { snow: .2, frost: .16, above: .5, edge: .6, scale: 6 })); m.receiveShadow = false; m.frustumCulled = false; scene.add(m);
+}
+// the island: the downs behind and the low shore in front, two folded lines a long way off. deg: how high it stands, by the way you look
+const DOWNS = [[104, .25], [116, .42], [128, .62], [140, .85], [150, 1.05], [160, .95], [170, 1.25], [180, 1.45], [190, 1.75], [199, 1.9], [207, 1.55], [214, .6], [218, .1]], SHORE = [[100, .10], [118, .22], [134, .34], [150, .42], [168, .40], [184, .55], [198, .42], [212, .10]];
+export function island(scene) {
+  const s = new Shape(); for (const [list, far, col, seed] of [[DOWNS, 2100, [.13, .17, .245], 3], [SHORE, 2000, [.075, .10, .115], 8]]) { const from = list[0][0], to = list.at(-1)[0], N = 150, base = s.count; for (let i = 0; i <= N; i++) { const a = lerp(from, to, i / N); let j = 1; while (j < list.length - 1 && list[j][0] < a) j++; const [a0, h0] = list[j - 1], [a1, h1] = list[j], h = lerp(h0, h1, smooth(0, 1, (a - a0) / (a1 - a0))) * (.9 + .2 * fbm(a * .5, seed, 1, 3)), r = a / 57.2958, [ox, oz] = local(525.4, -452.5), [x, z] = local(525.4 + Math.sin(r) * far, -452.5 + Math.cos(r) * far), y = Math.tan(h / 57.2958) * far + 1.6; for (const q of [-3, y]) s.v(ox + x, q, oz + z, 0, 1, 0, 0, 0, col); if (i) { const k = base + i * 2; s.i.push(k - 2, k, k - 1, k - 1, k, k + 1); } } }
+  const m = new THREE.Mesh(s.build(true), dress(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }))); m.frustumCulled = false; m.renderOrder = -1; scene.add(m);
+}
+// the yacht club: pale render under slate, long windows upstairs to watch the racing from, a balcony along them, and a mast with a yard on the lawn
+export function club(M) {
+  const WALL = [.76, .74, .67], TRIM = [.82, .82, .80], SLATE = [.13, .135, .15], RAIL = [.70, .71, .72], DARK = [.05, .06, .075], y = QUAY + .05, wing = (a, b, deep, h, H, long) => { const { F, W, far } = front(a, b, y); slab(M.plain, F, 0, W, -1, h, -deep, 0, WALL); roof(M, F, 0, W, h, H, -deep, 0, SLATE, { over: .45, hip: Math.min(deep, W) * .36 }); const n = Math.max(1, Math.round(W / 3.1)); for (let i = 0; i < n; i++) window1(M, F, W * (i + .5) / n, .8, W / n * .58, 1.6, i % 3 === 1 ? .8 : 0, { n: 2, rows: 2 }); if (long) { flat(M.lit, F, .8, W - .8, 3.75, 5.35, .10, [.86, .55, .27]); for (let i = 0; i <= n * 2; i++) { const p = .8 + (W - 1.6) * i / (n * 2); slab(M.plain, F, p - .09, p + .09, 3.6, 5.5, 0, .16, TRIM); } slab(M.plain, F, .6, W - .6, 5.35, 5.55, 0, .2, TRIM); slab(M.plain, F, 0, W, 2.95, 3.15, 0, 1.9, TRIM); slab(M.plain, F, 0, W, 4.05, 4.16, 1.8, 1.9, RAIL); slab(M.plain, F, 0, W, 3.55, 3.63, 1.82, 1.88, RAIL); for (let i = 0; i <= n * 2; i++) { const p = W * i / (n * 2); slab(M.plain, F, clamp(p - .06, 0, W - .12), clamp(p + .06, .12, W), i % 2 ? 3.1 : 0, 4.1, 1.78, 1.9, RAIL); } } else for (let i = 0; i < n; i++) window1(M, F, W * (i + .5) / n, 3.7, W / n * .5, 1.35, i % 2 ? .7 : 0, { n: 2, rows: 2 }); return { F, W, far }; };
+  // its river side, then the end that faces up the river and you, then the taller part in the middle with the race box on top
+  wing([530, -486.5], [534.4, -500], 14, 5.9, 8.6, true); wing([506.5, -481.2], [526.4, -478.4], 15, 5.9, 8.9, true); const { F, W } = wing([521, -482], [530, -485.4], 9, 8.5, 10.9, false); slab(M.plain, F, W * .3, W * .7, 10.2, 12.3, -6, -3, TRIM); flat(M.lit, F, W * .33, W * .67, 11.1, 12.0, -2.94, [.8, .52, .26]); slab(M.plain, F, W * .26, W * .74, 12.3, 12.5, -6.4, -2.6, SLATE);
+  const [x, z] = local(527.5, -474.6), [u, v] = [.95, .31]; M.plain.tube([[x, y, z, .13], [x, y + 13, z, .06]], 8, TRIM); M.plain.tube([[x - u * 2.6, y + 8.2, z - v * 2.6, .05], [x + u * 2.6, y + 8.2, z + v * 2.6, .05]], 6, TRIM); const [r0, r1] = [[.03, .05, .20], [.55, .03, .04]]; for (const k of [1, -1]) { M.plain.quad([x, y + 12.9, z], [x + u * 1.7, y + 12.7, z + v * 1.7], [x + u * 1.7, y + 11.7, z + v * 1.7], [x, y + 11.8, z], k > 0 ? r0 : r1, undefined, [-v * k, 0, u * k]); }
+  // the harbour master's, round the corner
+  { const { F, W } = front([543.5, -588], [541.5, -598], y); slab(M.plain, F, 0, W, -1, 5.6, -9, 0, WALL); roof(M, F, 0, W, 5.6, 8, -9, 0, SLATE, { hip: 2 }); } void DARK; void onMap;
+}
+// the channel's posts: red ones with a can on top, green with a cone; and withies along the edge of the mud
+export function posts(shape) { for (const [e, n, port] of POSTS) { const [x, z] = local(e, n), far = Math.hypot(x, z), r = Math.max(.17, .0013 * far), c = port ? [.55, .05, .04] : [.03, .26, .09]; shape.tube([[x, -3, z, r], [x, 3.4, z, r]], 9, [.13, .11, .09]); shape.tube(port ? [[x, 3.4, z, r * 2.4], [x, 4.3, z, r * 2.4], [x, 4.32, z, .02]] : [[x, 3.4, z, r * 3], [x, 4.6, z, .03]], 10, c); } }
+// the woods and houses on the hill beyond, and which way they face
+export const WOODS = [[530, 90], [566, 10], [600, -66], [628, -136], [655, -170], [704, -192], [765, -224], [828, -260], [915, -292], [960, -330], [1040, -372], [1150, -424], [1320, -500]];

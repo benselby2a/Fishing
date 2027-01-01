@@ -66,6 +66,7 @@ export function createSound(given) {      // given: an audio context to use inst
     strike(to, t) { tone(to, t, { f: [150, 52], env: [[.006, .85], [.1, .5], [.34, 0]] }); puff(to, t, { f: [1500, 3600], q: 2, env: [[.03, .4], [.17, 0]] }); tone(to, t + .03, { type: 'triangle', f: [330, 392], env: [[.01, .1], [.25, 0]] }); },
     twitch(to, t) { puff(to, t, { f: [900, 2400], q: 2.2, env: [[.03, .28], [.12, 0]] }); },
     net(to, t) { splash(gain(.6, to), t, .3); puff(to, t + .25, { f: [600, 1500, 700], q: 1, env: [[.1, .3], [.5, 0]] }); for (let i = 0; i < 12; i++) { const f = rnd(700, 1900); tone(to, t + rnd(.4, 1.3), { f: [f, f * 1.5], env: [[.004, .06], [.05, 0]] }); } },
+    ferry(to, t) { const lp = filter('lowpass', 210, .7, to); for (const [f, v] of [[41, .5], [43.3, .42], [82, .2]]) tone(lp, t, { type: 'sawtooth', f: [f, f * 1.01], env: [[1.2, v], [3.4, v], [5, 0]] }); puff(to, t, { type: 'lowpass', f: [260, 340, 240], q: .5, env: [[1.4, .30], [3.4, .30], [5, 0]] }); },      // big engines going by, and the water they shift
     snap(to, t) { puff(to, t, { type: 'highpass', f: [1800, 900], buf: hiss, env: [[.002, .6], [.04, .1], [.09, 0]] }); tone(to, t, { type: 'triangle', f: [620, 210], env: [[.003, .4], [.12, .12], [.4, 0]] }); },
     slurp(to, t) { puff(to, t, { f: [350, 1300, 420], q: 3, env: [[.05, .7], [.13, .3], [.26, 0]] }); tone(to, t + .13, { f: [150, 420], env: [[.012, .5], [.13, 0]] }); splash(gain(.35, to), t + .1, .25); },
     fanfare(to, t) {     // four soft horn notes and an open chord, then done

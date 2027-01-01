@@ -15,7 +15,7 @@ export const MULLETS = [
   { name: 'Captain Mainwaring', w: 8.25, haunt: 'head', likes: 'soft', tone: [.98, .94, .90], stout: 1.16 },
 ].map((p, i) => ({ ...p, by: .2, kind: 'mullet', face: 451 + i * 7 }));
 // what there is at each swim besides the shoal (lies in harbour.js)
-const AT = { quay: ['dark', 'lights', 'boats', 'yachts', 'shallows'], outlet: ['dark', 'lights', 'shallows'] };
+const AT = { quay: ['dark', 'lights', 'boats', 'yachts', 'shallows'], outlet: ['dark', 'lights', 'shallows'], bath: ['dark', 'lights', 'boats', 'yachts'] };
 export const haunts = swim => h => ['head', 'tail', 'sergeant'].includes(h) || (AT[swim] || AT.quay).includes(h);
 // the three that are about, from the seed alone: one of the heaviest, one from the middle, one of the lightest, of those with somewhere to be at this swim. has(haunt): whether there is such a place there
 export function mulletLegendsOf(seed, has = () => true) { const r = mulberry((seed ^ 0x2f6b1a37) >>> 0), one = l => { const m = l.filter(p => has(p.haunt)); return m[Math.floor(r() * m.length)]; }; return [one(MULLETS.slice(5)), one(MULLETS.slice(3, 5)), one(MULLETS.slice(0, 3))]; }
