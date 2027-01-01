@@ -13,20 +13,20 @@ import { HOME } from './scenarios.js';
 import { T } from './text.js';
 import { createPostcard } from './postcard.js';
 import { GAME, GOOD, forceOf, forceSaid } from './gametext.js';
+import { createTwitch } from './eye.js';
 import { createTutorial, SPOT, LURE } from './tutorial.js';
 
 const NEAR = 6, REACH = { shad: 33, metal: 40, minnow: 34, surface: 32, soft: 30 };
 const PER_TURN = .62;                    // metres of line for one turn of the handle
 const TURN = .42, REEL_OUT = 9;          // aiming: radians a second, metres a second
 
-const PULL = .15;        // seconds between the rod's twitch and the lure's
 export function createGame({ view, input, ui, sound, scenery, board, photo, depths, settings, flipSound }) {
   const log = load(), rand = mulberry(Date.now() | 0);
   let mode = 'title', water = null, spot = SPOTS.find(s => s.id === log.spot) || SPOTS[0], lureId = log.lure in REACH ? log.lure : 'shad';
-  let aim = { yaw: 0, dist: 18 }, since = 0, back = 0, flight = null, twitch = 0, jerked = 9, due = null, dart = 0, twitchNow = false, needs = 0, cues = null, cuesFor = '', sideways = 0, strikeNow = false, struck = 0, caught = null, paused = false, drawn = false, neat = .5, wake = 0, hud = 0;
+  let aim = { yaw: 0, dist: 18 }, since = 0, back = 0, flight = null, twitchNow = false, needs = 0, cues = null, cuesFor = '', strikeNow = false, struck = 0, caught = null, paused = false, drawn = false, neat = .5, wake = 0, hud = 0;
   const say = ui.message, pan = x => clamp((x - view.me.x) / 25, -1, 1);
 
-  let circle = null; const lesson = createTutorial({ ui, onEnd(done) { if (done) { log.tutored = true; store(log); } } });
+  let circle = null; const tw = createTwitch(), lesson = createTutorial({ ui, onEnd(done) { if (done) { log.tutored = true; store(log); } } });
   function go(m) { mode = m; since = 0; if (m !== 'fight') ui.coach(''); input.setMode(m); ui.setMode(m); if (m !== 'fight') sound.drag(0); if (m !== 'retrieve' && m !== 'fight' && m !== 'strike') sound.reel(0); lesson.did(m); }
   function stand(s, quiet, visiting) {        // visiting: don't remember it as where you like to fish
     spot = s; if (!visiting) { log.spot = s.id; store(log); } view.stand(s); scenery.refreshShadows?.(); aim = { yaw: s.yaw, dist: 18 };
@@ -34,7 +34,7 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
   }
   // lent: only for this swim, so your own choice is kept for next time
   function pick(id, lent) { lureId = id; if (!lent) { log.lure = id; store(log); } view.setLure(id); const l = LURES.find(l => l.id === id); ui.setLure(l); aim.dist = Math.min(aim.dist, REACH[id]); }
-  function ready() { due = null; back = 0; drawn = false; if (daily && daily.left <= 0) return finish(); cues = null; go('aim'); }
+  function ready() { tw.forget(); back = 0; drawn = false; if (daily && daily.left <= 0) return finish(); cues = null; go('aim'); }
 
   const point = (yaw, d) => ({ x: view.me.x - Math.sin(yaw) * d, z: view.me.z - Math.cos(yaw) * d });
   // the furthest open water along a line, no further than d
@@ -130,7 +130,7 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
 
   input.on('back', () => { if (mode === 'aim') drawn = true; }); input.on('cancel', () => { drawn = false; });
   input.on('flick', flick); input.on('strike', strike);
-  const jerk = way => { if (mode === 'retrieve' || mode === 'strike') { due = way === 1 || way === -1 ? way : true; twitch = 1; jerked = 0; sideways = due === true ? 0 : way; sound.play('twitch', .5); lesson.did('twitch'); } };
+  const jerk = way => { if (mode === 'retrieve' || mode === 'strike') { tw.jerk(way); sound.play('twitch', .5); lesson.did('twitch'); } };
   input.on('twitch', jerk);
   const press = name => {
     if (name === 'release') putBack();
@@ -247,8 +247,7 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
 
   function update(dt, t) {
     if (paused) dt = 0;
-    since += dt; struck = Math.max(0, struck - dt * 1.6); jerked += dt; if (jerked > PULL) twitch = Math.max(0, twitch - dt * 4.5); dart = Math.max(0, dart - dt * 5);
-    if (due && jerked >= PULL) { twitchNow = due; due = null; dart = 1; }       // the rod goes first, the line comes tight, and then the lure moves
+    since += dt; struck = Math.max(0, struck - dt * 1.6); twitchNow = tw.step(dt) || twitchNow; const { hard: twitch, dart, side: sideways } = tw;       // the rod goes first, the line comes tight, and then the lure moves
     let chart = null; const s = { mode, ring: null, lure: null, mark: null, follow: null, zoom: 0, swing: 0, bend: 0, lean: 0, lift: 0, crank: input.crank + reeled, slack: .5 };
     let wind = input.wind * PER_TURN; const from = view.from(mode === 'fight' ? input.lean : 0);
     if (mode === 'aim') {

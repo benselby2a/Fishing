@@ -27,11 +27,12 @@ It must look and behave as the Menai Strait does. Ask the user for what is neede
 | | |
 |---|---|
 | Menai Strait rules | `js/bass.js`, `js/fight.js`, `js/strait.js` |
+| The one camera, rod, twitch and frame loop, for every place (the Menai's own: never write a second) | `js/eye.js`, `js/loop.js`, tested by `tests/eye.test.mjs` |
 | How a fish is seen to swim, and the line's end (every place) | `js/swimming.js`, tested by `tests/swimming.test.mjs` |
 | Menai Strait play and picture | `js/game.js`, `js/view.js`, `js/scenery.js` |
 | Guernsey (`reef`) | `places/reef.js`, `reeffight.js`, `reefplay.js`, `martinsview.js`, `martinsswims.js`, `pollack.js` |
-| Norfolk (`broads`) | `places/broads.js`, `pikefight.js`, `bankplay.js` (shared with Lymington), `broadsplay.js`, `broadsview.js`, `broadswims.js`, `pikemodel.js` |
-| Both of those | `places/play.js` (the loop and cards), `aim.js`, `heed.js` (tips, help), `effects.js`, `haul.js`, `ratings.js`, `words.js` |
+| Norfolk (`broads`) | `places/broads.js`, `pikefight.js`, `broadsplay.js`, `broadsview.js`, `broadswims.js`, `pikemodel.js` |
+| All but the Menai | `places/swimplay.js` (playing: every place is a kit for it, `...play.js`), `play.js` (the page and its cards), `aim.js`, `heed.js` (tips, help), `effects.js`, `haul.js`, `ratings.js`, `words.js` |
 | Falmouth, unfinished and hidden | `places/falmouth*.js` |
 | Lymington harbour (`lymington`) | rules `places/harbour.js`, `mulletlegends.js`; play `harbourplay.js`, `shoalview.js`; fish `mullet*.js`; views `lymington*.js` (never open `lymingtonmap.js`), `houses.js`, `shipinn.js`, `quayflats.js`, `outlet.js`, `railway.js`, `yachts.js`; Bath Road `bathroad.js`, `ferry.js` (timetable and wash), `ferryview.js`, `bathmap.js` (never open) |
 | Daily challenge and its odds | `js/daily.js` (`LUCK`), `js/challenge.js` |
