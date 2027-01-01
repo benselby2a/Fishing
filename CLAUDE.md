@@ -31,10 +31,10 @@ It must look and behave as the Menai Strait does. Ask the user for what is neede
 | How a fish is seen to swim, and the line's end (every place) | `js/swimming.js`, tested by `tests/swimming.test.mjs` |
 | Menai Strait play and picture | `js/game.js`, `js/view.js`, `js/scenery.js` |
 | Guernsey (`reef`) | `places/reef.js`, `reeffight.js`, `reefplay.js`, `martinsview.js`, `martinsswims.js`, `pollack.js` |
-| Norfolk (`broads`) | `places/broads.js`, `pikefight.js`, `broadsplay.js`, `broadsview.js`, `broadswims.js`, `pikemodel.js` |
+| Norfolk (`broads`) | `places/broads.js`, `pikefight.js`, `broadsplay.js`, `broadsview.js`, `reeds.js`, `broadswims.js`, `pikemodel.js` |
 | All but the Menai | `places/swimplay.js` (playing: every place is a kit for it, `...play.js`), `play.js` (the page and its cards), `aim.js`, `heed.js` (tips, help), `effects.js`, `haul.js`, `ratings.js`, `words.js` |
 | Falmouth, unfinished and hidden | `places/falmouth*.js` |
-| Lymington harbour (`lymington`) | rules `places/harbour.js`, `mulletlegends.js`; play `harbourplay.js`, `shoalview.js`; fish `mullet*.js`; views `lymington*.js` (never open `lymingtonmap.js`), `townskin.js` (brick, tiles, glass), `quaywalls.js`, `houses.js`, `shipinn.js`, `quayflats.js`, `outlet.js`, `railway.js` and `traincar.js` (bridge, train), `yachts.js` (moored boats: `boatshape.js`, `sailkinds.js`, `motorkinds.js`); Bath Road `bathroad.js`, `ferry.js` (timetable and wash), `ferryview.js`, `bathmap.js` (never open) |
+| Lymington harbour (`lymington`) | rules `places/harbour.js`, `mulletlegends.js`; play `harbourplay.js`, `shoalview.js`; fish `mullet*.js`; views `lymington*.js` (never open `lymingtonmap.js`), `townskin.js` (brick, tiles, glass), `quaywalls.js`, `reedbeds.js` (and the town's skyline at the Outlet), `houses.js`, `shipinn.js`, `quayflats.js`, `outlet.js`, `railway.js` and `traincar.js` (bridge, train), `yachts.js` (moored boats: `boatshape.js`, `sailkinds.js`, `motorkinds.js`); Bath Road `bathroad.js`, `ferry.js` (timetable and wash), `ferryview.js`, `bathmap.js` (never open) |
 | Daily challenge and its odds | `js/daily.js` (`LUCK`), `js/challenge.js` |
 | Menus, controls, sound | `js/menu.js`, `js/ui.js`, `js/input.js`, `js/sound.js`, `js/settings.js` |
 | High scores | `js/board.js`, `js/boardrules.js`, `js/scoreboard.js`, `server/worker.js` (deploys itself on push) |
