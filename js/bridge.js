@@ -3,6 +3,7 @@
 import * as THREE from '../lib/three.module.min.js';
 import { Shape, dress, fbm, noise } from './air.js';
 import { frosted } from './frost.js';
+import { Lines } from './softline.js';
 import { BRIDGE as B, clamp } from './strait.js';
 import { detailTexture, shoreMaterial } from './terrain.js';
 
@@ -45,16 +46,17 @@ function menai(renderer, scene) {
   for (const z of [9.85, 140.15]) s.box(X - W * 1.09, -6, z - 1.35, X + W * 1.09, 1.1, z + 1.35, [.92, .92, .92], .985, .93);
   const stone = new THREE.Mesh(s.build(), stoneMaterial(renderer)); stone.castShadow = stone.receiveShadow = true; scene.add(stone);
 
-  const m = new Shape(), iron = [.235, .255, .26], pale = [.33, .35, .35], mid = (B.near + B.far) / 2, half = (B.far - B.near) / 2, deck = z => D - .35 + .75 * (1 - ((z - mid) / half) ** 2);
+  // thin: what is too fine to be solid. The water sees it solid all the same (under)
+  const m = new Shape(), under = new Shape(), thin = new Lines(), iron = [.235, .255, .26], pale = [.33, .35, .35], mid = (B.near + B.far) / 2, half = (B.far - B.near) / 2, deck = z => D - .35 + .75 * (1 - ((z - mid) / half) ** 2);
   const chain = z => z < B.near ? B.top + .7 - (B.near - z) * .205 + .0011 * (B.near - z) * ((B.near - z) - 56) : z > B.far ? B.top + .7 - (z - B.far) * .205 + .0011 * (z - B.far) * ((z - B.far) - 56) : D + 2.1 + (B.top - 1.4 - D) * ((z - mid) / half) ** 2;
-  const beam = (x, z0, z1, f, w, h, c) => { const a = f(z0), b = f(z1), q = (p, r, t, u) => m.quad(p, r, t, u, c); q([x + w, a - h, z1 > z0 ? z0 : z1], [x + w, a + h, z0], [x + w, b + h, z1], [x + w, b - h, z1]); q([x - w, a - h, z0], [x - w, b - h, z1], [x - w, b + h, z1], [x - w, a + h, z0]);
+  const beam = (x, z0, z1, f, w, h, c, to = m) => { const a = f(z0), b = f(z1), q = (p, r, t, u) => to.quad(p, r, t, u, c); q([x + w, a - h, z1 > z0 ? z0 : z1], [x + w, a + h, z0], [x + w, b + h, z1], [x + w, b - h, z1]); q([x - w, a - h, z0], [x - w, b - h, z1], [x - w, b + h, z1], [x - w, a + h, z0]);
     q([x - w, a + h, z0], [x - w, b + h, z1], [x + w, b + h, z1], [x + w, a + h, z0]); q([x - w, a - h, z0], [x + w, a - h, z0], [x + w, b - h, z1], [x - w, b - h, z1]); };
-  for (let z = B.near; z < B.far - .1; z += 3) { const n = Math.min(z + 3, B.far); beam(X, z, n, z => deck(z) + .06, W, .14, [.16, .16, .16]); for (const x of [-W, W]) { beam(X + x, z, n, z => deck(z) - .1, .09, .42, pale); beam(X + x, z, n, z => deck(z) + 1.35, .05, .06, pale); beam(X + x, z, n, z => deck(z) + .75, .02, .03, pale); }
+  for (let z = B.near; z < B.far - .1; z += 3) { const n = Math.min(z + 3, B.far); beam(X, z, n, z => deck(z) + .06, W, .14, [.16, .16, .16]); for (const x of [-W, W]) { beam(X + x, z, n, z => deck(z) - .1, .09, .42, pale); beam(X + x, z, n, z => deck(z) + 1.35, .05, .06, pale, under); for (const [h, r] of [[1.35, .055], [.75, .025]]) thin.add([[X + x, deck(z) + h, z], [X + x, deck(n) + h, n]], r, pale); }
     m.box(X - W, deck(z) - .75, z - .09, X + W, deck(z) - .1, z + .09, iron); }
-  const from = B.near - 54, to = B.far + 54; for (const x of [-3.05, -2.6, 2.6, 3.05]) for (const o of [0, .62]) for (let z = from; z < to; z += 3) beam(X + x, z, z + 3, z => chain(z) - o, .06, .13, iron);
-  for (let z = B.near + 1.5; z < B.far; z += 1.5) for (const x of [-2.82, 2.82]) { const a = deck(z), b = chain(z); if (b - a > .5) m.box(X + x - .045, a, z - .045, X + x + .045, b, z + .045, iron); }
-  for (let z = B.near; z <= B.far; z += 1.5) for (const x of [-W, W]) m.box(X + x - .03, deck(z), z - .03, X + x + .03, deck(z) + 1.35, z + .03, pale);
-  const metal = new THREE.Mesh(m.build(), frosted(dress(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .55, metalness: .1, side: THREE.DoubleSide })), { snow: .95, frost: .12, edge: .42 })); metal.castShadow = metal.receiveShadow = true; scene.add(metal);
+  const from = B.near - 54, to = B.far + 54; for (const x of [-3.05, -2.6, 2.6, 3.05]) for (const o of [0, .62]) { const P = []; for (let z = from; z < to; z += 3) { beam(X + x, z, z + 3, z => chain(z) - o, .06, .13, iron, under); P.push(z); } P.push(P.at(-1) + 3); for (const [a, b] of [[from, B.near], [B.near, B.far], [B.far, to]]) { const l = P.filter(z => z >= a - .01 && z <= b + .01); thin.add(l.map(z => [X + x, chain(z) - o, z]), .10, iron.map(v => v * .55)); } }
+  for (let z = B.near + 1.5; z < B.far; z += 1.5) for (const x of [-2.82, 2.82]) { const a = deck(z), b = chain(z); if (b - a > .5) { under.box(X + x - .045, a, z - .045, X + x + .045, b, z + .045, iron); thin.add([[X + x, a, z], [X + x, b, z]], .045, iron.map(v => v * .7)); } }
+  for (let z = B.near; z <= B.far; z += 1.5) for (const x of [-W, W]) thin.add([[X + x, deck(z), z], [X + x, deck(z) + 1.35, z]], .03, pale);
+  const metal = new THREE.Mesh(m.build(), frosted(dress(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .55, metalness: .1, side: THREE.DoubleSide })), { snow: .95, frost: .12, edge: .42 })); metal.castShadow = metal.receiveShadow = true; const below = new THREE.Mesh(under.build(), metal.material); below.layers.set(2); scene.add(metal, below, thin.mesh());
 }
 
 function distance(renderer, scene) {

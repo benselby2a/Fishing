@@ -168,12 +168,14 @@ The user has had to report it again and again: the Menai, the Broads, the Outlet
 
 | What | How to make it |
 |---|---|
-| Wires, rails, masts, ropes, poles | `Craft.thin` or `Craft.spar` (`places/boatshape.js`, `SOFTLINE`): lines whose edges are blended. Never a thin solid tube or box against the sky |
+| Wires, rails, masts, ropes, poles | `Lines` (`js/softline.js`), as on the Menai bridge, or `Craft.thin` and `Craft.spar` (`places/boatshape.js`) on a boat: lines whose edges are blended, and a solid copy in layer 2 for the water to reflect. Never a thin solid tube or box against the sky |
 | Bars, frames, gutters, balconies | No thinner than `PX * off(...)` (`places/houses.js`): far off, fewer and thicker |
 | Panes, signs and boards on a wall | Stand them off it by more the further away they are (`.02 + .0007 * D`), or the two fight for the same pixels |
 | Patterns worked out in a shader (brick, tiles, planks) | Fade them out by `fwidth`, never by distance. `dress()` does that to the noise (`SOFT` in `js/air.js`) |
 | Pictures on walls and roofs | Mipmaps, always (`townskin.js`) |
-| Leaves, twigs, reeds | `feathered` (`js/air.js`) |
+| Leaves, reeds | `feathered` (`js/air.js`) |
+| Several pictures on one sheet | Fade each out just inside its own edge (`js/trees.js`), or far off a line of dots shows from the one next to it |
+| Bare trees on cards | `cards(map, { blend: true })` (`places/cards.js`): truly see-through, in one mesh sorted from the furthest to the nearest. Cutting twigs out can't be made still, however it is faded |
 
 **Before showing the user any new scenery, or anything changed in it:**
 1. Put the swim in `PLACES` (`tools/shimmer.mjs`), and give it limits in `MOST` (`tests/shimmer.test.mjs`).

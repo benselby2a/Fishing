@@ -14,6 +14,7 @@ export function treePicture() {       // four bare trees: alder, willow, birch, 
   [[.44, .14, 22], [.62, .05, 34], [.34, .18, 13], [.50, .10, 20]].forEach(([spread, up, w], i) => { g.save(); g.beginPath(); g.rect(i * 512, 0, 512, S); g.clip(); fork(i * 512 + 256, -6, Math.PI / 2 + R(-.05, .05), i === 1 ? 130 : 165, w, 8, spread, up); g.restore(); });
   return cut(c, S * 2, S, [84, 74, 66]);
 }
-export const cards = (map, o = {}, f) => { const m = dress(new THREE.MeshLambertMaterial({ map, side: THREE.DoubleSide, alphaTest: .4, alphaToCoverage: true }), { soft: true, glow: o.glow ?? .5, sway: o.sway ?? .012, alpha: `vec2 mx = dFdx(vMapUv) * vec2(${map.image.width}., ${map.image.height}.), my = dFdy(vMapUv) * vec2(${map.image.width}., ${map.image.height}.); float mip = max(0., .5 * log2(max(dot(mx, mx), dot(my, my)) + 1e-6)); diffuseColor.a *= 1. + mip * ${(o.fat ?? .28).toFixed(2)};`, surf: o.surf });
+// blend: truly see-through, for fine twigs, which no cutting out can keep still. They must then be drawn from the furthest to the nearest
+export const cards = (map, o = {}, f) => { const m = dress(new THREE.MeshLambertMaterial({ map, side: THREE.DoubleSide, ...(o.blend ? { transparent: true, depthWrite: false } : { alphaTest: .4, alphaToCoverage: true }) }), { soft: true, glow: o.glow ?? .5, sway: o.sway ?? .012, alpha: `vec2 mx = dFdx(vMapUv) * vec2(${map.image.width}., ${map.image.height}.), my = dFdy(vMapUv) * vec2(${map.image.width}., ${map.image.height}.); float mip = max(0., .5 * log2(max(dot(mx, mx), dot(my, my)) + 1e-6)); diffuseColor.a *= 1. + mip * ${(o.fat ?? .28).toFixed(2)};`, surf: o.surf });
   if (f) frosted(m, f);
-  return feathered(m, map.image.width, map.image.height); };
+  return o.blend ? m : feathered(m, map.image.width, map.image.height); };

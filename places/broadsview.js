@@ -1,4 +1,5 @@
 // The Broads in winter: a sheet of still water shut in by reeds, alders beyond, a drainage mill on the marsh, a thatched boathouse, and the staging you stand on.
+import { extend } from '../js/modelkit.js';
 import * as THREE from '../lib/three.module.min.js';
 import { survey } from '../js/drape.js';
 import { NOISE, Shape, dress, fbm } from '../js/air.js';
@@ -50,10 +51,13 @@ function land(scene) {       // mud and litter under the reeds, and the marsh be
       diffuseColor.rgb = mix(mix(mud, grass, out1), vec3(.62, .67, .73) * (.8 + .4 * f), out1 * smoothstep(.36, .56, n * .6 + f * .4) * .75);` })); m.receiveShadow = true; m.frustumCulled = false; scene.add(m);
 }
 function woods(scene, r) {
-  const at = WATER.trees || { from: 60, gap: [2.97, .22], lone: 1 }, mid = WATER.mid ?? 46, map = treePicture(), R = (a, b) => a + (b - a) * r(), mat = cards(map, { glow: .2, sway: .0004, fat: .08 }, { snow: .12, frost: .16, above: 1, edge: .8, scale: 2 }), M = new THREE.Matrix4(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), E = new THREE.Euler(), S = new THREE.Vector3(), C = new THREE.Color();
-  for (let kind = 0; kind < 4; kind++) { const s = new Shape(); for (const a of [0, 1.57]) { const c = Math.cos(a) * .26, z = Math.sin(a) * .26, k = s.count; for (const [x, y] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) s.v(x * c, y, x * z, x * .3, .7, .6, (kind + (x < 0 ? .01 : .99)) / 4, y ? .998 : .004); s.i.push(k, k + 1, k + 2, k, k + 2, k + 3); }
-    const list = []; for (let i = 0; i < 190; i++) { const a = r() * 6.283, clump = fbm(Math.sin(a) * 3 + 9, 1, Math.cos(a) * 3, 3), d = at.from + R(0, 1) ** 1.6 * 150; if (clump < .47 / at.lone || Math.abs(wrapTo(a - at.gap[0])) < at.gap[1] && d > 0) continue; const x = Math.sin(a) * d, z = mid - Math.cos(a) * d; if (WATER.gap && WATER.water(x, z) > -8) continue; list.push([x, z, R(5.5, 11) * (kind === 1 ? .85 : 1) * (1 + d / 500)]); }
-    const m = new THREE.InstancedMesh(s.build(), mat, list.length); list.forEach(([x, z, h], j) => { M.compose(P.set(x, -.1, z), Q.setFromEuler(E.set(0, r() * 6.283, 0)), S.set(h * R(.9, 1.3), h, h * R(.9, 1.3))); m.setMatrixAt(j, M); m.setColorAt(j, C.setRGB(1, .96, .92).multiplyScalar(R(.7, 1.15))); }); m.frustumCulled = false; scene.add(m); }
+  const at = WATER.trees || { from: 60, gap: [2.97, .22], lone: 1 }, mid = WATER.mid ?? 46, map = treePicture(), R = (a, b) => a + (b - a) * r(), mat = extend(cards(map, { glow: .2, sway: .0004, fat: .08, blend: true }, { snow: .12, frost: .16, above: 1, edge: .8, scale: 2 }), 'kinds', s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aTree;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvMapUv.x += aTree;'); }), P = new THREE.Vector3(), Q = new THREE.Quaternion(), E = new THREE.Euler(), S = new THREE.Vector3(), C = new THREE.Color();
+  const s = new Shape(), list = []; for (const a of [0, 1.57]) { const c = Math.cos(a) * .26, z = Math.sin(a) * .26, k = s.count; for (const [x, y] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) s.v(x * c, y, x * z, x * .3, .7, .6, (x < 0 ? .01 : .99) / 4, y ? .998 : .004); s.i.push(k, k + 1, k + 2, k, k + 2, k + 3); }
+  for (let kind = 0; kind < 4; kind++) { const own = []; for (let i = 0; i < 190; i++) { const a = r() * 6.283, clump = fbm(Math.sin(a) * 3 + 9, 1, Math.cos(a) * 3, 3), d = at.from + R(0, 1) ** 1.6 * 150; if (clump < .47 / at.lone || Math.abs(wrapTo(a - at.gap[0])) < at.gap[1] && d > 0) continue; const x = Math.sin(a) * d, z = mid - Math.cos(a) * d; if (WATER.gap && WATER.water(x, z) > -8) continue; own.push([x, z, R(5.5, 11) * (kind === 1 ? .85 : 1) * (1 + d / 500)]); }
+    for (const [x, z, h] of own) { const turn = r() * 6.283, w = h * R(.9, 1.3), l = h * R(.9, 1.3); list.push({ kind, x, z, M: new THREE.Matrix4().compose(P.set(x, -.1, z), Q.setFromEuler(E.set(0, turn, 0)), S.set(w, h, l)), v: R(.7, 1.15) }); } }
+  // their twigs are blended, so the furthest from you is drawn first
+  const off = t => Math.hypot(t.x - YOU.x, t.z - YOU.z), g = s.build(); list.sort((a, b) => off(b) - off(a)); g.setAttribute('aTree', new THREE.InstancedBufferAttribute(new Float32Array(list.map(t => t.kind / 4)), 1));
+  const m = new THREE.InstancedMesh(g, mat, list.length); list.forEach((t, j) => { m.setMatrixAt(j, t.M); m.setColorAt(j, C.setRGB(1, .96, .92).multiplyScalar(t.v)); }); m.frustumCulled = false; m.renderOrder = 1; scene.add(m);
 }
 const wrapTo = a => Math.atan2(Math.sin(a), Math.cos(a));
 

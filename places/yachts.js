@@ -4,7 +4,7 @@ import * as THREE from '../lib/three.module.min.js';
 import { NOISE, dress } from '../js/air.js';
 import { frosted } from '../js/frost.js';
 import { clamp, lerp, mulberry } from '../js/strait.js';
-import { Craft, Heap, SOFTLINE } from './boatshape.js'; import { extend } from '../js/modelkit.js';
+import { Craft, Heap } from './boatshape.js'; import { softMaterial, softMesh } from '../js/softline.js';
 import { PONTOONS } from './lymington.js';
 import { WHITE, classic, modern } from './sailkinds.js';
 import { cruiser, cuddy, fisher, flybridge, rib } from './motorkinds.js';
@@ -44,11 +44,11 @@ const ROCK = { head: 'attribute vec4 aBoat, aKind; uniform float uWash; varying 
 export function createYachts(scene, list) {
   const uWash = { value: 0 }, uLamp = { value: 1 }, over = { ...ROCK, uniforms: { uWash, uLamp }, rough: 'roughnessFactor = vKind.x;', last: 'outgoingLight = vKind.y > .9 ? diffuseColor.rgb * uLamp : mix(outgoingLight, vec3(1., .60, .27) * uLamp, vKind.y * clamp(uLamp * 1.5 - 1.35, 0., 1.));' }, head = 'varying vec4 vKind; uniform float uLamp;';
   const coat = frosted(dress(new THREE.MeshStandardMaterial({ vertexColors: true }), { ...over, fragHead: head + NOISE, surf: 'diffuseColor.rgb *= mix(.92 + .12 * tn(vec2((vMurkPos.x + vMurkPos.z) * 3., vMurkPos.y * .8), 4096.), 1., vKind.y); diffuseColor.rgb = mix(diffuseColor.rgb * vec3(.62, .64, .55), diffuseColor.rgb, smoothstep(.02, .26, vMurkPos.y + .10 * tn(vec2((vMurkPos.x + vMurkPos.z) * 2., 3.), 4096.)));' }), { snow: .85, frost: .07, above: .5, edge: .66, scale: .5, by: 'vKind.w' });
-  const uHalf = { value: new THREE.Vector2(400, 800) }, wire = extend(dress(new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide }), { ...over, head: over.head + SOFTLINE.head, uniforms: { ...over.uniforms, uHalf }, fragHead: head + ' varying vec2 vLine;', alpha: SOFTLINE.alpha, soft: true }), 'softline', s => { s.vertexShader = s.vertexShader.replace('#include <logdepthbuf_vertex>', SOFTLINE.vertex); });
+  const wire = softMaterial({ ...over, fragHead: head });
   // which way you would be looking to see each: whatever is behind you isn't drawn
   const heaps = [0, 1, 2].map(() => [new Heap(), new Heap(), new Heap()]), who = choose(list), near = b => Math.hypot(b[0], b[1]);
   list.map((b, i) => [b, i]).sort((a, b) => near(b[0]) - near(a[0])).forEach(([b, i]) => {       // the furthest first, as wires are drawn one over another
      const way = Math.atan2(b[0], b[1]), [solid, lines, below] = heaps[Math.abs(way) > 1.75 ? 2 : way < 0 ? 0 : 1], c = new Craft(solid, lines, b, b[0] * 1.7 + b[1], who[i].r, below), o = options(who[i]), e = SORTS[who[i].kind][0](c, o); moored(c, who[i].r, e.tube); if (b[5]) bulbs(c, e); });
-  for (const pair of heaps) pair.forEach((h, i) => { if (!h.count) return; const g = h.build(THREE), m = new THREE.Mesh(g, i === 1 ? wire : coat); g.computeBoundingSphere(); g.boundingSphere.radius += 1; m.castShadow = m.receiveShadow = !i; if (i === 1) { m.renderOrder = 11; m.layers.set(1); m.onBeforeRender = r => { r.getDrawingBufferSize(uHalf.value).multiplyScalar(.5); wire.uniformsNeedUpdate = true; }; } if (i === 2) m.layers.set(2); scene.add(m); });       // wires: after the water, and too fine for what the water reflects
+  for (const pair of heaps) pair.forEach((h, i) => { if (!h.count) return; const g = h.build(THREE), m = i === 1 ? softMesh(g, wire) : new THREE.Mesh(g, coat); g.computeBoundingSphere(); g.boundingSphere.radius += 1; m.castShadow = m.receiveShadow = !i; if (i === 2) m.layers.set(2); scene.add(m); });       // wires: after the water, and too fine for what the water reflects
   return { set wash(v) { uWash.value = v; }, get wash() { return uWash.value; }, glow(k) { uLamp.value = k; }, update() {}, who };        // wash: 0..1, how much the ferry has them rolling
 }

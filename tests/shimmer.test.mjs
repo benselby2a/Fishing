@@ -1,8 +1,8 @@
 // No place may shimmer as you pan: tools/shimmer.mjs says how it is measured, and draws a picture of where. Every location and every swim goes in PLACES there, and gets its limits here. One place at a time: node tests/run.mjs shimmer-reef
 import { browser } from './browser.mjs'; import { MEASURE, PITCHES, PLACES, measure, urlOf } from '../tools/shimmer.mjs';
 // the most of the picture that may flicker in any one view, in percent: looking down at the water, level, and up; then in the worst small square, as one bad mast is lost in an average. Each is a little
-// over what it was on 2027-01-01. Bring them down when something is put right, and never up to get a pass. Close twigs (broads) and the rods behind the bridge's tower (menai) are still too much: TODO.md
-const MOST = { menai: [1, 7.5, 4.5, 67], 'broads staging': [2, 8.8, .3, 45], 'broads dyke': [2.3, 13.5, 2.7, 60], 'broads boathouse': [1.3, 19, 8.2, 67], 'reef lighthouse': [3.9, 3.3, 1, 30], 'reef telegraph': [5.6, 3.5, .4, 31], 'reef peastacks': [4.2, 2.1, .4, 25],
+// over what it was on 2027-01-01. Bring them down when something is put right, and never up to get a pass.
+const MOST = { menai: [1, 7.5, 1.3, 34], 'broads staging': [2, 1.5, .3, 27], 'broads dyke': [2.3, 3.4, .3, 30], 'broads boathouse': [1.3, 1.8, .4, 16], 'reef lighthouse': [3.9, 3.3, 1, 30], 'reef telegraph': [5.6, 3.5, .4, 31], 'reef peastacks': [4.2, 2.1, .4, 25],
   'lymington quay': [.9, 5, .9, 37], 'lymington outlet': [.9, 1.1, .3, 15], 'lymington bath': [1.4, 1.7, .3, 20] }, FOUGHT = .25;
 const { page, close, root } = await browser(), bad = [], only = process.argv[2], queue = PLACES.filter(a => !only || a[0] === only);
 const work = async () => { for (let at; (at = queue.shift());) { const { p } = await page({ width: 390, height: 300, draw: true }); await p.goto(root + urlOf(at)); await p.waitForFunction('window.ready', null, { timeout: 130e3 }); const l = await measure(p, at), name = at.join(' '), of = (k, f = () => true) => Math.max(...l.filter(f).map(o => o[k])), most = MOST[name], fight = of('fight');
