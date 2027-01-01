@@ -1,9 +1,9 @@
 // Playing anywhere but the Menai Strait, on the screen: aiming, the cast, the lure, the fight and the net. The camera and the rod are the Menai's own (js/eye.js).
 // What is different about each place is in its kit: broadsplay.js, harbourplay.js, reefplay.js.
-// kit: { rules(seed, opts), kind, first: lure to start with, BIG lb, SHORT, LONG, PER_TURN, W: its words, lure: its scale, deep: the lure is out of sight once it is down,
+// kit: { rules(seed, opts), kind, first: lure to start with, BIG lb, reach: of each lure, PER_TURN, W: its words, lure: its scale, deep: the lure is out of sight once it is down,
 //   R: { DECK, EYE, TIP, YOU, cover, depth, lengthOf, shore }, limit: what the line bears, haul: how much quicker a fish is wound than a lure, home: metres from you at which a lure is in, net: how near a fish is drawn,
 //   ahead: 1 if you face +z, -1 if -z, turn: what to add to a yaw in the world for one on the boat, up: how high marks and the line's end lie, for a swell, seen: metres down a fish can be seen,
-//   spots(g), fresh: seconds before they are looked for again, track(g, spots), over(p): { bad, text }, best(g, bed), depth(g, x, z), tell(g, advice, turning): words for the interest panel, from(F): the side to lean to,
+//   spots(g), fresh: seconds before they are looked for again, track(g, spots), over(p): { bad: what is in the way, for GAME.blocked, text }, best(g, bed), depth(g, x, z), tell(g, advice, turning): words for the interest panel, from(F): the side to lean to,
 //   outOf(F, near): metres to the fish, coach(F, landing), shakes(F), aboard(g, you, from, stage, t), model(f): a fish's length, on: { event(e, tools) }, sight({ scene, stage, sound }): what else is to be seen, with update(g, dt, t, fish) and reset() }
 import { HOT, coaching } from '../js/reel.js'; import * as THREE from '../lib/three.module.min.js';
 import { createLure } from '../js/lures.js';
@@ -12,26 +12,26 @@ import { T } from '../js/text.js';
 import { GAME } from '../js/gametext.js';
 import { createRod, createTwitch } from '../js/eye.js';
 import { createEffects } from './effects.js';
-import { createAim } from './aim.js';
+import { createAim } from './aim.js'; import { REACH, flying, goesIn } from '../js/cast.js';
 import { createDepthChart } from '../js/depthchart.js';
 import { createFish } from './fishes.js'; import { lineTo } from '../js/lip.js';
 import { createEnd, createSwimmer, tugOf } from '../js/swimming.js';
 // a fish with a name is only ever 'a big one' until it is in the net, and so is any other over BIG lb, so that the clue doesn't give it away
-const NONE = { from: 0, lead: .4 }, FLIGHT = .8, KIT = { PER_TURN: .62, haul: 1.25, ahead: 1, turn: 0, up: .06, seen: 9, fresh: Infinity, net: 1.1, lure: 1.7, on: {}, home: 0 };
+const NONE = { from: 0, lead: .4 }, KIT = { PER_TURN: .62, haul: 1.25, ahead: 1, turn: 0, up: .06, seen: 9, fresh: Infinity, net: 1.1, lure: 1.7, on: {}, home: 0 };
 export const playWith = kit => function play({ stage, scene, camera, panel, sound, tackle, time, gotAway, eye }) {
-  const K = { ...KIT, ...kit }, { W, R, SHORT, LONG } = K, { DECK, EYE, TIP, YOU } = R, EIGHT = K.EIGHT || NONE, sight = K.sight?.({ scene, stage, sound }), { ui } = panel, HOME = K.ahead > 0 ? Math.PI : 0;
-  const you = { x: YOU.x, z: YOU.z }, from = { x: YOU.x, z: YOU.z + TIP * K.ahead }, aiming = createAim({ scene, camera, panel, sound, you, near: SHORT, far: LONG, start: 16, y: K.up, ahead: K.ahead }), fx = createEffects({ stage, sound, panel, perTurn: K.PER_TURN, swell: K.up > .1 ? .2 : undefined });
-  const rod = createRod(), tw = createTwitch(), target = new THREE.Vector3(), fish = new Map(), end = createEnd(), deep = K.depth || ((g, x, z) => R.depth(x, z)); let g, spots = null, due = 0, crank = 0, castAt = 10, near = 20, fly = 0, done = 0, struck = 0, lure = null, lureId = K.first;
+  const K = { ...KIT, ...kit }, { W, R } = K, { DECK, EYE, TIP, YOU } = R, EIGHT = K.EIGHT || NONE, sight = K.sight?.({ scene, stage, sound }), { ui } = panel, HOME = K.ahead > 0 ? Math.PI : 0;
+  const you = { x: YOU.x, z: YOU.z }, from = { x: YOU.x, z: YOU.z + TIP * K.ahead }, aiming = createAim({ scene, camera, panel, sound, you, y: K.up, ahead: K.ahead }), fx = createEffects({ stage, sound, panel, perTurn: K.PER_TURN, swell: K.up > .1 ? .2 : undefined });
+  const rod = createRod(), tw = createTwitch(), target = new THREE.Vector3(), fish = new Map(), end = createEnd(), deep = K.depth || ((g, x, z) => R.depth(x, z)); let g, spots = null, due = 0, crank = 0, castAt = 10, near = 20, fly = 0, thrown = null, late = [], done = 0, struck = 0, lure = null, lureId = K.first;
   const chart = createDepthChart(ui.root.querySelector('.interest > div'), T.depth, { depth: (x, z) => deep(g, x, z), cover: R.cover || (() => ({ d: 9 })) });
   const setLure = id => { if (lure && id === lureId) return; if (lure) scene.remove(lure.group); lureId = id; lure = createLure(id); lure.group.scale.setScalar(K.lure); scene.add(lure.group); g?.use(id); }; setLure(lureId);
   const model = f => { if (!fish.has(f.id)) { const m = createFish(K.kind, K.model(f), f.face || f.id + 1, f); m.swim = createSwimmer(); scene.add(m.group); fish.set(f.id, m); } return fish.get(f.id); };
   const tools = { stage, sound, panel, fx };
   function happen(e, F, slipped) {
     const E = e.type, told = fx.tell(e, { W, big: K.BIG, slipped, on: !!g.lure });
+    if (E === 'splash') return goesIn(stage, sound, e.x, e.z, lureId, clamp((you.x - e.x) * K.ahead / 25, -1, 1));
     if (K.on[E]) return K.on[E](e, tools);
-    if (E === 'splash') setTimeout(() => { stage.splash(e.x, e.z, .5); sound.play('splash', .5); }, FLIGHT * 1000 - 50);
-    else if (E === 'top') fx.top(e);
-    else if (E === 'scatter') setTimeout(() => panel.say(...W.scatter(e.hard), 3.4), FLIGHT * 1000);
+    if (E === 'top') fx.top(e);
+    else if (E === 'scatter') panel.say(...W.scatter(e.hard), 3.4);
     else if (E === 'turn') panel.say(W.turn[e.how], 1);
     else if (E === 'over') done = fx.over(e.why, F.fish, gotAway);
     else if (E === 'eight' && (e.name || e.w > K.BIG) && W.by?.eight) panel.say(...W.by.eight(e.beat), 3);
@@ -44,22 +44,25 @@ export const playWith = kit => function play({ stage, scene, camera, panel, soun
   const home = t => K.aboard?.(g, you, from, stage, t);
   return {
     setLure, get rules() { return g; }, title: W,
-    start(seed, opts) { for (const m of fish.values()) { scene.remove(m.group); m.dispose(); } fish.clear(); sight?.reset?.(); g = K.rules(seed, { time, lure: lureId, ...opts }); done = fly = struck = 0; spots = null; tw.forget(); fx.reset(); aiming.reset(); home(); eye.face(HOME); },
+    start(seed, opts) { for (const m of fish.values()) { scene.remove(m.group); m.dispose(); } fish.clear(); sight?.reset?.(); g = K.rules(seed, { time, lure: lureId, ...opts }); done = fly = struck = late.length = 0; spots = null; tw.forget(); fx.reset(); aiming.reset(); home(); eye.face(HOME); },
     update(dt, t) {
       let F = g.fight, way = 0, slipped = false; const l = g.lure, turns = panel.wind, wind = turns * K.PER_TURN, over = () => !!F?.result;
       panel.setMode(fx.landing ? 'land' : g.ready || over() ? F ? 'cast' : 'aim' : F ? 'fight' : g.bite ? 'strike' : fly ? 'cast' : 'retrieve'); struck = Math.max(0, struck - dt * 1.6);
       // ---- what you do
       if (g.ready) {
-        if (!spots || (due -= dt) < 0) { spots = K.spots(g, LONG); due = K.fresh; } const c = aiming.aiming(dt, t, spots, K.over); K.track?.(g, spots);
-        if (c) { g.cast(c.bearing, c.d, c.neat, c.force); castAt = c.d; fly = FLIGHT; spots = null; fx.cast(c, aiming.word); }
+        if (!spots || (due -= dt) < 0) { spots = K.spots(g); due = K.fresh; } const c = aiming.aiming(dt, t, spots, K.over, REACH[K.place][lureId]); K.track?.(g, spots);
+        if (c) { const tip = tackle.tip; g.cast(c.bearing, c.d, c.neat, c.power); castAt = c.d; fly = c.lasts; thrown = { ...c, from: { x: tip.x, y: tip.y, z: tip.z } }; spots = null; }
       } else {
         const j = panel.hit('twitch'); if (j && l && !fly) { tw.jerk(j.way || -(l.way || 1)); sound.play('twitch', .5); }
         if (panel.hit('strike')) { const r = g.strike(); struck = 1; sound.play('strike'); if (r === 'hooked') fx.jolt(.6); slipped = r === 'slipped'; if (r === 'early') panel.say(GAME.early, GAME.earlyMore); F = g.fight; }
       }
-      way = tw.step(dt) || 0; if (F || !l) way = 0; const turn = F ? panel.lean : 0; fx.step(dt, F, you); fly = Math.max(0, fly - dt);
+      way = tw.step(dt) || 0; if (F || !l) way = 0; const turn = F ? panel.lean : 0; fx.step(dt, F, you); const up = fly > 0; fly = Math.max(0, fly - dt);
       const pull = fx.landing || F?.canNet ? fx.draw(dt, F, { x: you.x, z: you.z + K.net * K.ahead }, () => F.finish('netted')) : 0;
       if (fx.landing || fly && l) g.sail?.(dt); else g.update(dt, { wind: F ? wind * K.haul : wind, twitch: way, lean: turn });
-      home(t); for (const e of g.events.splice(0)) happen(e, F, slipped); if (over() && (done -= dt) <= 0) g.finish();
+      home(t); for (const e of g.events.splice(0)) if (fly && (e.type === 'splash' || e.type === 'scatter')) late.push(e); else happen(e, F, slipped);
+      // the cast comes down
+      if (up && !fly) { if (l) fx.cast(thrown, g.made.at(-1).neat); for (const e of late.splice(0)) happen(e, F, slipped); }
+      if (over() && (done -= dt) <= 0) g.finish();
       crank += (pull || turns) * 6.283 * dt; sound.reel(fx.landing ? pull : turns); sound.drag(F?.giving ? .7 : 0);
       // ---- the fish that can be seen: the one following, biting or hooked
       const on = F && !over(), strain = F ? F.tension / K.limit : 0, show = F ? F.fish : g.bite?.fish || g.eight?.fish || g.follower; for (const m of fish.values()) m.group.visible = false;
@@ -71,10 +74,10 @@ export const playWith = kit => function play({ stage, scene, camera, panel, soun
       }
       fx.rolling(dt, t, model, show); sight?.update(g, dt, t, show);
       // ---- the line: straight to where it goes into the water. Drawn on down to the lure, it would seem to drop in at your feet
-      const tug = on && S ? tugOf(S, strain * 2) : { bend: 0, slack: 0 }, at = over() ? null : (F || g.bite) && S ? S : g.lure, tip = tackle.tip, k = fly && l ? 1 - fly / FLIGHT : 1;
-      if (!at) target.set(tip.x, tip.y - .55, tip.z); else if (k < 1) target.set(lerp(tip.x, at.x, k), lerp(tip.y, 0, k) + 9 * k * (1 - k), lerp(tip.z, at.z, k)); else target.set(at.x, K.up > .1 ? .24 : .02, at.z);
+      const tug = on && S ? tugOf(S, strain * 2) : { bend: 0, slack: 0 }, at = over() ? null : (F || g.bite) && S ? S : g.lure, tip = tackle.tip, k = fly && l ? 1 - fly / thrown.lasts : 1, air = k < 1 && at ? flying(thrown, k, thrown.from, at.x, at.z, K.up > .1 ? .24 : .02) : null;
+      if (!at) target.set(tip.x, tip.y - .55, tip.z); else if (air) target.copy(air); else target.set(at.x, K.up > .1 ? .24 : .02, at.z);
       if (at && at === S && m.group.visible) lineTo(m, target); end(target, !at ? 'off' : at === S ? 'fish' : 'lure', dt);
-      lure.group.visible = !F && !g.bite && (!K.deep || !l || !!fly); lure.group.position.copy(target); lure.group.rotation.set(0, l && !K.deep ? -l.h : .6, l && !K.deep ? 0 : 1.4); lure.update(dt, { speed: l?.speed || 0, action: l?.action || 0, twitch: tw.dart, depth: 0 });
+      lure.group.visible = !F && !g.bite && (!K.deep || !l || !!fly); lure.group.position.copy(target); if (air) lure.group.rotation.set(0, -air.h, air.pitch, 'YXZ'); else lure.group.rotation.set(0, l && !K.deep ? -l.h : .6, l && !K.deep ? 0 : 1.4); lure.update(dt, { speed: l?.speed || 0, action: l?.action || 0, twitch: tw.dart, depth: 0 });
       // ---- the rod and where you look, as on the Menai Strait
       const back = g.ready ? panel.drawn : 0, far = at ? Math.hypot(at.x - you.x, at.z - you.z) : 0, hard = tw.hard, e = g.eight;
       const r = rod.settle(dt, { swing: back, snap: hard, lean: e && l ? clamp((you.x - l.x) * K.ahead, -1, 1) : F ? turn : tw.side * hard * .8,

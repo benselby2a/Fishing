@@ -7,7 +7,7 @@ export const GAME = {
   good: 'Good cast', force: { soft: ft => ['Too soft', `It fell ${ft} short. Use a bit more force.`], hard: ft => ['Too hard', `It went ${ft} too far. Use a bit less force.`], wide: 'Use a bit less force, and it’ll go straighter.' },
   beside: { weed: 'Beside the weed', rock: 'Tight to a rock', pier: 'Tight to the pier' },
   on_: { rock: 'on the rock', pier: 'on the pier', bank: 'on dry land' }, margin: 'close to the bank', openWater: 'open water',
-  blocked: { rock: 'Off the rock and in', pier: 'Off the pier and in', bank: 'Just short of the bank' },
+  blocked: { rock: 'Off the rock and in', pier: 'Off the pier and in', bank: 'Just short of the bank', reeds: 'Just short of the reeds', edge: 'Just short of the edge' },
   // the daily challenge's introduction: the place, the weather, and the three famous fish that are about
   swims: { church: 'A weedy channel beside the island, shallow enough to keep you honest.', swellies: 'Rocks, boils and awkward currents. Bass wait behind the pinnacles for dinner to wash past.', bridge: 'Deep water, squeezed hard past Telford’s great pier.' },
   weather: { fair: 'It’s a fair day for it.', mist: 'Mist on the water, so a noisy lure on top may do well.', snow: 'There’s snow in the air, and the fish have gone deeper.', still: 'It’s flat calm. They’ll hear everything.', rain: 'It’s raining, so a noisy lure on top is harder to hear.', grey: 'It’s grey, and the fish have come up to look about.', windy: 'There’s a stiff breeze. A heavy, flashing lure stands out in the chop.' },

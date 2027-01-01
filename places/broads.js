@@ -2,6 +2,7 @@
 // The game: put it along the reeds, work it left and right, and see what comes behind it. Some of the big ones take out in the water; the rest only at your feet, on the turn of a figure of eight. Three of those have names (pikelegends.js).
 import { powerOf, suits } from './ratings.js'; import { come, did, easeOf, showing, warm } from './heed.js';
 import { AVERAGE, owed } from '../js/daily.js';
+import { REACH } from '../js/cast.js';
 import { clamp, lerp, mulberry, smooth, wrap } from '../js/strait.js';
 import { PikeFight } from './pikefight.js';
 import { BEATS, legendsOf } from './pikelegends.js';
@@ -45,7 +46,7 @@ export const lies = () => LIES;
 const within = l => { const d = Math.hypot(l.x - YOU.x, l.z - YOU.z); return d > 7 && d < 37 && Math.abs(Math.atan2(-(l.x - YOU.x), l.z - YOU.z)) < 1.05; };
 // up to three places to aim for, to mark on the water, well apart and clear of the reeds: where pike like to lie, and rather more likely where one is. As in js/tips.js, they don't say which
 export function goodSpots(g) {
-  const at = LIES.map(l => { const d = Math.hypot(l.x - YOU.x, l.z - YOU.z), a = Math.abs(Math.atan2(-(l.x - YOU.x), l.z - YOU.z)); return { l, d, ok: d > 7 && d < 37 && a < 1.05, q: l.q + (g.fish.some(f => f.state === 'hold' && f.lie === l && !f.wary) ? .5 : 0) - a * .2 }; }).filter(o => o.ok).sort((a, b) => b.q - a.q), out = [];
+  const at = LIES.map(l => { const d = Math.hypot(l.x - YOU.x, l.z - YOU.z), a = Math.abs(Math.atan2(-(l.x - YOU.x), l.z - YOU.z)); return { l, d, ok: d > 7 && d < g.reach - 1 && a < 1.05, q: l.q + (g.fish.some(f => f.state === 'hold' && f.lie === l && !f.wary) ? .5 : 0) - a * .2 }; }).filter(o => o.ok).sort((a, b) => b.q - a.q), out = [];
   for (const { l, d } of at) { if (out.length > 2) break; const r = .95 + d * .042, [x, z] = push(l.x, l.z, r * .85); if (out.every(o => Math.hypot(o.x - x, o.z - z) > 6 + r)) out.push({ x, z, r }); }
   return out;
 }
@@ -70,7 +71,7 @@ export class Broads {
   show(dt) { if ((this.topIn -= dt) > 0) return; const r = this.rand; this.topIn = showing(r, this.time !== 'midday'); const all = this.fish.filter(f => f.state === 'hold' && !f.wary && within(f)), f = all[Math.floor(r() * all.length)]; if (f) this.say('top', { x: f.x, z: f.z, fish: f }); }
   // how the last cast went, as in js/daily.js
   mark(end, f) { const c = this.made.at(-1); if (c) { c.end = end; if (f) { c.oz = Math.round(f.w * 16); c.name = f.name || ''; } } }
-  use(id) { this.k = { ...LURE, ...LURES[id] }; this.power = powerOf('broads', id); this.near = this.fixed ?? this.k.notice * this.power.draw * suits('broads', id, this.time, this.sky) * (WATER.near || 1); }
+  use(id) { this.reach = REACH.broads[id] ?? 38; this.k = { ...LURE, ...LURES[id] }; this.power = powerOf('broads', id); this.near = this.fixed ?? this.k.notice * this.power.draw * suits('broads', id, this.time, this.sky) * (WATER.near || 1); }
   say(type, o = {}) { this.events.push({ type, ...o }); }
   get follower() { return this.fish.filter(f => f.state === 'follow').sort((a, b) => b.keen - a.keen)[0]; }
   get ready() { return !this.over && !this.lure && !this.fight && !this.bite; }
@@ -92,7 +93,7 @@ export class Broads {
   most_(f) { const at = clamp(.98 - f.w * .033, .34, .9), l = this.lure; if (!f.bold || !l) return at; const home = 1 - Math.hypot(l.x - YOU.x, l.z - YOU.z) / l.from; return lerp(at, 1.2, smooth(f.bold - .2, f.bold + .1, home)); }
   // neat: how good the cast was, 0..1. On a daily challenge (day) it may be owed a bite, by the Menai Strait's own rule (js/daily.js)
   cast(bearing, d, neat = AVERAGE) {
-    if (!this.ready || this.casts >= this.most) return false; const a = bearing + (this.rand() - .5) * .02; let x = YOU.x - Math.sin(a) * d, z = YOU.z + Math.cos(a) * d;
+    if (!this.ready || this.casts >= this.most) return false; const a = bearing; let x = YOU.x - Math.sin(a) * d, z = YOU.z + Math.cos(a) * d;
     const deep = shore(x, z); this.casts++; this.made.push({ neat: LIES.some(l => Math.hypot(l.x - x, l.z - z) < 2) ? Math.min(1, neat + .1) : neat * .75, end: 'none', ft: Math.round(d * 3.281), oz: 0, name: '' }); this.sure = !!this.day && owed(this.day, this.made, this.most - this.casts, 'broads'); if (deep < -.6) { this.say('reeds', { x, z }); this.end(); return true; } [x, z] = push(x, z, .15);
     this.lure = { cast: this.made.at(-1).neat, from: Math.hypot(x - YOU.x, z - YOU.z) || 1, x, z, y: .1, h: 0, speed: 0, action: 0, way: 0, last: this.t, pull: 0, pace: .5, advice: 'good', next: 'good', held: 0, told: 0, heeded: -9, pleased: 0, neat: 1 - smooth(.4, 4, shore(x, z)) , t: 0 }; this.beats = [];
     for (const f of this.fish) if (f.state === 'hold' && Math.hypot(f.x - x, f.z - z) < 1) this.flee(f, 20);

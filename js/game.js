@@ -12,24 +12,23 @@ import { cleanName, isRude } from './boardrules.js';
 import { HOME } from './scenarios.js';
 import { T } from './text.js';
 import { createPostcard } from './postcard.js';
-import { GAME, GOOD, forceOf, forceSaid } from './gametext.js';
+import { GAME } from './gametext.js'; import { NEAR, OUT, REACH as FAR, START, flying, goesIn, perfect, said, swing, thrown } from './cast.js';
 import { createTwitch } from './eye.js';
 import { createTutorial, SPOT, LURE } from './tutorial.js';
 
-const NEAR = 6, REACH = { shad: 33, metal: 40, minnow: 34, surface: 32, soft: 30 };
+const REACH = FAR.menai;
 const PER_TURN = .62;                    // metres of line for one turn of the handle
-const TURN = .42, REEL_OUT = 9;          // aiming: radians a second, metres a second
 
 export function createGame({ view, input, ui, sound, scenery, board, photo, depths, settings, flipSound }) {
   const log = load(), rand = mulberry(Date.now() | 0);
   let mode = 'title', water = null, spot = SPOTS.find(s => s.id === log.spot) || SPOTS[0], lureId = log.lure in REACH ? log.lure : 'shad';
-  let aim = { yaw: 0, dist: 18 }, since = 0, back = 0, flight = null, twitchNow = false, needs = 0, cues = null, cuesFor = '', strikeNow = false, struck = 0, caught = null, paused = false, drawn = false, neat = .5, wake = 0, hud = 0;
+  let aim = { yaw: 0, dist: START }, since = 0, back = 0, flight = null, twitchNow = false, needs = 0, cues = null, cuesFor = '', strikeNow = false, struck = 0, caught = null, paused = false, drawn = false, neat = .5, wake = 0, hud = 0;
   const say = ui.message, pan = x => clamp((x - view.me.x) / 25, -1, 1);
 
   let circle = null; const tw = createTwitch(), lesson = createTutorial({ ui, onEnd(done) { if (done) { log.tutored = true; store(log); } } });
   function go(m) { mode = m; since = 0; if (m !== 'fight') ui.coach(''); input.setMode(m); ui.setMode(m); if (m !== 'fight') sound.drag(0); if (m !== 'retrieve' && m !== 'fight' && m !== 'strike') sound.reel(0); lesson.did(m); }
   function stand(s, quiet, visiting) {        // visiting: don't remember it as where you like to fish
-    spot = s; if (!visiting) { log.spot = s.id; store(log); } view.stand(s); scenery.refreshShadows?.(); aim = { yaw: s.yaw, dist: 18 };
+    spot = s; if (!visiting) { log.spot = s.id; store(log); } view.stand(s); scenery.refreshShadows?.(); aim = { yaw: s.yaw, dist: START };
     if (!quiet) say(s.name, s.about);
   }
   // lent: only for this swim, so your own choice is kept for next time
@@ -37,27 +36,22 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
   function ready() { tw.forget(); back = 0; drawn = false; if (daily && daily.left <= 0) return finish(); cues = null; go('aim'); }
 
   const point = (yaw, d) => ({ x: view.me.x - Math.sin(yaw) * d, z: view.me.z - Math.cos(yaw) * d });
-  // the furthest open water along a line, no further than d
-  function open(yaw, d) { for (; d > 3; d -= .3) { const p = point(yaw, d); if (!landing(p.x, p.z)) return { ...p, d }; } return { ...point(yaw, 3), d: 3 }; }
 
   function flick({ power = .5 }) {
     if (mode !== 'aim') return;
     if (!lesson.canCast) { drawn = false; return; }
     if (lesson.on) power = .5;
-    const off = power - .5, miss = Math.sign(off) * Math.max(0, Math.abs(off) - GOOD), wild = Math.abs(miss);
-    const want = clamp(aim.dist * (1 + miss * 1.3), 4, REACH[lureId] * 1.1), yaw = aim.yaw + (rand() - .5) * (.012 + wild * .5);
-    const p = open(yaw, want), tip = view.tip;
-    flight = { t: 0, for: .45 + p.d / 24, x: p.x, z: p.z, from: { x: tip.x, y: tip.y, z: tip.z }, high: 1.2 + p.d * .11 * (off > .2 ? 1.6 : 1), hit: want - p.d > .8 ? landing(...Object.values(point(yaw, p.d + .6))) : null,
-      force: forceOf(power), past: (want - aim.dist) * 3.281 };
-    back = 0; drawn = false; go('cast'); ui.power(power); sound.play('whoosh', .5 + power * .5); neat = clamp(1.15 - Math.abs(off) * 4);
+    const c = thrown(power, aim.dist, REACH[lureId], (k, d) => landing(...Object.values(point(aim.yaw + k, d))), rand), p = point(aim.yaw + c.turn, c.d), tip = view.tip;
+    flight = { ...c, t: 0, x: p.x, z: p.z, from: { x: tip.x, y: tip.y, z: tip.z } };
+    back = 0; drawn = false; go('cast'); ui.power(power); sound.play('whoosh', .5 + power * .5); neat = c.neat;
   }
   function touchdown() {
     const f = flight; flight = null; const c = cover(f.x, f.z);
     if (c.d < 2.2) neat = Math.min(1, neat + .1); else neat *= .75;
     water.cast(f.x, f.z, lureId, neat); const at = view.from(); castAt = Math.hypot(f.x - at.x, f.z - at.z); ui.far(feet(castAt));
-    scenery.splash(f.x, f.z, lureId === 'metal' ? .3 : .16); sound.play(lureId === 'metal' ? 'splash' : 'plop', .5, pan(f.x));
-    const off = forceSaid(f.force, f.past); if (off) say(...off, 3.4); else say(f.hit ? GAME.blocked[f.hit] || GAME.good : neat > .97 ? GAME.perfect : GAME.good, f.hit ? '' : neat > .97 ? GAME.perfectMore : c.d < 2.2 ? GAME.beside[c.kind] : '');
-    if (!f.hit && neat > .97) { golden = 1; sound.play('click', .5); navigator.vibrate?.(20); }
+    goesIn(scenery, sound, f.x, f.z, lureId, pan(f.x));
+    say(...said(f, neat, c.d < 2.2 ? GAME.beside[c.kind] : ''));
+    if (perfect(f, neat)) { golden = 1; sound.play('click', .5); navigator.vibrate?.(20); }
     if (daily) { daily.left--; daily.casts.push({ ft: feet(castAt), oz: 0, name: '', end: 'none', neat: Math.round(neat * 100) / 100 }); water.sure = owed(daily.day, daily.casts, daily.left); log.daily = daily; store(log); ui.casts(daily); }
     go('retrieve');
   }
@@ -251,7 +245,7 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
     let chart = null; const s = { mode, ring: null, lure: null, mark: null, follow: null, zoom: 0, swing: 0, bend: 0, lean: 0, lift: 0, crank: input.crank + reeled, slack: .5 };
     let wind = input.wind * PER_TURN; const from = view.from(mode === 'fight' ? input.lean : 0);
     if (mode === 'aim') {
-      aim.yaw = clampYaw(aim.yaw - input.aim.x * TURN * dt * (14 / (aim.dist + 6))); aim.dist = clamp(aim.dist + input.aim.y * REEL_OUT * dt, NEAR, REACH[lureId]);
+      aim.yaw = clampYaw(aim.yaw - input.aim.x * swing(aim.dist) * dt); aim.dist = clamp(aim.dist + input.aim.y * OUT * dt, NEAR, REACH[lureId]);
       const p = point(aim.yaw, aim.dist), bad = landing(p.x, p.z), c = cover(p.x, p.z);
       if (!lesson.on && (!cues || cuesFor !== lureId)) { cuesFor = lureId; cues = goodSpots(water, { x: view.me.x, z: view.me.z, yaw: spot.yaw }, from, REACH[lureId], daily ? daily.casts.map(c => c.name) : [], aim.yaw); }
       if (!lesson.on) { s.cues = cues; s.on = !bad && cues.find(o => Math.hypot(o.x - p.x, o.z - p.z) < o.r); }
@@ -268,8 +262,8 @@ export function createGame({ view, input, ui, sound, scenery, board, photo, dept
       }
       water.update(dt, { wind: 0, twitch: false, from });
     } else if (mode === 'cast') {
-      const f = flight; f.t = Math.min(1, f.t + dt / f.for); const q = f.t;
-      s.lure = { x: lerp(f.from.x, f.x, q), y: lerp(f.from.y, 0, q * q) + Math.sin(Math.PI * q) * f.high, z: lerp(f.from.z, f.z, q), h: Math.atan2(f.z - f.from.z, f.x - f.from.x), speed: 0, pitch: lerp(.5, -.8, q) };
+      const f = flight; f.t = Math.min(1, f.t + dt / f.lasts); const q = f.t;
+      s.lure = { ...flying(f, q, f.from, f.x, f.z), speed: 0 };
       s.follow = { x: f.x, y: s.lure.y * .5, z: f.z }; s.zoom = q * .5; s.slack = .35; s.lift = lerp(-.2, .1, q);
       water.update(dt, { wind: 0, twitch: false, from });
       if (q === 1) touchdown();

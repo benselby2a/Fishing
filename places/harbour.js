@@ -2,6 +2,7 @@
 // The game: there is a shoal to be seen, always on the move, and it frightens easily. Cast softly past it and wind through it. Too hard a cast scatters it. A few of the best keep to places of their own. Hooked, they go for the moorings.
 import { GOOD } from '../js/gametext.js';
 import { AVERAGE, owed } from '../js/daily.js';
+import { REACH } from '../js/cast.js';
 import { clamp, lerp, mulberry, smooth, wrap } from '../js/strait.js';
 import { come, did, easeOf, showing, warm } from './heed.js'; import { powerOf, suits } from './ratings.js';
 import { BOATS, MOUTHS, PONTOONS, SWIM, TIP, YOU, depth as deep, local, onMap, shore as bank, turned } from './lymington.js';
@@ -9,7 +10,7 @@ import { WAYS, haunts, mulletLegendsOf } from './mulletlegends.js';
 import { PikeFight } from './pikefight.js'; import { along, state, wash } from './ferry.js';
 export { YOU, TIP };
 
-export const CASTS = 6, SHORT = 6, LONG = 38;
+export const CASTS = 6, LONG = 38;
 // speed: metres of line a second that suit it; beat: seconds between twitches; hold: the winding speed that keeps it level. plain: what winding steadily is worth with no twitches at all
 export const LURE = { speed: [.35, 1.3], beat: [1.0, 4.5], slow: 7, sink: .22, hold: .78, notice: 12, plain: .74, twitched: 1.02, warm: .34 };
 export const LURES = { spinner: {}, gold: { sink: .26, hold: .92, speed: [.45, 1.6] }, jig: { sink: .18, hold: .6, speed: [.25, 1.05], plain: .62, twitched: 1.04 } };
@@ -68,11 +69,11 @@ export class Harbour {
   // up to three places to aim for: just past each shoal, and by one of the places the solitary ones like. track() keeps the first two with the shoal as it moves
   spots() {
     const l = this.shoals.map(s => ({ shoal: s, x: 0, z: 0, r: 1 })); this.track(l);
-    const at = lies().filter(within).map(o => ({ o, q: (this.fish.some(f => f.state === 'hold' && f.lie && Math.hypot(f.lie.x - o.x, f.lie.z - o.z) < .1) ? .6 : 0) - out(o) * .01 })).sort((a, b) => b.q - a.q)[0]; if (at) { const r = .95 + out(at.o) * .042, [x, z] = push(at.o.x, at.o.z, r * .7); l.push({ x, z, r }); } return l;
+    const at = lies().filter(o => within(o) && out(o) < this.reach - 1).map(o => ({ o, q: (this.fish.some(f => f.state === 'hold' && f.lie && Math.hypot(f.lie.x - o.x, f.lie.z - o.z) < .1) ? .6 : 0) - out(o) * .01 })).sort((a, b) => b.q - a.q)[0]; if (at) { const r = .95 + out(at.o) * .042, [x, z] = push(at.o.x, at.o.z, r * .7); l.push({ x, z, r }); } return l;
   }
-  track(spots) { for (const o of spots) { const s = o.shoal; if (!s) continue; const d = out(s) || 1, far = Math.min(LONG - 1, d + 2.6), k = far / d; [o.x, o.z] = push(YOU.x + (s.x - YOU.x) * k, YOU.z + (s.z - YOU.z) * k, .8); o.r = 1.25 + d * .042; } }
+  track(spots) { for (const o of spots) { const s = o.shoal; if (!s) continue; const d = out(s) || 1, far = Math.min(this.reach - 1, d + 2.6), k = far / d; [o.x, o.z] = push(YOU.x + (s.x - YOU.x) * k, YOU.z + (s.z - YOU.z) * k, .8); o.r = 1.25 + d * .042; } }
   mark(end, f) { const c = this.made.at(-1); if (c) { c.end = end; if (f) { c.oz = Math.round(f.w * 16); c.name = f.name || ''; } } }
-  use(id) { this.lureId = id; this.k = { ...LURE, ...LURES[id] }; this.power = powerOf('lymington', id); this.near = this.fixed ?? this.k.notice * this.power.draw * suits('lymington', id, this.time, this.sky) * (SWIMS[SWIM].draw || 1); }
+  use(id) { this.reach = REACH.lymington[id] ?? LONG; this.lureId = id; this.k = { ...LURE, ...LURES[id] }; this.power = powerOf('lymington', id); this.near = this.fixed ?? this.k.notice * this.power.draw * suits('lymington', id, this.time, this.sky) * (SWIMS[SWIM].draw || 1); }
   say(type, o = {}) { this.events.push({ type, ...o }); }
   get follower() { return this.fish.filter(f => f.state === 'follow').sort((a, b) => b.keen - a.keen)[0]; }
   // the ferry, at Bath Road. Its wash scatters the shoals, though not the ones that keep to places of their own. When it has gone by, the mud it stirred up has them all feeding
@@ -102,7 +103,7 @@ export class Harbour {
   }
   scatter(s, x, z, wary) { for (const f of this.fish) if (f.shoal === s && f.state !== 'hooked') this.flee(f, wary, x, z); s.wait = 5; }
   cast(bearing, d, neat = AVERAGE, force = .5) {
-    if (!this.ready || this.casts >= this.most) return false; const a = bearing + (this.rand() - .5) * .02; let x = YOU.x - Math.sin(a) * d, z = YOU.z + Math.cos(a) * d; const room = shore(x, z); this.casts++;
+    if (!this.ready || this.casts >= this.most) return false; const a = bearing; let x = YOU.x - Math.sin(a) * d, z = YOU.z + Math.cos(a) * d; const room = shore(x, z); this.casts++;
     const good = this.fish.some(f => f.state === 'hold' && !f.wary && Math.hypot(f.x - x, f.z - z) < 4); this.made.push({ neat: good ? Math.min(1, neat + .1) : neat * .75, end: 'none', ft: Math.round(d * 3.281), oz: 0, name: '' }); this.sure = !!this.day && owed(this.day, this.made, this.most - this.casts, 'lymington');
     if (room < -.5) { this.say('reeds', { x, z }); this.end(); return true; } [x, z] = push(x, z, .15); this.splash(x, z, force);
     this.lure = { cast: this.made.at(-1).neat, from: Math.hypot(x - YOU.x, z - YOU.z) || 1, x, z, y: .1, h: 0, speed: 0, action: 0, way: 0, last: this.t, pull: 0, pace: .5, advice: 'good', next: 'good', held: 0, told: 0, heeded: -9, pleased: 0, t: 0 }; this.beats = []; this.say('splash', { x, z }); return true;

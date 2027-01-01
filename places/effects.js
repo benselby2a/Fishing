@@ -1,6 +1,6 @@
 // swell: how high the water can stand over its level
 // What the main game has around a cast and a fight, for the places away from the Menai Strait: the jolt and buzz of a bite, the golden glow after a perfect cast, a fish showing at the top, and a beaten one drawn in to the net.
-import { GAME } from '../js/gametext.js';
+import { GAME } from '../js/gametext.js'; import { perfect, said } from '../js/cast.js';
 import { clamp, lerp, smooth, wrap } from '../js/strait.js'; import { swimsOff } from '../js/swimming.js';
 const LOST = { reeds: 'snagged', rocks: 'frayed' }, ROLL = 1.5, DEEP = .5;       // seconds a fish takes to come up, show its back and go down, and from how far under
 export function createEffects({ stage, sound, panel, perTurn, swell = 0 }) {
@@ -10,8 +10,8 @@ export function createEffects({ stage, sound, panel, perTurn, swell = 0 }) {
     reset() { kick = golden = 0; roll = net = null; }, jolt(v) { kick = v; }, bite() { kick = 1; buzz(60); },
     // F: the fight, if there is one
     step(dt, F, you) { if (F?.result && F.result !== 'netted') swimsOff(F.fish, you, dt); if (!F || F.result) net = null; kick *= Math.exp(-dt * 7); golden = Math.max(0, golden - dt / 8); },
-    // how the cast went; word: what it is beside, if anything. A perfect one gets the glow, and they do come sooner after it
-    cast(c, word) { golden = 0; if (c.off) return panel.say(...c.off, 3.4); if (c.neat <= .97) return panel.say(GAME.good, word); golden = 1; sound.play('click', .5); buzz(20); panel.say(GAME.perfect, GAME.perfectMore, 2.6); },
+    // how the cast went, once it is down: c as in js/cast.js, and what it is beside (word). neat: 0..1. A perfect one gets the glow, and they do come sooner after it
+    cast(c, neat) { golden = 0; panel.say(...said(c, neat, c.word)); if (perfect(c, neat)) { golden = 1; sound.play('click', .5); buzz(20); } },
     warm: v => Math.max(clamp(v), golden),
     // e: where one shows, and which. It rolls at the top, back out, and never leaves the water
     top(e) { roll = { f: e.fish, x: e.x, z: e.z, h: e.fish.h, t: 0, wet: false }; },

@@ -4,6 +4,7 @@
 // pace and turn away if it changes, bass want a twitch now and then.
 import { powerOf, suits } from './ratings.js'; import { come, did, easeOf, showing, warm } from './heed.js';
 import { AVERAGE, owed } from '../js/daily.js';
+import { REACH } from '../js/cast.js';
 import { clamp, mulberry, smooth, wrap } from '../js/strait.js';
 import { BED, MID, OFF, ROCKS, clearOf, rockOff, shore } from './martins.js';
 import { ReefFight } from './reeffight.js';
@@ -52,7 +53,7 @@ export class Reef {
   }
   // how the last cast went, as in js/daily.js
   mark(end, f) { const c = this.made.at(-1); if (c) { c.end = end; if (f) { c.oz = Math.round(f.w * 16); c.name = f.name || ''; } } }
-  use(id) { this.k = { ...LURE, ...LURES[id] }; this.power = powerOf('reef', id); this.near = this.fixed ?? this.k.notice * this.power.draw * suits('reef', id, this.time, this.sky); }
+  use(id) { this.reach = REACH.reef[id] ?? 38; this.k = { ...LURE, ...LURES[id] }; this.power = powerOf('reef', id); this.near = this.fixed ?? this.k.notice * this.power.draw * suits('reef', id, this.time, this.sky); }
   say(type, o = {}) { this.events.push({ type, ...o }); }
   get you() { return { x: this.boat.x + STAND.x, z: this.boat.z + STAND.z }; }
   // metres of water: a floor of thirteen or so that rolls, and the reefs standing up from it, pinnacles and tables, each with a spur of its own
@@ -68,7 +69,7 @@ export class Reef {
     const near = Math.min(...this.fish.map(f => f.state === 'hold' && !f.wary ? Math.hypot(f.x - l.x, f.z - l.z, f.y - l.y) : 99)); return Math.min(.6, .32 * l.action + .24 * (1 - smooth(2, this.near, near)) + .18 * l.pleased);
   }
   // up to three places to aim for: at the foot of the rocks, or a little past the reefs within reach, so that the sandeel comes back over them
-  spots(most = 38) {
+  spots(most = this.reach - 1) {
     const u = this.you; return this.reefs.map(q => { const dx = q.x - u.x, dz = q.z - u.z, d = Math.hypot(dx, dz), k = (d + 2.6) / d; return { x: u.x + dx * k, z: u.z + dz * k, r: 2.3, d: d + 2.6, a: Math.abs(Math.atan2(dx, -dz)), reef: q }; }).filter(s => s.d > 11 && s.d < most && s.a < .95).sort((a, b) => !!b.reef.rock - !!a.reef.rock || a.a - b.a).slice(0, 3);
   }
   // a: to your right is +. neat: how good the cast was, 0..1. On a daily challenge (day) it may be owed a bite, by the Menai Strait's own rule (js/daily.js)
