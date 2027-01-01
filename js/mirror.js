@@ -16,7 +16,7 @@ export function createMirror(renderer, scene) {
     out.matrix.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(eye.projectionMatrix).multiply(eye.matrixWorldInverse);
     plane.setFromNormalAndCoplanarPoint(to.set(0, 1, 0), pos.set(0, -.03, 0)).applyMatrix4(eye.matrixWorldInverse); clip.set(plane.normal.x, plane.normal.y, plane.normal.z, plane.constant);
     const P = eye.projectionMatrix.elements; q.set((Math.sign(clip.x) + P[8]) / P[0], (Math.sign(clip.y) + P[9]) / P[5], -1, (1 + P[10]) / P[14]); clip.multiplyScalar(2 / clip.dot(q));
-    P[2] = clip.x; P[6] = clip.y; P[10] = clip.z + 1; P[14] = clip.w; eye.projectionMatrixInverse.copy(eye.projectionMatrix).invert(); eye.layers.set(0);
+    P[2] = clip.x; P[6] = clip.y; P[10] = clip.z + 1; P[14] = clip.w; eye.projectionMatrixInverse.copy(eye.projectionMatrix).invert(); eye.layers.set(0); eye.layers.enable(2);
     const before = renderer.getRenderTarget(), alpha = renderer.getClearAlpha(), auto = renderer.autoClear, back = scene.background; renderer.getClearColor(col); scene.background = null;
     renderer.setClearColor(0, 0); renderer.autoClear = true; renderer.setRenderTarget(rt); renderer.render(scene, eye); renderer.setRenderTarget(before); renderer.setClearColor(col, alpha); renderer.autoClear = auto; scene.background = back;
   }

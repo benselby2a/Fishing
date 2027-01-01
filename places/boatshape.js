@@ -1,25 +1,33 @@
 // What a moored boat is put together from: a faired hull, decks, cabins with panes in them, covers, pipes and wires. Each is built where she lies, as fine as she is near:
-// you fish from one spot, so how big a pixel is on her is known (c.px, metres). Nothing is made thinner than that; wires are drawn a pixel wide and let the background through instead.
+// you fish from one spot, so how big a pixel is on her is known (c.px, metres). Nothing solid is made thinner than that; wires and masts are lines with soft edges, blended by how much of each pixel they cover (SOFTLINE), or they would flicker as you turn and she rocks.
 // Along a boat z runs forward from her middle, x across, y up from the water, all in metres
 import { PX } from './houses.js';
 import { clamp, lerp } from '../js/strait.js';
 
 // gathers triangles for many boats at once. Each corner also knows its boat (where she lies, which way, and how out of step she rocks) and what it is made of (shine, light, still, snow)
 export class Heap {
-  constructor() { this.p = []; this.n = []; this.c = []; this.b = []; this.k = []; this.i = []; }
+  constructor() { this.p = []; this.n = []; this.c = []; this.b = []; this.k = []; this.i = []; this.l = []; }
   get count() { return this.p.length / 3; }
   build(THREE) {
     const g = new THREE.BufferGeometry(), N = this.count, q = (T, a, by) => { const o = new T(a.length); for (let i = 0; i < a.length; i++) o[i] = Math.round(clamp(a[i], -1, 1) * by); return o; }, many = this.c.length / N;
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.p), 3)); g.setAttribute('normal', new THREE.BufferAttribute(q(Int8Array, this.n, 127), 4, true)); g.setAttribute('color', new THREE.BufferAttribute(q(Uint16Array, this.c, 65535), many, true));
+    if (this.l.length) g.setAttribute('aLine', new THREE.BufferAttribute(new Float32Array(this.l), 4));
     g.setAttribute('aBoat', new THREE.BufferAttribute(new Float32Array(this.b), 4)); g.setAttribute('aKind', new THREE.BufferAttribute(q(Uint8Array, this.k, 255), 4, true)); g.setIndex(new THREE.BufferAttribute(N > 65535 ? new Uint32Array(this.i) : new Uint16Array(this.i), 1)); return g;
   }
 }
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], unit = a => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
 export const mix = (a, b, t) => a.map((v, i) => lerp(v, b[i], t));
 
+// for what Craft.thin and Craft.spar make: a line as wide as it really is on the screen, and its edges spread over a pixel and a half. vLine: pixels from the middle, and half its width in them
+export const SOFTLINE = {
+  head: 'attribute vec4 aLine; uniform vec2 uHalf; varying vec2 vLine;',
+  vertex: `{ vec4 on = projectionMatrix * viewMatrix * vec4(transformed + aLine.xyz * .1, 1.); float w = max(gl_Position.w, .05); vec2 d = (on.xy / max(on.w, .05) - gl_Position.xy / w) * uHalf; d = length(d) < 1e-5 ? vec2(0., 1.) : normalize(d);
+    float r = abs(aLine.w) * projectionMatrix[1][1] / w * uHalf.y; if (r < .5) r = .5 * pow(r * 2., .75); float s = sign(aLine.w) * (r + .75); vLine = vec2(s, r); gl_Position.xy += vec2(-d.y, d.x) * s / uHalf * w; }`,
+  alpha: 'diffuseColor.a *= clamp((min(abs(vLine.x) + .75, vLine.y) - max(abs(vLine.x) - .75, -vLine.y)) / 1.5, 0., 1.);' };
+
 export class Craft {
-  constructor(solid, wire, [x, z, long, yaw], odd, r) {
-    Object.assign(this, { solid, wire, x, z, L: long, yaw, odd, r, D: Math.hypot(x, z), sin: Math.sin(yaw), cos: Math.cos(yaw), shine: .5, light: 0, snow: 1, still: 0 }); this.px = PX * Math.max(8, this.D - long * .3); this.off = .012 + .0007 * this.D;
+  constructor(solid, wire, [x, z, long, yaw], odd, r, below = solid) {       // below: what only the water sees
+    Object.assign(this, { solid, wire, below, x, z, L: long, yaw, odd, r, D: Math.hypot(x, z), sin: Math.sin(yaw), cos: Math.cos(yaw), shine: .5, light: 0, snow: 1, still: 0 }); this.px = PX * Math.max(8, this.D - long * .3); this.off = .012 + .0007 * this.D;
   }
   // how many steps to cut a length into, for the steps to be no finer than they need be
   steps(size, least, most) { return Math.round(clamp(size / (this.px * 5), least, most)); }
@@ -46,8 +54,14 @@ export class Craft {
       for (let s = 0; s <= n; s++) { const q = s / n * 6.28319, c = Math.cos(q), d = Math.sin(q), N = [a[0] * c + b[0] * d, a[1] * c + b[1] * d, a[2] * c + b[2] * d]; this.still = p[4] || 0; this.v([p[0] + N[0] * rad, p[1] + N[1] * rad, p[2] + N[2] * rad], N, col, heap); this.still = 0; }
       if (k) for (let s = 0; s < n; s++) { const i = base + (k - 1) * (n + 1) + s, j = i + n + 1; heap.i.push(i, i + 1, j, i + 1, j + 1, j); } });
   }
-  // a wire, rope or thin rail: true to size near by, and further off a pixel wide and as faint as it would look. Too faint to see, it is left out
-  thin(pts, rad, col, faint = .16) { const a = Math.min(1, (rad / (this.px * .5)) ** .75); if (a < faint) return; this.pipe(pts.map(p => [p[0], p[1], p[2], rad, p[3]]), [...col, a], 5, this.wire, this.px * .5); }
+  // a wire, rope or thin rail: two corners at each point of it, pushed apart on the screen (SOFTLINE). Too faint to see, it is left out
+  thin(pts, rad, col, faint = .16) { if (Math.min(1, (rad / (this.px * .5)) ** .75) < faint) return; this.spar(pts.map(p => [p[0], p[1], p[2], rad, p[3]]), col); }
+  // the same for a mast, through [x, y, z, radius, still], and a solid one for the water to reflect. lit: a flat line faces you, and would catch more of the light than something round
+  spar(pts, col, sides) {
+    const heap = this.wire, base = heap.count, lit = col.map(v => v * .58), eye = this.within(0, 0); if (sides) this.pipe(pts, col, sides, this.below);
+    pts.forEach((p, k) => { const t = unit(sub(pts[Math.min(k + 1, pts.length - 1)], pts[Math.max(k - 1, 0)])), e = [eye[0] - p[0], 2 - p[1], eye[1] - p[2]], d = dot(e, t), n = unit(e.map((v, i) => v - t[i] * d)), a = cross(t, n), w = [t[0] * this.cos + t[2] * this.sin, t[1], t[2] * this.cos - t[0] * this.sin];
+      for (const s of [-1, 1]) { this.still = p[4] || 0; this.v(p, unit(n.map((v, i) => v + .9 * s * a[i])), lit, heap); heap.l.push(...w, s * p[3]); this.still = 0; } if (k) { const i = base + k * 2; heap.i.push(i - 2, i - 1, i, i - 1, i + 1, i); } });
+  }
   // a block with its corners cut, narrowing as it rises. levels: { y, a: z at the back, f: z at the front, wa, wf: half its width there }, from the bottom up
   block(levels, col, { cut = .06, top = col, lid = true } = {}) {
     const ring = ({ y, a, f, wa, wf }) => { const c = Math.min(cut, wa * .5, wf * .5, (f - a) * .3); return [[wa - c, y, a], [wa, y, a + c], [wf, y, f - c], [wf - c, y, f], [-wf + c, y, f], [-wf, y, f - c], [-wa, y, a + c], [-wa + c, y, a]]; }, R = levels.map(ring), mid = (levels[0].a + levels[0].f) / 2;

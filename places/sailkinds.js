@@ -18,7 +18,7 @@ export function rails(c, u0, u1, { tall = .6, wires = 2, bow = 1, stern = 1, gap
 // mast, spreaders, boom with the sail stowed on it under a cover, the jib rolled on its stay, and the wires that hold it all up
 function rig(c, o) {
   const { u = .57, tall, foot, boom, spreaders, cover, wood, jib } = o, z = c.zAt(u), S = wood ? VARNISH : ALLOY, rad = .062 + .0016 * c.L, head = [0, tall, z - .12], tack = [0, c.h.sheer(1) + .12, c.h.stem(c.h.sheer(1)) - .10 + (o.sprit || 0)]; c.shine = .38; c.snow = .2;
-  const stick = (pts, col, sides) => c.px * .5 > Math.max(...pts.map(p => p[3])) ? c.thin(pts.map(p => p.slice(0, 3)), Math.max(...pts.map(p => p[3])), col) : c.pipe(pts, col, sides);        // far off it thins away like any wire
+  const stick = (pts, col, sides) => c.spar(pts, col, sides);
   stick([[0, foot, z, rad], [0, tall * .65, z - .04, rad * .95], [...head, rad * .62]], S, 9); const gy = foot + .78, end = z - boom;
   stick([[0, gy, z - .08, .05], [0, gy + .07, end, .045]], S, 7); c.shine = .85; c.snow = 1;
   // the cover: deepest at the mast, sagging a little between the sail's folds
