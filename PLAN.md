@@ -29,7 +29,7 @@ Chesil Beach is dropped. Its scenery (`places/chesilview.js`) is spare.
 |---|---|---|---|---|---|---|
 | 1 | Frozen lake, Finnish Lapland | Perch, Arctic char | Pick a hole, jig straight down | Three minutes, heaviest total | Yes, though the exact weeks need checking | Small |
 | 2 | Sound of Jura, off Oban | Flapper skate | Hold bottom in the tide, then prise a giant off it | One skate, same for all, fastest | Yes, from a boat in deep water | Medium |
-| 3 | River Test, Hampshire | Grayling | Read the current, drift a nymph through it | Six drifts, heaviest total | Yes: autumn and winter are its season | Large |
+| 3 | River Test, Hampshire | Brown trout | Let the river bring the fly down to a trout you can see | Three casts, as on the Menai | Out of season from November to March | Large |
 | 4 | English estate lake | Roach, rudd, perch, carp | Feed little and often, watch a float | Three minutes, heaviest total | Roach and perch yes; rudd and carp are slow | Medium |
 | 5 | Wreck off Plymouth | Pollack | Drop, wind up, stop the dive | Three drops, heaviest total | Yes, weather allowing | Medium |
 | 6 | Lofoten, Norway | Migrating cod (skrei) | Find the depth of a shoal on a sounder | Three drops, heaviest fish | From January to April | Small after 5 |
@@ -60,12 +60,32 @@ Stop after any one: each is finished before the next begins.
 - **Reuses:** Falmouth's boat, swell, brake, strength and fight. **New:** the hills, tide on the line, the skate.
 - **To respect:** the skate is protected and goes back, always. It is measured at the boat and let go, as the tuna is.
 
-### 3. River Test, Hampshire
-- **Playing:** sideways view of clear water, with fish you can see. Cast upstream, then keep the line just tight as the nymph comes down at the river's pace: too slack and you miss the bite, too tight and it skates. The bite is a stop in the line. Lift.
-- **Novice:** out-of-season trout and small grayling on a fair drift; trout go back and don't score. **Skilled:** reaches the big ones in the deep run, one lane further out.
-- **Scenery:** frosty water meadow, bare willows, thatched hut, weed waving under the surface.
-- **Reuses:** trees, frost, the Broads' banks. **New:** running water, a fly cast, a see-through river bed, grayling.
-- **Risk:** the river is the hardest water yet to make look right. I would show you a picture before building the fishing.
+### 3. River Test, Hampshire: brown trout
+Asked for by the user on 2027-01-02. A plan only: nothing is built, and the points marked **?** await the user's answer. It replaces the older grayling idea.
+
+- **What is new:** running water you can see into. The current brings the fly back to you, so you wind only to keep the line just tight. Everything else is as on the Menai: cast, reel, twitch, strike, lean, three casts, score by weight.
+- **Playing:** pick out a trout holding in the gravel between the weed. Cast upstream of it, so the fly comes down to it at the river's pace. Too slack and you feel nothing; too fast and the fly drags, which puts it off. A twitch as the fly reaches the fish lifts it, and that is when it takes. A cast on its head frightens that fish only, not the river.
+- **The fight:** trout run for the weed beds, which act as the Menai's rocks do. Downstream they have the current behind them. Same gauge, leaning and safe winding speeds as elsewhere; about as long as a bass.
+- **Novice:** 1 to 2 lb fish from the near run on a fair drift. **Skilled:** the big one under the far bank or the bridge, one narrow lane further out.
+- **Flies (?):** Pheasant Tail Nymph (the daily one: good at everything), Freshwater Shrimp (sinks fast, for deep water), Mayfly Nymph (big: fewer takes, larger fish). All sink, so the depth chart works as it does elsewhere.
+- **Swims (?):**
+  - *The Mayfly* (`mayfly`, the default): the pub's terrace, just below the A3057 bridge, looking upstream. The river splits in two at the pub. Trout lie in the shade of the bridge and along the crease where the water divides.
+  - *The Old Railway Bridge* (`railbridge`): the wooden footpath bridge about 230 m upstream, on the line of the old Andover railway. Side streams meet just above it, making a deeper pool. Open meadow and alder wood.
+  - *The Bunny* (`bunny`): the small road bridge on the lane of that name, about 290 m south-east of the Peat Spade in Longstock. The Eel Pot Hut, the eel traps and their footbridge are about 30 m upstream, in full view. Narrow and quick above the bridge, wide and slow below.
+- **Scenery:** hoar frost on the meadows, bare willows and alders, mist on the water at dawn (the Test stays warmer than the air), smoke from the pub's chimney and lights along its terrace, swans, a kingfisher, a heron. River sounds of its own, with no gulls.
+- **Season:** brown trout are closed on the Test from 1 November to 2 April (from a search of the gov.uk byelaws, whose page could not be opened from here: check it). So the game is out of season at Christmas (?).
+- **Legends (?):** theme chosen by the user. The names are of real people, so they stay out of this public file until approved.
+- **Daily challenge (?):** hidden (`soon`) until approved, then in the rotation.
+- **Reuses:** the whole of `swimplay.js`, the depth chart, line, fight, mat and cards; `current()` in `harbour.js` and the boil in `outlet.js`; the Broads' banks; the Menai's trees. **New:** a `river.js` of rules (flow, lanes, weed, who sees the cast), a clear river bed with weed that waves, the trout, three sets of scenery, the flies.
+- **Maps:** OpenStreetMap has the channels, bridges, hut and buildings at both ends. It has no depths and no pictures, so the pub, the bridges and the hut need photographs.
+
+Steps, each finished before the next:
+1. One still picture of *The Mayfly*, upright and sideways, for the user's approval. The water is the risk: if it does not look like a chalk stream, stop there.
+2. The rules in Node: the flow, the drift, the weed, the fight. Checked against the Menai for hooking (90, 50 and 25 days in 100) and for Hold and one turn a second being safe on the biggest fish.
+3. The trout, the flies and the legends, with their museum pictures.
+4. The Mayfly played through; the user tries it from a private address.
+5. The other two swims, side by side, once the first is approved.
+6. Shimmer, speed and every check in "What every location needs"; then the menu, the boards (client and server) and the daily rotation.
 
 ### 4. English estate lake
 - **Playing:** a float beside the lily stems. Throw in a little bait, in the same spot, at a steady beat: too much feeds them full, too little loses them. Watch the float, as each fish moves it differently, and strike when it goes. Later, bubbles mean a carp.
