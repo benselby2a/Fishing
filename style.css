@@ -63,7 +63,7 @@ kbd { display: none; font: 600 12.5px/1 ui-monospace, Menlo, monospace; opacity:
 .reel .knurl { fill: none; stroke: rgba(238,243,244,.42); stroke-width: 4.5; stroke-dasharray: 1.3 2.4; } .reel .ticks { stroke: rgba(238,243,244,.6); stroke-width: 1.5; }
 .reel .track { fill: none; stroke: rgba(4,14,20,.24); stroke-width: 34; } .reel .lip { fill: none; stroke: rgba(238,243,244,.2); stroke-width: 1; } .reel .ports { fill: rgba(4,14,20,.5); stroke: rgba(238,243,244,.24); stroke-width: 1; }
 .reel .grain { fill: none; stroke: #7d5530; stroke-width: 1.1; stroke-linecap: round; opacity: .5; } .reel .hub { stroke: var(--warm); stroke-width: 2; } [data-mode=strike] .reel .hub { stroke: #9fb0b5; } .reel .glow { fill: none; stroke: var(--warm); stroke-width: 3; opacity: 0; transition: opacity .1s; } .reel.held .glow { opacity: 1; }
-.reel span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 14.5px; font-weight: 700; text-shadow: 0 1px 2px rgba(4,14,20,.7); } .reel kbd { position: absolute; top: calc(50% + 34px); left: 0; right: 0; display: none; }
+.reel span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 14.5px; font-weight: 700; text-shadow: 0 1px 2px rgba(4,14,20,.7); } .reel kbd { position: absolute; top: calc(50% + 34px); left: 0; right: 0; }
 
 /* readouts, in the middle at the bottom */
 .middle { position: absolute; left: 0; right: 0; bottom: calc(var(--b) + 196px); display: flex; flex-direction: column; align-items: center; gap: 10px; }

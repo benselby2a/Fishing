@@ -1,6 +1,6 @@
 // A hooked bass: the rod is a spring, the clutch slips, the fish pulls. No three.js here.
 // Also `glide`, which moves anything in the water without letting it ashore, on to a rock or into the pier.
-import { shore, depth, cover, current, clamp, smooth, wrap, ROCKS, PIERS } from './strait.js'; import { HALF, HARD, STEADY, effort, heeding, holds, loosen, needle, pushing, sideways, slips, squeeze, steadied, swayed, tires, throwing, widened } from './reel.js'; import { swum } from './swimming.js';
+import { shore, depth, cover, current, clamp, smooth, wrap, ROCKS, PIERS } from './strait.js'; import { HALF, HARD, STEADY, WIND, effort, heeding, holds, loosen, needle, pushing, sideways, slips, strips, squeeze, steadied, swayed, tires, throwing, widened } from './reel.js'; import { swum } from './swimming.js';
 
 // slide o by (dx, dz), keeping `gap` metres from rocks that show and the pier, and `bank` from the shore. True if something was in the way
 export function glide(o, dx, dz, gap, bank = .5) {
@@ -144,7 +144,7 @@ export class Fight {
     const cap = Math.min(1, 3.4 / (Math.hypot(ax, az) || 1)), k = Math.min(1, dt * 6 / (1 + f.w * .08));
     this.vx += (ax * cap - this.vx) * k; this.vz += (az * cap - this.vz) * k;
     const ox = f.x, oz = f.z, bumped = glide(f, this.vx * dt, this.vz * dt, .15, .4);
-    { const d1 = Math.hypot(f.x - this.from.x, f.z - this.from.z), most = holds(d, wind, this.stamina, dt, R.land * .8, this.heed); if (d1 > most) glide(f, (this.from.x - f.x) * (1 - most / d1), (this.from.z - f.z) * (1 - most / d1), .15, .4); }        // wound, it only ever comes in
+    { const d1 = Math.hypot(f.x - this.from.x, f.z - this.from.z), takes = this.takes = this.gentle || this.snagged || d < R.land + 1.5 ? 0 : strips('bass', f.w, this.mood === 'run', this.stamina, this.heed), most = takes ? d + takes * dt : holds(d, wind, this.stamina, dt, R.land * .8, this.heed); if (takes) { this.giving = true; this.line = Math.max(this.line, d - R.clutch / R.stiff); } if (d1 > most || takes && wind > WIND && d1 < most) glide(f, (this.from.x - f.x) * (1 - most / d1), (this.from.z - f.z) * (1 - most / d1), .15, .4); }        // wound, it only comes in, unless it is big and running hard
     swum(f, ox, f.y, oz, dt, (x, z) => clear(x, z, .1, .3)); if (bumped) { this.vx = (f.x - ox) / dt; this.vz = (f.z - oz) / dt; }
     f.speed = Math.hypot(this.vx, this.vz);
     const face = this.stamina < .15 && this.tension > .5 ? Math.atan2(-uz, -ux) : this.want;

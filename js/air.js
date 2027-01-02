@@ -91,10 +91,11 @@ export function dress(mat, o = {}) {
 
 // for leaves, twigs and reeds cut out of a picture w by h. Far off, a twig is thinner than a dot of the screen: it fades by how much of the dot it covers. Cut to a hard edge it would
 // flick in and out as you turn, and again in the water. Call it last, on anything with alphaToCoverage that is seen from afar
-export function feathered(m, w, h) {
+// full: GLSL for where not to sharpen the edge again at all, for a picture already softened
+export function feathered(m, w, h, full = '') {
   const was = m.onBeforeCompile, key = m.customProgramCacheKey;
-  m.onBeforeCompile = (s, r) => { was.call(m, s, r); s.fragmentShader = s.fragmentShader.replace('#include <alphatest_fragment>', `{ vec2 fx = dFdx(vMapUv) * vec2(${w}., ${h}.), fy = dFdy(vMapUv) * vec2(${w}., ${h}.); float fade = smoothstep(-.2, 1.1, .5 * log2(max(dot(fx, fx), dot(fy, fy)) + 1e-6)), lo = mix(.4, .06, fade), hi = max(lo + fwidth(diffuseColor.a), mix(.4, .85, fade)); diffuseColor.a = smoothstep(lo, hi, diffuseColor.a); if (diffuseColor.a <= 0.) discard; }`); };
-  m.customProgramCacheKey = () => key.call(m) + 'feathered'; return m;
+  m.onBeforeCompile = (s, r) => { was.call(m, s, r); s.fragmentShader = s.fragmentShader.replace('#include <alphatest_fragment>', `{ vec2 fx = dFdx(vMapUv) * vec2(${w}., ${h}.), fy = dFdy(vMapUv) * vec2(${w}., ${h}.); float fade = smoothstep(-.2, 1.1, .5 * log2(max(dot(fx, fx), dot(fy, fy)) + 1e-6)), lo = mix(.4, .06, fade), hi = max(lo + fwidth(diffuseColor.a), mix(.4, .85, fade)); diffuseColor.a = ${full ? `${full} ? clamp(diffuseColor.a, 0., 1.) : ` : ''}smoothstep(lo, hi, diffuseColor.a); if (diffuseColor.a <= 0.) discard; }`); };
+  m.customProgramCacheKey = () => key.call(m) + 'feathered' + full; return m;
 }
 
 // collects shapes into one mesh

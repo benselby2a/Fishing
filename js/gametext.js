@@ -23,7 +23,7 @@ export const GAME = {
   miss: 'Missed it', missMore: 'Keep winding. It may come again.', run: 'It\u2019s running', dive: 'One more dive',
   making: 'It\u2019s in the snags',
   ease: 'Thrashing: wind slower', leanOut: 'Snagged: lean the rod to pull it clear', slackLine: 'Too slack: keep winding', tooHard: 'Too tight: wind slower', steady: 'Slow and steady: it\u2019s tiring',
-  leanLeft: 'Going right: lean left', leanRight: 'Going left: lean right', letRun: 'Running: wind slower', stop: 'Running: wind slower', windNow: 'Keep winding slowly',
+  leanLeft: 'Going right: lean left', leanRight: 'Going left: lean right', letRun: 'Running: wind slower', stop: 'Running: wind slower', windNow: 'Keep winding slowly', taking: 'It’s taking line: keep winding',
   lost: { pulled: ['The hook pulled out', 'When it runs one way, lean the other. Big ones need it.'], frayed: ['The line\u2019s cut', 'Frayed on the rocks. Lean the fish away from them, and wind slowly.'], snapped: ['The line\u2019s gone', 'Too much pressure on a running fish.'], tore: ['The hook tore out', 'You wound against it. When yellow and red slide left, wind slowly.'], slack: ['It slipped the hook', 'You wound too slowly, and the line went slack. Keep the needle out of the grey.'], threw: ['It threw the hook', 'Lean when you’re told, and wind slowly when it thrashes.'], snagged: ['Lost in the snags', 'Lean the rod early to turn it.'] },
   goodSpot: 'good spot',
   // where the biggest one within reach is lying

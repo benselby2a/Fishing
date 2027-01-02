@@ -1,5 +1,5 @@
 // node tests/reef.test.mjs : the rules of St Martin's Point, Guernsey (places/reef.js), as broads.test.mjs
-import assert from 'node:assert/strict';
+import { HAUL } from '../js/reel.js'; import assert from 'node:assert/strict';
 import { mulberry } from '../js/strait.js';
 import { Reef, TIP as TIP_ } from '../places/reef.js';
 const N = +process.env.N || 60, DT = .05, mean = a => a.reduce((x, y) => x + y, 0) / (a.length || 1), show = process.env.SHOW, say = (...a) => show && console.log(a.map(x => JSON.stringify(x, (k, v) => typeof v === 'number' ? +v.toFixed(2) : v)).join(' '));
@@ -11,7 +11,7 @@ function reef(seed, good, opts) {
     else if (g.fight) { const F = g.fight; if (F.result) { g.why.push(F.result); g.finish(); continue; } if (F.canNet) F.net(); else { if (F.at !== F.mood) { F.at = F.mood; F.re = good ? .3 + .2 * rnd() : .6 + 1.1 * rnd(); } const run = F.mood !== 'rest' && F.since > F.re; lean = run && F.side ? -Math.sign(F.right) * (good ? 1 : .6) : 0; wind = run ? .8 : good ? .86 : 1.05; } }
     else if (g.bite) { if (g.bite.t > (good ? .35 : .55) + rnd() * .4) g.strike(); }
     else { const l = g.lure; if (l.advice !== seen) { if ((since += DT) > (good ? .25 : .7)) { seen = l.advice; since = 0; } } else since = 0; if (i % 14 === 0) wob = (rnd() - .5) * (good ? .15 : .7); wind = { sink: 0, faster: 1.3, slower: .75, stuck: 1.45 }[seen] ?? 1.05; if (wind) wind = Math.max(0, wind + wob); if (seen === 'twitch' && g.t - l.last > (good ? 1 : .5) && rnd() < (good ? .3 : .06) || !good && rnd() < .004) twitch = 1; }
-    g.update(DT, { wind, twitch, lean });
+    g.update(DT, { wind: g.fight ? wind * HAUL.pollack : wind, twitch, lean });
   }
   assert(g.over, 'the casts run out'); assert(g.caught.every(f => f.w > 2 && f.w < 25)); return g;
 }

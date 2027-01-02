@@ -1,5 +1,5 @@
 // A hooked pike, on a short line: it bolts for the reeds, and thrashes at the top. And a hooked mullet, which bolts for the moorings (harbour.js). No three.js.
-import { clamp, smooth, wrap } from '../js/strait.js'; import { WIND, STEADY, effort, heeding, loosen, needle, pushing, sideways, slips, spent, squeeze, steadied, swayed, tires, throwing, wears, widened } from '../js/reel.js';
+import { clamp, smooth, wrap } from '../js/strait.js'; import { WIND, STEADY, effort, heeding, loosen, needle, pushing, sideways, slips, strips, spent, squeeze, steadied, swayed, tires, throwing, wears, widened } from '../js/reel.js';
 import { swum } from '../js/swimming.js'; import * as BROADS from './broads.js';
 
 export const PIKE = { limit: 24, clutch: 13, slip: .4, stiff: 9, react: .6, net: 2.6, tired: .16, reeds: 4 };       // lb, metres and seconds
@@ -34,7 +34,7 @@ export class PikeFight {
   }
   // the way to the most open water
   open() { const f = this.fish, { shore } = this.water; let best = 0, most = -99; for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, s = shore(f.x + Math.cos(a) * 3, f.z + Math.sin(a) * 3); if (s > most) { most = s; best = a; } } return best; }
-  update(dt, wind = 0) { for (let n = Math.ceil(dt / .02), i = 0; i < n && !this.result; i++) this.step(dt / n, clamp(wind, 0, 1.5)); }
+  update(dt, wind = 0) { for (let n = Math.ceil(dt / .02), i = 0; i < n && !this.result; i++) this.step(dt / n, clamp(wind, 0, 2)); }
   step(dt, wind) {
     const f = this.fish, r = this.rand, P = PIKE, p = this.from, { YOU, depth, push, shore } = this.water, { x: x0, y: y0, z: z0 } = f; this.t += dt; this.since += dt; this.effort = effort(this.effort, wind, STEADY.pike, dt); this.push = pushing(this.effort); this.loose = loosen(this.loose, this.effort, dt); this.steady = steadied(this.steady, this.effort, dt);
     if ((this.left -= dt) < 0) this.pick(this.mood !== 'sulk' ? 'sulk' : this.stamina < .1 ? 'sulk' : r() < .27 ? 'thrash' : 'run');
@@ -46,8 +46,9 @@ export class PikeFight {
     const tight = clamp(this.tension / 5), across = this.lean * tight * 7, drag = 5.5 + this.heft * .12;          // lean 1 is to your right
     let ax = (Math.cos(this.want) * go - ux * this.tension - uz * across) / drag, az = (Math.sin(this.want) * go - uz * this.tension + ux * across) / drag;
     const cap = Math.min(1, 3.2 / (Math.hypot(ax, az) || 1)), k = Math.min(1, dt * 5); this.vx += (ax * cap - this.vx) * k; this.vz += (az * cap - this.vz) * k; f.x += this.vx * dt; f.z += this.vz * dt;
+    const takes = this.takes = this.gentle || bolt || d < P.net + 1.5 || d > this.far + 5 || shore(f.x, f.z) < 2.5 ? 0 : strips('pike', this.heft, this.mood === 'run', this.stamina, this.heed); if (takes) { this.giving = true; this.line = Math.max(this.line, d - P.clutch / P.stiff); }
     { const d1 = this.dist || .01, over = d - this.keeps, tired = this.stamina <= P.tired, least = tired ? .45 : over > .5 ? .12 + .33 * (1 - this.stamina) : HOLD.slow, most = tired ? 9 : Math.max(HOLD.slow, over * HOLD.quick);
-      const to = Math.max(d - most * dt, wind < WIND || bolt ? d1 : Math.min(d1, Math.max(P.net * .8, d - Math.min(1.2, wind) * least * dt))); if (to !== d1) { f.x = p.x + (f.x - p.x) * to / d1; f.z = p.z + (f.z - p.z) * to / d1; } }       // wound, it only ever comes in, but for that first bolt
+      const to = takes && wind >= WIND ? d + takes * dt : Math.max(d - most * dt, wind < WIND || bolt ? d1 : Math.min(d1, Math.max(P.net * .8, d - Math.min(1.2, wind) * least * dt))); if (to !== d1) { f.x = p.x + (f.x - p.x) * to / d1; f.z = p.z + (f.z - p.z) * to / d1; } }       // wound, it only comes in, but for that first bolt, and when a big one runs hard
     [f.x, f.z] = push(f.x, f.z, this.water.inside ?? -1.2); f.z = Math.max(f.z, YOU.z - 1.2);
     f.speed = Math.hypot(this.vx, this.vz); const face = this.stamina < .15 ? Math.atan2(-uz, -ux) : this.want; f.turn = wrap(face - f.h); f.h = wrap(f.h + clamp(f.turn, -4 * dt, 4 * dt)); f.y += ((this.mood === 'thrash' ? .02 : clamp(.35 + this.stamina * .9, .1, Math.max(.15, depth(f.x, f.z) - .1))) - f.y) * Math.min(1, dt * 3); swum(f, x0, y0, z0, dt);
     // leaning the way it is not going turns it, and tires it

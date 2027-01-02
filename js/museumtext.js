@@ -7,7 +7,7 @@ export const MUSEUM = {
   about: lb => `About ${lb} lb`, years: n => `About ${n} years`,
   seen: (swims, times, skies) => `${swims.join(' or ')}, ${times.map(t => ({ dawn: 'at dawn', midday: 'at midday', evening: 'in the evening' }[t])).join(' or ')}, best ${skies.map(s => ({ fair: 'when it’s fair', still: 'in a flat calm', mist: 'in mist', rain: 'in rain', snow: 'in falling snow', grey: 'under cloud', windy: 'in a stiff breeze' }[s])).join(' or ')}`,
   landed: n => n === 1 ? 'Landed by you, once' : n === 2 ? 'Landed by you, twice' : `Landed by you, ${n} times`, notYet: 'Still at large',
-  broads: 'The Norfolk Broads', broadsMore: 'Eight pike, named by somebody who’d been reading. None has ever taken a lure except at the angler’s feet.',
+  broads: 'The Norfolk Broads', broadsMore: 'Eight pike, named by somebody who’d been reading. Some take a lure well out. The rest follow it all the way in, and wait to be asked nicely.',
   pikeHaunts: { reeds: 'Along the reeds', posts: 'By the old posts', island: 'Round the island', lilies: 'Under the lilies' }, beats: { slow: 'A slow figure of eight', steady: 'A steady figure of eight', quick: 'A quick figure of eight' },
   guernsey: 'St Martin’s Point', guernseyMore: 'Seven pollack, thought to have come over from Peckham in a van. No questions were asked.',
   reefHaunts: { foot: 'The foot of a reef', top: 'The top of a reef' }, paces: { slow: 'A slow, even wind', steady: 'A steady wind', quick: 'A quick wind' },

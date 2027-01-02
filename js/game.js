@@ -1,6 +1,6 @@
 // One turn after another: aim, cast, wind, strike, fight, land, look at it, put it back.
 import { SPOTS, LEDGE_Y, EYE, clamp, lerp, wrap, cover, landing, shore, mulberry } from './strait.js';
-import { ageOf } from './museum.js'; import { coaching } from './reel.js';
+import { ageOf } from './museum.js'; import { PER_TURN as REEL, coaching } from './reel.js';
 import { leaveFor } from './veil.js'; import { goodDepth, FAMOUS, HOME_AT, Water, LURES } from './bass.js';
 import { load, store, record, gotAway } from './save.js';
 import { LEAP, RIG } from './fight.js';
@@ -17,7 +17,7 @@ import { createTwitch } from './eye.js'; import { fishBy, outBy } from './swimmi
 import { createTutorial, SPOT, LURE } from './tutorial.js';
 
 const REACH = FAR.menai;
-const PER_TURN = .62;                    // metres of line for one turn of the handle
+const PER_TURN = REEL.bass;                    // metres of line for one turn of the handle
 
 export function createGame({ view, input, ui, sound, scenery, board, photo, depths, settings, flipSound }) {
   const log = load(), rand = mulberry(Date.now() | 0);

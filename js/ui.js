@@ -61,7 +61,7 @@ export function createUI(root) {
     <div class="arrows" data-part="arrows" role="group" aria-label="${T.aimGroup}">
       ${['up', 'left', 'right', 'down'].map(d => `<button data-ctl="${d}" class="go-${d}" aria-label="${L[d]}">${ICONS[d]}</button>`).join('')}</div>
     <button class="round strike" data-part="strike" data-ctl="strike">${HOOK}<span>${T.strike}</span><kbd>${K.strike}</kbd></button>
-    <div class="twitches" data-part="twitch" role="group" aria-label="${T.twitch}">${['left', 'right'].map(d => `<button class="round twitch to-${d}" data-ctl="twitch-${d}" aria-label="${T.twitchTo[d]}">${ICONS[d]}<span>${T.twitch}</span></button>`).join('')}</div>
+    <div class="twitches" data-part="twitch" role="group" aria-label="${T.twitch}">${['left', 'right'].map(d => `<button class="round twitch to-${d}" data-ctl="twitch-${d}" aria-label="${T.twitchTo[d]}">${ICONS[d]}<span>${T.twitch}</span><kbd>${K.twitch[d]}</kbd></button>`).join('')}</div>
     <div class="leans" data-part="leans">${['left', 'right'].map(d => `<button class="round leanto lean-${d}" data-ctl="lean-${d}" aria-label="${T.leanTo[d]}"><i>${ICONS[d].repeat(3)}</i><span>${T.leanTo[d]}</span><em class="level" aria-hidden="true"><u></u></em><kbd>${K.lean[d]}</kbd></button>`).join('')}</div>
   </div>
   <div class="right">
@@ -120,8 +120,8 @@ export function createUI(root) {
   const idOf = v => v && typeof v === 'object' ? v.id : v;
 
   function showHelp() {      // ui.guide: { kind, spots, safety }, away from the Menai Strait
-    const G = ui.guide, keys = byKeys(), list = keys ? T.helpKeys : T.helpTouch;
-    open('help', T.help, `<dl>${list.map(([a, b]) => `<dt>${a}</dt><dd>${G ? b.replace('a bass', 'a ' + G.kind) : b}</dd>`).join('')}</dl>${mode === 'aim' && !G ? `<button class="how" data-teach-me>${T.teach.again}</button>` : ''}<p>${G?.spots || T.helpSpots}</p><div class="safety"><h3>${T.helpReal}</h3><p>${G?.safety || T.safety}</p></div>`, { wide: true });
+    const G = ui.guide, keys = byKeys(), list = keys ? T.helpKeys : T.helpTouch, vary = (b, v) => v ? b.replace('Vary it: pause, then twitch', v + ' You can twitch').replace('Vary it, and pause.', v) : b;      // vary: what to do instead, where the fish like it even
+    open('help', T.help, `<dl>${list.map(([a, b]) => `<dt>${a}</dt><dd>${G ? vary(b.replace('a bass', 'a ' + G.kind), G.vary) : b}</dd>`).join('')}</dl>${mode === 'aim' && !G ? `<button class="how" data-teach-me>${T.teach.again}</button>` : ''}<p>${G?.spots || T.helpSpots}</p><div class="safety"><h3>${T.helpReal}</h3><p>${G?.safety || T.safety}</p></div>`, { wide: true });
   }
   root.addEventListener('click', e => {
     if (e.target.closest('[data-help]') && !ui.advice?.()) showHelp();      // while fishing, the tips come first, with a way on to the rest

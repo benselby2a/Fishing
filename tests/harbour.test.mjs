@@ -1,5 +1,5 @@
 // node tests/harbour.test.mjs : the rules of Lymington harbour (places/harbour.js), as broads.test.mjs. SHOW=1 prints the figures
-import assert from 'node:assert/strict';
+import { HAUL } from '../js/reel.js'; import assert from 'node:assert/strict';
 import { Harbour, YOU, cover, depth, goodDepth, lies, push, shore } from '../places/harbour.js';
 import { SWIM, local, setSwim } from '../places/lymington.js'; import { MULLETS } from '../places/mulletlegends.js'; import { whoIs } from '../js/about.js';
 const N = +process.env.N || 36, DT = .05, mean = a => a.reduce((x, y) => x + y, 0) / (a.length || 1), show = process.env.SHOW, say = (...a) => show && console.log(a.map(x => JSON.stringify(x, (k, v) => typeof v === 'number' ? +v.toFixed(2) : v)).join(' '));
@@ -11,7 +11,7 @@ function trip(seed, good, opts, heed = true) {
     else if (g.fight) { const F = g.fight; if (F.result) { (g.took ||= []).push(F.t); (g.why ||= []).push(F.result); g.finish(); continue; } if (F.canNet) F.net(); else { if (F.at !== F.mood) { F.at = F.mood; F.re = good ? .3 + .2 * rnd() : .6 + 1.1 * rnd(); } F.turned(); lean = F.mood === 'run' && good && F.since > .35 ? -Math.sign(F.right) : F.mood === 'run' && F.since > .9 ? -Math.sign(F.right) * .6 : 0; wind = F.mood === 'run' || F.mood === 'thrash' ? (F.since < F.re ? 1 : .36) : F.tension > 15 ? .36 : 1; } }
     else if (g.bite) { if (g.bite.t > (good ? .35 : .55) + rnd() * .4) g.strike(); }
     else { const a = heed ? g.lure?.advice : ''; wind = a === 'faster' ? .95 : a === 'slower' ? .45 : .68; next -= DT; if (heed && (a === 'left' || a === 'right' || good && g.t - (g.lure?.last || 0) > 2.6) && next < 0) { way = -way; twitch = way; next = good ? .5 : 1.5; } }
-    g.update(DT, { wind, twitch, lean });
+    g.update(DT, { wind: g.fight ? wind * HAUL.pike : wind, twitch, lean });
   }
   assert(g.over, 'the casts run out'); g.log = log; return g;
 }

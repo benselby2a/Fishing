@@ -5,7 +5,7 @@
 //   ahead: 1 if you face +z, -1 if -z, turn: what to add to a yaw in the world for one on the boat, up: how high marks and the line's end lie, for a swell, seen: metres down a fish can be seen,
 //   spots(g), fresh: seconds before they are looked for again, track(g, spots), over(p): { bad: what is in the way, for GAME.blocked, text }, best(g, bed), depth(g, x, z), tell(g, advice, turning): words for the interest panel, from(F): the side to lean to,
 //   home: metres from you at which a lure is lifted out, coach(F, landing), shakes(F), aboard(g, you, from, stage, t), model(f): a fish's length, on: { event(e, tools) }, sight({ scene, stage, sound }): what else is to be seen, with update(g, dt, t, fish) and reset() }
-import { HOT, coaching } from '../js/reel.js'; import * as THREE from '../lib/three.module.min.js';
+import { HAUL, HOT, PER_TURN, coaching } from '../js/reel.js'; import * as THREE from '../lib/three.module.min.js';
 import { createLure } from '../js/lures.js';
 import { clamp, lerp, smooth } from '../js/strait.js';
 import { T } from '../js/text.js';
@@ -17,7 +17,7 @@ import { createDepthChart } from '../js/depthchart.js';
 import { createFish } from './fishes.js'; import { lineTo } from '../js/lip.js';
 import { createEnd, createSwimmer, fishBy, outBy, shownAt, tugOf } from '../js/swimming.js';
 // a fish with a name is only ever 'a big one' until it is in the net, and so is any other over BIG lb, so that the clue doesn't give it away
-const NONE = { from: 0, lead: .4 }, KIT = { PER_TURN: .62, haul: 1.25, ahead: 1, turn: 0, up: .06, seen: 9, fresh: Infinity, net: 1.1, lure: 1.7, on: {}, home: 0 };
+const NONE = { from: 0, lead: .4 }, KIT = { PER_TURN: PER_TURN.pike, haul: HAUL.pike, ahead: 1, turn: 0, up: .06, seen: 9, fresh: Infinity, net: 1.1, lure: 1.7, on: {}, home: 0 };
 export const playWith = kit => function play({ stage, scene, camera, panel, sound, tackle, time, gotAway, eye }) {
   const K = { ...KIT, ...kit }, { W, R } = K, { DECK, EYE, TIP, YOU } = R, EIGHT = K.EIGHT || NONE, TOP = K.up > .1 ? .27 : .02, sight = K.sight?.({ scene, stage, sound }), { ui } = panel, HOME = K.ahead > 0 ? Math.PI : 0;
   const you = { x: YOU.x, z: YOU.z }, from = { x: YOU.x, z: YOU.z + TIP * K.ahead }, aiming = createAim({ scene, camera, panel, sound, you, y: K.up, ahead: K.ahead }), fx = createEffects({ stage, sound, panel, perTurn: K.PER_TURN, swell: K.up > .1 ? .2 : undefined });

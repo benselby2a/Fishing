@@ -1,5 +1,5 @@
 // node tests/broads.test.mjs : the rules of the Norfolk Broads (places/broads.js). Somebody new does all right; somebody good does better; the day's chances are as on the Menai Strait. SHOW=1 prints the figures
-import assert from 'node:assert/strict';
+import { HAUL } from '../js/reel.js'; import assert from 'node:assert/strict';
 import { Broads, EIGHT, depth as depthB, goodDepth, goodSpots, YOU as B, TIP, CASTS, SWIM, lies, setSwim, shore } from '../places/broads.js';
 import { mulberry } from '../js/strait.js'; import { BEATS } from '../places/pikelegends.js';
 const N = +process.env.N || 60, DT = .05, mean = a => a.reduce((x, y) => x + y, 0) / (a.length || 1), show = process.env.SHOW, say = (...a) => show && console.log(a.map(x => JSON.stringify(x, (k, v) => typeof v === 'number' ? +v.toFixed(2) : v)).join(' '));
@@ -13,7 +13,7 @@ function broads(seed, good, opts) {
     else if (g.bite) { if (g.bite.t > (good ? .35 : .55) + rnd() * .4) g.strike(); }
     else if (g.eight) { const e = g.eight, at = good ? (e.best[0] + e.best[1]) / 2 + (rnd() - .5) * .16 : .85 + (rnd() - .5) * 1.1; if (!sees) sees = at; if (!e.side || e.run > sees) { twitch = e.side ? -e.side : 1; sees = 0; if (!good && rnd() < .1) twitch = -twitch; } }
     else { { const l = g.lure, a = l?.advice; wind = good ? a === 'faster' ? .95 : a === 'slower' ? .4 : l && l.y > depthB(l.x, l.z) * .42 ? .75 : .5 : a === 'faster' ? .85 : a === 'slower' ? .5 : .6; } next -= DT; if (next < 0) { way = -way; twitch = good || rnd() < .6 ? way : 1; next = good ? .85 : .6 + rnd() * 1.6; } }
-    g.update(DT, { wind, twitch, lean });
+    g.update(DT, { wind: g.fight ? wind * HAUL.pike : wind, twitch, lean });
   }
   assert(g.over, 'the casts run out'); g.log = log; return g;
 }

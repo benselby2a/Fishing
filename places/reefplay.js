@@ -1,6 +1,6 @@
 // Playing St Martin's Point: what is the reef's own, for swimplay.js. You stand at the rail of the boat, facing the lighthouse.
 import * as THREE from '../lib/three.module.min.js';
-import { coaching } from '../js/reel.js';
+import { HAUL, PER_TURN, coaching } from '../js/reel.js';
 import { GAME } from '../js/gametext.js';
 import { rockOff } from './martins.js'; import { strays } from './martinsland.js';
 import { createBirds } from './birds.js';
@@ -19,7 +19,7 @@ function sight({ scene }) {
   } };
 }
 // a bigger reel than on the Menai, for deeper water
-export const playReef = playWith({ R: { DECK, EYE, TIP, YOU, lengthOf, weightText, shore: (x, z) => Math.min(off(x, z), boat - z - .8) }, W, kind: 'pollack', first: 'soft', BIG: 10, place: 'reef', PER_TURN: .95, lure: 1.5, deep: true, haul: 1.35, limit: LINE.limit, home: HOME + TIP, net: 1.35, ahead: -1, turn: YOU.yaw, up: .3, seen: 4, sight,
+export const playReef = playWith({ R: { DECK, EYE, TIP, YOU, lengthOf, weightText, shore: (x, z) => Math.min(off(x, z), boat - z - .8) }, W, kind: 'pollack', first: 'soft', BIG: 10, place: 'reef', PER_TURN: PER_TURN.pollack, lure: 1.5, deep: true, haul: HAUL.pollack, limit: LINE.limit, home: HOME + TIP, net: 1.35, ahead: -1, turn: YOU.yaw, up: .3, seen: 4, sight,
   rules: (seed, o) => new Reef(seed, o), spots: g => g.spots(), fresh: 3, depth: (g, x, z) => g.depth(x, z), best: (g, bed) => g.band(bed), model: f => lengthOf(f), tell: (g, a) => W.tell[a],
   over: p => (off(p.x, p.z) < 0 || strays().some(([x, z, q]) => Math.hypot(p.x - x, p.z - z) < q * 1.3) ? { bad: 'rock', text: GAME.on_.rock } : { text: '' }),
   aboard(g, you, from, stage, t) { Object.assign(you, g.you); from.x = you.x; from.z = you.z - TIP; boat = you.z; stage.place.at.set(g.boat.x, g.boat.z); if (t !== undefined) stage.place.ride(t); },

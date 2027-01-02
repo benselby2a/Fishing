@@ -17,7 +17,7 @@ export const T = {
   aimGroup: 'Aim',
   changeLure: 'Tackle box: change lure', tackle: 'Tackle box', buttons: { menu: 'Main menu', log: 'Logbook', help: 'Help' },
   soundOn: 'Sound is on', soundOff: 'Sound is off',
-  keys: { cast: 'Space', twitch: 'T', strike: 'Space', reel: 'R', lean: { left: 'A', right: 'D' } },
+  keys: { cast: 'Space', twitch: { left: '←', right: '→' }, strike: 'Space', reel: 'R', lean: { left: 'A', right: 'D' } },
   strikeNow: 'Strike!',
 
   line: 'Line tension', fish: 'Fish strength',
@@ -112,7 +112,7 @@ export const T = {
       strike: { title: 'Strike!', motionTitle: 'Jerk the phone up!', motion: 'A bass has it. Pull the phone up sharply, like lifting a rod. Or tap Strike.', touch: 'A bass has it. Tap Strike.', keys: 'A bass has it. Press Space.' },
       fight: { title: 'Fish on', touch: 'Keep winding, slowly: hold the middle of the reel, or turn it about once a second.', keys: 'Keep holding R. It winds slowly and steadily.' },
       catch: { title: '', touch: '', keys: '' },
-      done: { title: 'That’s all there is to it', touch: 'Cast beside rocks, weed and the bridge, and vary how you wind. Big ones can break you, so let them run. Now find a lunker: 8 lb or more.', keys: 'Cast beside rocks, weed and the bridge, and vary how you wind. Big ones can break you, so let them run. Now find a lunker: 8 lb or more.' },
+      done: { title: 'That’s all there is to it', touch: 'Cast beside rocks, weed and the bridge, and vary how you wind. When a big one runs, wind slower, but don’t stop. Now find a lunker: 8 lb or more.', keys: 'Cast beside rocks, weed and the bridge, and vary how you wind. When a big one runs, wind slower, but don’t stop. Now find a lunker: 8 lb or more.' },
     },
     ways: { left: 'Aim left', right: 'Aim right', up: 'Aim further out', down: 'Aim closer in', on: 'That’s the spot' },
     twitched: ['A bass has seen it', 'A twitch makes the lure look hurt. They hit it when you pause. Get ready…'],

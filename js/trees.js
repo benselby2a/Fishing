@@ -71,11 +71,12 @@ function grow(kind, full, seed) {
 }
 
 export function createTrees(renderer, scene) {
-  // alpha: the far trees' twigs thickened, cards seen edge on left out, and each card faded just inside its edge, or far off it shows a line of dots from the picture next to its own
+  // alpha: pine needles, which lie nearly edge on and close to, looked up softer than they are seen (19% of the picture flickered at Church Island against a bright sky); the far trees' twigs thickened, cards seen edge on left out, and each card faded just inside its edge, or far off it shows a line of dots from the picture next to its own
   const map = atlas(renderer), mat = feathered(frosted(dress(new THREE.MeshLambertMaterial({ map, vertexColors: true, side: THREE.DoubleSide, alphaTest: .42, alphaToCoverage: true }), { glow: .28, sway: .005, soft: true,
-    alpha: `if (vMapUv.x < .5 || vMapUv.y < .5) { vec2 mx = dFdx(vMapUv) * ${S}., my = dFdy(vMapUv) * ${S}.; float mip = max(0., .5 * log2(max(dot(mx, mx), dot(my, my)) + 1e-6));
-      vec3 fn = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))); diffuseColor.a *= (1. + mip * (vMapUv.y < .5 ? .26 : .30)) * smoothstep(.04, .34, abs(dot(fn, normalize(vViewPosition))));
-      vec2 q = fract(vMapUv * 2.); q = min(q, 1. - q) * ${S / 2}. / exp2(mip); diffuseColor.a *= smoothstep(1., 2.5, min(q.x, q.y)); }` }), { snow: .82, frost: .075, edge: .52, scale: 1.6, by: 'vMapUv.y < .5 ? .15 : vMapUv.x < .5 ? 1. : .5' }), S, S);
+    alpha: `#define PINE (vMapUv.x < .5 && vMapUv.y > .5)
+      if (vMapUv.x < .5 || vMapUv.y < .5) { vec2 mx = dFdx(vMapUv) * ${S}., my = dFdy(vMapUv) * ${S}.; float mip = max(0., .5 * log2(max(dot(mx, mx), dot(my, my)) + 1e-6));
+      vec3 fn = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))); if (PINE) diffuseColor.a = textureLod(map, vMapUv, mip + 1.3).a; diffuseColor.a *= (1. + mip * (vMapUv.y < .5 ? .26 : .30)) * smoothstep(.04, .34, abs(dot(fn, normalize(vViewPosition))));
+      vec2 q = fract(vMapUv * 2.); q = min(q, 1. - q) * ${S / 2}. / exp2(mip); diffuseColor.a *= smoothstep(1., 2.5, min(q.x, q.y)); }` }), { snow: .82, frost: .075, edge: .52, scale: 1.6, by: 'vMapUv.y < .5 ? .15 : vMapUv.x < .5 ? 1. : .5' }), S, S, 'PINE');
   const kinds = ['oak', 'oak', 'ash', 'pine', 'bush', 'beech', 'birch'], full = [.85, .27, .1], protos = full.map((f, l) => kinds.map((k, i) => grow(k, f, 31 + i * 7 + l * 0)));
   const r = mulberry(5), lots = new Map(), M = new THREE.Matrix4(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), E = new THREE.Euler(), Z = new THREE.Vector3(), col = new THREE.Color(), blobs = [];
   const add = (lot, lod, kind, x, z, size, layer = 0, sink = .1) => { const id = [lot, lod, kind, layer].join(); if (!lots.has(id)) lots.set(id, { lod, kind, layer, list: [] });

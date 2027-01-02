@@ -1,7 +1,9 @@
 // How much the scenery shimmers as you pan. The same view is drawn again and again at a phone's size of pixel, each time nudged by part of a pixel; then the nudges are taken back out. Whatever
 // still differs is detail too fine for a pixel, coming and going as you turn. Two surfaces fighting for the same pixels are found by telling depths apart better, which should change nothing
 // node tools/shimmer.mjs lymington quay [dir] : numbers for each view, and pictures of the worst in dir. tests/shimmer.test.mjs holds every place to MOST
-export const PLACES = [['menai'], ['broads', 'staging'], ['broads', 'dyke'], ['broads', 'boathouse'], ['reef', 'lighthouse'], ['reef', 'telegraph'], ['reef', 'peastacks'], ['lymington', 'quay'], ['lymington', 'outlet'], ['lymington', 'bath']];
+// the Menai opens on the daily challenge's swim, time and weather, so each of its swims is looked at on a day that has it (js/challenge.js)
+export const DAYS = { bridge: '2027-01-01', church: '2027-01-02', swellies: '2027-01-09' }, onDay = (p, [place, swim]) => place === 'menai' ? p.clock.setFixedTime(new Date(DAYS[swim] + 'T12:00:00')) : null;
+export const PLACES = [['menai', 'bridge'], ['menai', 'church'], ['menai', 'swellies'], ['broads', 'staging'], ['broads', 'dyke'], ['broads', 'boathouse'], ['reef', 'lighthouse'], ['reef', 'telegraph'], ['reef', 'peastacks'], ['lymington', 'quay'], ['lymington', 'outlet'], ['lymington', 'bath']];
 // in the page: looks along a row of yaws, and gives each one's share of pixels that flicker, in percent, of those in the worst small square of it (spot), and of those fought over
 export const MEASURE = async ({ yaws, W = 320, H = 200, pitch = .03, keep = false }) => {
   const r = renderer, gl = r.getContext(), size = r.getSize(new THREE.Vector2()), ratio = r.getPixelRatio(), near = camera.near, out = [], tall = 1350, wide = 640, N = W * H, NUDGE = [[0, 0], [.5, .13], [-.38, .38], [.25, -.5], [-.13, -.25], [.38, .25], [-.5, -.13], [.13, .5]]; r.setPixelRatio(1); r.setSize(W, H, false);
@@ -23,7 +25,7 @@ export async function measure(p, place, o = {}) {
 if (process.argv[1] === import.meta.filename) {
   const { serve, ARGS } = await import('./shot.mjs'), { createRequire } = await import('node:module'), fs = await import('node:fs'), { chromium } = createRequire(import.meta.url)('playwright'), [place, swim, dir, sky] = process.argv.slice(2);
   const s = await serve(), b = await chromium.launch({ args: ARGS }), p = await b.newPage({ viewport: { width: 390, height: 300 } }); p.on('pageerror', e => console.log('ERR', e.message)); setTimeout(() => { console.log('too slow'); process.exit(2); }, 100e3).unref();
-  await p.goto(`http://localhost:${s.address().port}/${urlOf([place, swim], sky)}`); await p.waitForFunction('window.ready', null, { timeout: 60e3 });
+  await onDay(p, [place, swim]); await p.goto(`http://localhost:${s.address().port}/${urlOf([place, swim], sky)}`); await p.waitForFunction('window.ready', null, { timeout: 60e3 });
   const l = await measure(p, [place, swim], { keep: !!dir }); console.log(place, swim || '', l.map(o => `${o.pitch}/${o.yaw}: ${o.bad.toFixed(2)}%, spot ${o.spot.toFixed(0)}%${o.fight > .005 ? ` (fought over ${o.fight.toFixed(2)}%)` : ''}`).join('  '));
   if (dir) l.sort((a, b) => b.bad - a.bad).slice(0, 3).forEach((o, i) => fs.writeFileSync(`${dir}/shimmer-${place}-${swim}-${i}.png`, Buffer.from(o.pic.split(',')[1], 'base64')));
   await b.close(); process.exit(0);
